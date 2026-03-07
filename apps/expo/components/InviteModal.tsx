@@ -1,0 +1,117 @@
+import { useState } from 'react'
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  Modal,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native'
+import { useInviteUser } from '@runechronicle/api'
+import { MEMBER_ROLE_LABELS } from '@runechronicle/types'
+import type { MemberRole } from '@runechronicle/types'
+
+const ROLES: MemberRole[] = ['player', 'dungeon_master', 'observer']
+
+interface Props {
+  campaignId: string
+  onClose: () => void
+}
+
+export function InviteModal({ campaignId, onClose }: Props) {
+  const [email, setEmail] = useState('')
+  const [role, setRole] = useState<MemberRole>('player')
+  const inviteUser = useInviteUser()
+
+  async function handleInvite() {
+    if (!email.trim()) {
+      Alert.alert('Enter an email address.')
+      return
+    }
+    try {
+      await inviteUser.mutateAsync({ campaign_id: campaignId, email: email.trim(), role })
+      Alert.alert('Invitation sent!', `An invite has been sent to ${email.trim()}.`)
+      onClose()
+    } catch (err) {
+      Alert.alert('Error', (err as Error).message)
+    }
+  }
+
+  return (
+    <Modal transparent animationType="slide" onRequestClose={onClose}>
+      <TouchableOpacity
+        className="flex-1 bg-black/70"
+        activeOpacity={1}
+        onPress={onClose}
+      />
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View className="bg-[#1a0a2e] rounded-t-2xl px-5 pt-5 pb-8 border-t border-parchment/20">
+          {/* Handle */}
+          <View className="w-10 h-1 rounded-full bg-parchment/20 self-center mb-5" />
+
+          <Text className="text-parchment text-xl font-bold mb-1">Invite to Campaign</Text>
+          <Text className="text-parchment/50 text-sm mb-6">
+            Send an invitation email with a magic link.
+          </Text>
+
+          {/* Email */}
+          <View className="mb-4">
+            <Text className="text-parchment/70 text-sm mb-2 font-medium">Email Address</Text>
+            <TextInput
+              className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
+              placeholder="adventurer@example.com"
+              placeholderTextColor="rgba(245, 230, 200, 0.3)"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+
+          {/* Role */}
+          <View className="mb-6">
+            <Text className="text-parchment/70 text-sm mb-2 font-medium">Role</Text>
+            <View className="flex-row gap-2">
+              {ROLES.map((r) => (
+                <TouchableOpacity
+                  key={r}
+                  className={`flex-1 rounded-lg py-2.5 items-center border ${
+                    role === r
+                      ? 'bg-gold/20 border-gold'
+                      : 'bg-white/5 border-parchment/20'
+                  }`}
+                  onPress={() => setRole(r)}
+                >
+                  <Text
+                    className={`text-xs font-medium ${
+                      role === r ? 'text-gold' : 'text-parchment/60'
+                    }`}
+                  >
+                    {MEMBER_ROLE_LABELS[r]}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <TouchableOpacity
+            className={`rounded-lg py-4 items-center ${
+              inviteUser.isPending || !email.trim() ? 'bg-gold/40' : 'bg-gold'
+            }`}
+            onPress={handleInvite}
+            disabled={inviteUser.isPending || !email.trim()}
+          >
+            <Text className="text-ink font-bold text-base">
+              {inviteUser.isPending ? 'Sending…' : 'Send Invitation'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  )
+}
