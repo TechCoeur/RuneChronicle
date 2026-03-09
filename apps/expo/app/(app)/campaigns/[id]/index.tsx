@@ -64,7 +64,7 @@ export default function CampaignDetailScreen() {
     )
   }
 
-  const nextStatuses = CAMPAIGN_STATUS_TRANSITIONS[campaign.status]
+  const nextStatuses = CAMPAIGN_STATUS_TRANSITIONS[campaign.status as CampaignStatus]
 
   return (
     <ScrollView className="flex-1 bg-[#0f0520]">
@@ -135,6 +135,40 @@ export default function CampaignDetailScreen() {
           </View>
           <Ionicons name="chevron-forward" size={18} color="rgba(245,230,200,0.4)" />
         </TouchableOpacity>
+
+        {/* Feature navigation cards */}
+        <View className="mt-2">
+          <Text className="text-parchment/50 text-xs font-medium uppercase tracking-wider mb-3">
+            Campaign Content
+          </Text>
+
+          {[
+            { label: 'Characters', subtitle: 'PCs, NPCs & relationships', icon: 'people', path: 'characters' },
+            { label: 'Sessions', subtitle: 'Session logs & history', icon: 'calendar', path: 'sessions' },
+            { label: 'Quests', subtitle: 'Active & completed quests', icon: 'flag', path: 'quests' },
+            { label: 'World & Lore', subtitle: 'Locations, factions & lore', icon: 'earth', path: 'world' },
+            { label: 'Maps', subtitle: 'World, regional & dungeon maps', icon: 'map', path: 'maps' },
+            { label: 'Notes', subtitle: 'DM & shared campaign notes', icon: 'document-text', path: 'notes' },
+            { label: 'Combat', subtitle: 'Encounters & initiative tracker', icon: 'flash', path: 'combat' },
+          ].map(({ label, subtitle, icon, path }) => (
+            <TouchableOpacity
+              key={path}
+              className="bg-white/5 rounded-xl p-4 border border-parchment/10 flex-row items-center justify-between mb-3"
+              onPress={() => router.push(`/(app)/campaigns/${id}/${path}`)}
+            >
+              <View className="flex-row items-center flex-1">
+                <View className="w-9 h-9 rounded-lg bg-gold/10 items-center justify-center mr-3">
+                  <Ionicons name={icon as any} size={18} color="#c9a84c" />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-parchment text-base font-medium">{label}</Text>
+                  <Text className="text-parchment/50 text-xs mt-0.5">{subtitle}</Text>
+                </View>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="rgba(245,230,200,0.4)" />
+            </TouchableOpacity>
+          ))}
+        </View>
 
         {/* Status actions */}
         {isOwner && nextStatuses.length > 0 && (

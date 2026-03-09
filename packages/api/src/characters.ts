@@ -1,0 +1,162 @@
+import type {
+  Character,
+  CharacterItem,
+  CharacterRelationship,
+  CharacterWithPlayer,
+  CharacterType,
+  CreateCharacterInput,
+  UpdateCharacterInput,
+  CreateCharacterItemInput,
+  CreateCharacterRelationshipInput,
+} from '@runechronicle/types'
+import { supabase } from './client'
+
+export async function getCharacters(
+  campaignId: string,
+  type?: CharacterType
+): Promise<CharacterWithPlayer[]> {
+  let query = supabase
+    .from('characters')
+    .select('*, player:profiles!characters_player_id_fkey(*)')
+    .eq('campaign_id', campaignId)
+    .is('deleted_at', null)
+    .order('name')
+
+  if (type) query = query.eq('type', type)
+
+  const { data, error } = await query
+  if (error) throw error
+  return (data ?? []) as CharacterWithPlayer[]
+}
+
+export async function getCharacter(id: string): Promise<CharacterWithPlayer> {
+  const { data, error } = await supabase
+    .from('characters')
+    .select('*, player:profiles!characters_player_id_fkey(*)')
+    .eq('id', id)
+    .is('deleted_at', null)
+    .single()
+
+  if (error) throw error
+  return data as CharacterWithPlayer
+}
+
+export async function createCharacter(input: CreateCharacterInput): Promise<Character> {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
+
+  const defaultStats = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }
+  const { data, error } = await supabase
+    .from('characters')
+    .insert({
+      ...input,
+      stats: { ...defaultStats, ...(input.stats ?? {}) },
+      hp_max: input.hp_max ?? 1,
+      hp_current: input.hp_current ?? (input.hp_max ?? 1),
+      ac: input.ac ?? 10,
+      speed: input.speed ?? 30,
+      created_by: user.id,
+    })
+    .select()
+    .single()
+
+  if (error) throw error
+  return data as Character
+}
+
+export async function updateCharacter(id: string, input: UpdateCharacterInput): Promise<Character> {
+  const { data, error } = await supabase
+    .from('characters')
+    .update({ ...input, updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .select()
+    .single()
+
+  if (error) throw error
+  return data as Character
+}
+
+export async function deleteCharacter(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('characters')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', id)
+
+  if (error) throw error
+}
+
+// ─── Character Items ───────────────────────────────────────────────────────────
+
+export async function getCharacterItems(characterId: string): Promise<CharacterItem[]> {
+  const { data, error } = await supabase
+    .from('character_items')
+    .select('*')
+    .eq('character_id', characterId)
+    .order('name')
+
+  if (error) throw error
+  return (data ?? []) as CharacterItem[]
+}
+
+export async function addCharacterItem(input: CreateCharacterItemInput): Promise<CharacterItem> {
+  const { data, error } = await supabase
+    .from('character_items')
+    .insert(input)
+    .select()
+    .single()
+
+  if (error) throw error
+  return data as CharacterItem
+}
+
+export async function updateCharacterItem(
+  id: string,
+  input: Partial<CreateCharacterItemInput>
+): Promise<CharacterItem> {
+  const { data, error } = await supabase
+    .from('character_items')
+    .update(input)
+    .eq('id', id)
+    .select()
+    .single()
+
+  if (error) throw error
+  return data as CharacterItem
+}
+
+export async function removeCharacterItem(id: string): Promise<void> {
+  const { error } = await supabase.from('character_items').delete().eq('id', id)
+  if (error) throw error
+}
+
+// ─── Character Relationships ───────────────────────────────────────────────────
+
+export async function getCharacterRelationships(
+  characterId: string
+): Promise<CharacterRelationship[]> {
+  const { data, error } = await supabase
+    .from('character_relationships')
+    .select('*')
+    .or(`character_id_a.eq.${characterId},character_id_b.eq.${characterId}`)
+
+  if (error) throw error
+  return (data ?? []) as CharacterRelationship[]
+}
+
+export async function addCharacterRelationship(
+  input: CreateCharacterRelationshipInput
+): Promise<CharacterRelationship> {
+  const { data, error } = await supabase
+    .from('character_relationships')
+    .insert(input)
+    .select()
+    .single()
+
+  if (error) throw error
+  return data as CharacterRelationship
+}
+
+export async function removeCharacterRelationship(id: string): Promise<void> {
+  const { error } = await supabase.from('character_relationships').delete().eq('id', id)
+  if (error) throw error
+}

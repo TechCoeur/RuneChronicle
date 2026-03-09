@@ -15,5 +15,8 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: true,
+    // Bypass the Web Locks API to avoid "lock stolen" errors when multiple
+    // tabs or re-renders race over the session. Safe for a single-client app.
+    lock: async (_name, _acquireTimeout, fn) => fn(),
   },
 })

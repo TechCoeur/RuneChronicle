@@ -18,7 +18,7 @@ import {
   useCampaign,
 } from '@runechronicle/api'
 import { MEMBER_ROLE_LABELS } from '@runechronicle/types'
-import type { MemberRole } from '@runechronicle/types'
+import type { MemberRole, CampaignInvitation } from '@runechronicle/types'
 import { MemberRow } from '@/components/MemberRow'
 import { InviteModal } from '@/components/InviteModal'
 
@@ -116,7 +116,7 @@ export default function MembersScreen() {
                 <Text className="text-parchment/50 text-xs uppercase tracking-wider font-medium mb-2">
                   Pending Invitations ({invitations.length})
                 </Text>
-                {invitations.map((inv) => (
+                {invitations.map((inv: CampaignInvitation) => (
                   <View
                     key={inv.id}
                     className="bg-white/5 rounded-lg px-4 py-3 mb-2 flex-row items-center justify-between border border-parchment/10"

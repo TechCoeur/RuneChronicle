@@ -58,7 +58,8 @@ export function onAuthStateChange(callback: Parameters<typeof supabase.auth.onAu
 }
 
 function getRedirectUrl(): string {
-  // In Expo web / browser, use window.location.origin
+  // PKCE flow: Supabase redirects here with ?code=xxx which the
+  // /auth/callback page exchanges for a session.
   if (typeof window !== 'undefined') {
     return `${window.location.origin}/auth/callback`
   }
