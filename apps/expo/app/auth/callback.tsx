@@ -13,14 +13,6 @@ export default function AuthCallback() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    // Clear any stale auth lock state from previous sessions before
-    // attempting the code exchange — prevents "lock broken" errors.
-    if (typeof window !== 'undefined') {
-      Object.keys(localStorage)
-        .filter((k) => k.startsWith('sb-'))
-        .forEach((k) => localStorage.removeItem(k))
-    }
-
     const url = typeof window !== 'undefined' ? window.location.href : ''
     let code: string | null = null
     let errorDesc: string | null = null

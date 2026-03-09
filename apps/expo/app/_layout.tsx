@@ -4,8 +4,7 @@ import { useEffect } from 'react'
 import { Stack, useRouter, useSegments } from 'expo-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import * as SplashScreen from 'expo-splash-screen'
-import { useAuth } from '@runechronicle/api'
-import { AuthProvider } from '@/components/AuthProvider'
+import { AuthProvider, useAuthContext } from '@/components/AuthProvider'
 
 SplashScreen.preventAutoHideAsync()
 
@@ -29,7 +28,7 @@ export default function RootLayout() {
 }
 
 function RootStack() {
-  const { session, isLoading } = useAuth()
+  const { session, isLoading } = useAuthContext()
   const segments = useSegments()
   const router = useRouter()
 
