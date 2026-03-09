@@ -37,6 +37,58 @@ export {
 // Profiles
 export { getProfile, updateProfile, searchProfiles } from './profiles'
 
+// Characters
+export {
+  getCharacters,
+  getCharacter,
+  createCharacter,
+  updateCharacter,
+  deleteCharacter,
+  getCharacterItems,
+  addCharacterItem,
+  updateCharacterItem,
+  removeCharacterItem,
+  getCharacterRelationships,
+  addCharacterRelationship,
+  removeCharacterRelationship,
+} from './characters'
+
+// Sessions
+export { getSessions, getSession as getCampaignSession, createSession, updateSession, deleteSession } from './sessions'
+
+// Notes
+export { getNotes, getNote, createNote, updateNote, deleteNote } from './notes'
+
+// World Building
+export {
+  getLocations, createLocation, updateLocation, deleteLocation,
+  getFactions, createFaction, updateFaction, deleteFaction,
+  getFactionMembers, addFactionMember, removeFactionMember,
+  getLoreEntries, createLoreEntry, updateLoreEntry, deleteLoreEntry,
+} from './world'
+
+// Quests & Timeline
+export {
+  getQuests, getQuest, createQuest, updateQuest, deleteQuest,
+  getStoryArcs, createStoryArc, updateStoryArc,
+  getTimeline, createTimelineEvent, deleteTimelineEvent,
+} from './quests'
+
+// Maps
+export {
+  getMaps, getMap, createMap, updateMap, deleteMap, uploadMapImage,
+  getMapPins, addMapPin, updateMapPin, removeMapPin,
+} from './maps'
+
+// Combat
+export {
+  getEncounters, getEncounter, createEncounter, updateEncounter, deleteEncounter, nextRound,
+  getCombatants, addCombatant, updateCombatant, removeCombatant, updateHP, toggleCondition, reorderCombatants,
+} from './combat'
+
+// Reference (Open5e)
+export { searchSpells, getSpell, searchMonsters, getMonster, searchMagicItems, getMagicItem } from './reference'
+
 // Hooks
 export { useAuth } from './hooks/useAuth'
 export type { AuthState } from './hooks/useAuth'
@@ -60,3 +112,112 @@ export {
   useCancelInvitation,
   memberKeys,
 } from './hooks/useMembers'
+
+export {
+  useCharacters,
+  useCharacter,
+  useCreateCharacter,
+  useUpdateCharacter,
+  useDeleteCharacter,
+  useCharacterItems,
+  useAddCharacterItem,
+  useUpdateCharacterItem,
+  useRemoveCharacterItem,
+  useCharacterRelationships,
+  useAddCharacterRelationship,
+  useRemoveCharacterRelationship,
+  characterKeys,
+} from './hooks/useCharacters'
+
+export {
+  useSessions,
+  useSession,
+  useCreateSession,
+  useUpdateSession,
+  useDeleteSession,
+  sessionKeys,
+} from './hooks/useSessions'
+
+export {
+  useNotes,
+  useNote,
+  useCreateNote,
+  useUpdateNote,
+  useDeleteNote,
+  noteKeys,
+} from './hooks/useNotes'
+
+export {
+  useLocations,
+  useCreateLocation,
+  useUpdateLocation,
+  useDeleteLocation,
+  useFactions,
+  useCreateFaction,
+  useUpdateFaction,
+  useDeleteFaction,
+  useFactionMembers,
+  useAddFactionMember,
+  useRemoveFactionMember,
+  useLoreEntries,
+  useCreateLoreEntry,
+  useUpdateLoreEntry,
+  useDeleteLoreEntry,
+  worldKeys,
+} from './hooks/useWorld'
+
+export {
+  useQuests,
+  useQuest,
+  useCreateQuest,
+  useUpdateQuest,
+  useDeleteQuest,
+  useStoryArcs,
+  useCreateStoryArc,
+  useUpdateStoryArc,
+  useTimeline,
+  useCreateTimelineEvent,
+  useDeleteTimelineEvent,
+  questKeys,
+} from './hooks/useQuests'
+
+export {
+  useMaps,
+  useMap,
+  useCreateMap,
+  useUpdateMap,
+  useDeleteMap,
+  useUploadMapImage,
+  useMapPins,
+  useAddMapPin,
+  useUpdateMapPin,
+  useRemoveMapPin,
+  mapKeys,
+} from './hooks/useMaps'
+
+export {
+  useEncounters,
+  useEncounter,
+  useCreateEncounter,
+  useUpdateEncounter,
+  useDeleteEncounter,
+  useNextRound,
+  useCombatants,
+  useAddCombatant,
+  useUpdateCombatant,
+  useRemoveCombatant,
+  useUpdateHP,
+  useToggleCondition,
+  useReorderCombatants,
+  combatKeys,
+} from './hooks/useCombat'
+
+export {
+  useSpells,
+  useSpell,
+  useMonsters,
+  useMonster,
+  useMagicItems,
+  useMagicItem,
+  referenceKeys,
+} from './hooks/useReference'

@@ -24,7 +24,7 @@ export default function CampaignListScreen() {
   const [activeTab, setActiveTab] = useState(0)
   const { data: campaigns, isLoading, refetch, isRefetching } = useCampaigns()
 
-  const filtered = (campaigns ?? []).filter((c) =>
+  const filtered = (campaigns ?? []).filter((c: CampaignWithDM) =>
     STATUS_TABS[activeTab].statuses.includes(c.status)
   )
 

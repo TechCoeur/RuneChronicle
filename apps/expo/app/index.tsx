@@ -1,14 +1,11 @@
-import { Redirect } from 'expo-router'
-import { useAuth } from '@runechronicle/api'
+import { View, ActivityIndicator } from 'react-native'
 
+// Navigation is handled entirely by the root layout auth guard (_layout.tsx).
+// This screen is shown briefly while the session is being resolved.
 export default function Index() {
-  const { session, isLoading } = useAuth()
-
-  if (isLoading) return null
-
-  return session ? (
-    <Redirect href="/(app)/campaigns" />
-  ) : (
-    <Redirect href="/(auth)/sign-in" />
+  return (
+    <View className="flex-1 bg-ink items-center justify-center">
+      <ActivityIndicator color="#c9a84c" size="large" />
+    </View>
   )
 }

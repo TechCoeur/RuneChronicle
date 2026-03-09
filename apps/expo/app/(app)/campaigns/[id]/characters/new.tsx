@@ -1,0 +1,326 @@
+import { useState } from 'react'
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  Alert,
+  ActivityIndicator,
+} from 'react-native'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useCreateCharacter } from '@runechronicle/api'
+import type { CharacterType } from '@runechronicle/types'
+
+const TYPE_TABS: { key: CharacterType; label: string }[] = [
+  { key: 'pc', label: 'Player Character' },
+  { key: 'npc', label: 'NPC' },
+]
+
+const STAT_KEYS = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
+const STAT_LABELS: Record<typeof STAT_KEYS[number], string> = {
+  str: 'STR',
+  dex: 'DEX',
+  con: 'CON',
+  int: 'INT',
+  wis: 'WIS',
+  cha: 'CHA',
+}
+
+type StatKey = typeof STAT_KEYS[number]
+type StatsState = Record<StatKey, string>
+
+function FieldLabel({ label, required }: { label: string; required?: boolean }) {
+  return (
+    <Text className="text-parchment/70 text-sm mb-2 font-medium">
+      {label}
+      {required && <Text className="text-gold"> *</Text>}
+    </Text>
+  )
+}
+
+function StyledInput({
+  value,
+  onChangeText,
+  placeholder,
+  numeric,
+  multiline,
+  maxLength,
+}: {
+  value: string
+  onChangeText: (v: string) => void
+  placeholder?: string
+  numeric?: boolean
+  multiline?: boolean
+  maxLength?: number
+}) {
+  return (
+    <TextInput
+      className={`bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20 ${
+        multiline ? 'min-h-[100]' : ''
+      }`}
+      value={value}
+      onChangeText={onChangeText}
+      placeholder={placeholder}
+      placeholderTextColor="rgba(245,230,200,0.3)"
+      keyboardType={numeric ? 'numeric' : 'default'}
+      multiline={multiline}
+      textAlignVertical={multiline ? 'top' : 'center'}
+      maxLength={maxLength}
+    />
+  )
+}
+
+export default function NewCharacterScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const createCharacter = useCreateCharacter()
+
+  const [type, setType] = useState<CharacterType>('pc')
+  const [name, setName] = useState('')
+  const [race, setRace] = useState('')
+  const [charClass, setCharClass] = useState('')
+  const [level, setLevel] = useState('1')
+  const [hpMax, setHpMax] = useState('')
+  const [ac, setAc] = useState('10')
+  const [speed, setSpeed] = useState('30')
+  const [description, setDescription] = useState('')
+  const [stats, setStats] = useState<StatsState>({
+    str: '10',
+    dex: '10',
+    con: '10',
+    int: '10',
+    wis: '10',
+    cha: '10',
+  })
+
+  function setStat(key: StatKey, value: string) {
+    setStats((prev) => ({ ...prev, [key]: value }))
+  }
+
+  function parseStat(value: string): number {
+    const n = parseInt(value, 10)
+    return isNaN(n) ? 10 : Math.max(1, Math.min(30, n))
+  }
+
+  function parseLevel(value: string): number {
+    const n = parseInt(value, 10)
+    return isNaN(n) ? 1 : Math.max(1, Math.min(20, n))
+  }
+
+  function parseNumeric(value: string, fallback: number): number {
+    const n = parseInt(value, 10)
+    return isNaN(n) ? fallback : Math.max(0, n)
+  }
+
+  async function handleSubmit() {
+    if (!name.trim()) {
+      Alert.alert('Validation', 'Character name is required.')
+      return
+    }
+
+    try {
+      await createCharacter.mutateAsync({
+        campaign_id: id,
+        name: name.trim(),
+        type,
+        race: race.trim() || undefined,
+        class: type === 'pc' ? charClass.trim() || undefined : undefined,
+        level: type === 'pc' ? parseLevel(level) : 1,
+        hp_max: parseNumeric(hpMax, 10),
+        hp_current: parseNumeric(hpMax, 10),
+        ac: parseNumeric(ac, 10),
+        speed: parseNumeric(speed, 30),
+        description: description.trim() || undefined,
+        stats: {
+          str: parseStat(stats.str),
+          dex: parseStat(stats.dex),
+          con: parseStat(stats.con),
+          int: parseStat(stats.int),
+          wis: parseStat(stats.wis),
+          cha: parseStat(stats.cha),
+        },
+        is_alive: true,
+      })
+      router.back()
+    } catch (err) {
+      Alert.alert('Error', (err as Error).message)
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView
+      className="flex-1"
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        className="flex-1 bg-[#0f0520]"
+        contentContainerStyle={{ paddingBottom: 40 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Header */}
+        <View className="px-5 pt-5 pb-4">
+          <TouchableOpacity onPress={() => router.back()} className="mb-4">
+            <Text className="text-gold text-sm">← Cancel</Text>
+          </TouchableOpacity>
+          <Text className="text-parchment text-2xl font-bold">New Character</Text>
+        </View>
+
+        {/* Type toggle */}
+        <View className="flex-row mx-5 mb-6 bg-white/5 rounded-xl p-1 border border-parchment/10">
+          {TYPE_TABS.map((tab) => (
+            <TouchableOpacity
+              key={tab.key}
+              className={`flex-1 py-2.5 rounded-lg items-center ${
+                type === tab.key ? 'bg-gold/20' : ''
+              }`}
+              onPress={() => setType(tab.key)}
+            >
+              <Text
+                className={`text-sm font-semibold ${
+                  type === tab.key ? 'text-gold' : 'text-parchment/50'
+                }`}
+              >
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Basic Info */}
+        <View className="mx-5 bg-white/5 rounded-xl p-4 border border-parchment/10 mb-4">
+          <Text className="text-parchment text-base font-bold mb-4">Basic Info</Text>
+
+          <View className="mb-4">
+            <FieldLabel label="Name" required />
+            <StyledInput
+              value={name}
+              onChangeText={setName}
+              placeholder="Character name"
+              maxLength={100}
+            />
+          </View>
+
+          <View className="mb-4">
+            <FieldLabel label="Race" />
+            <StyledInput
+              value={race}
+              onChangeText={setRace}
+              placeholder={type === 'pc' ? 'e.g. Half-Elf' : 'e.g. Goblin'}
+              maxLength={60}
+            />
+          </View>
+
+          {type === 'pc' && (
+            <>
+              <View className="mb-4">
+                <FieldLabel label="Class" />
+                <StyledInput
+                  value={charClass}
+                  onChangeText={setCharClass}
+                  placeholder="e.g. Fighter, Wizard"
+                  maxLength={60}
+                />
+              </View>
+
+              <View className="mb-4">
+                <FieldLabel label="Level" />
+                <StyledInput
+                  value={level}
+                  onChangeText={setLevel}
+                  placeholder="1"
+                  numeric
+                />
+              </View>
+            </>
+          )}
+
+          {/* HP / AC / Speed row */}
+          <View className="flex-row gap-3 mb-4">
+            <View className="flex-1">
+              <FieldLabel label="HP Max" />
+              <StyledInput
+                value={hpMax}
+                onChangeText={setHpMax}
+                placeholder="e.g. 28"
+                numeric
+              />
+            </View>
+            <View className="flex-1">
+              <FieldLabel label="AC" />
+              <StyledInput
+                value={ac}
+                onChangeText={setAc}
+                placeholder="10"
+                numeric
+              />
+            </View>
+            <View className="flex-1">
+              <FieldLabel label="Speed (ft)" />
+              <StyledInput
+                value={speed}
+                onChangeText={setSpeed}
+                placeholder="30"
+                numeric
+              />
+            </View>
+          </View>
+
+          <View>
+            <FieldLabel label="Description" />
+            <StyledInput
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Appearance, personality, backstory..."
+              multiline
+              maxLength={1000}
+            />
+          </View>
+        </View>
+
+        {/* Ability Scores */}
+        <View className="mx-5 bg-white/5 rounded-xl p-4 border border-parchment/10 mb-6">
+          <Text className="text-parchment text-base font-bold mb-4">Ability Scores</Text>
+          <View className="flex-row flex-wrap gap-3">
+            {STAT_KEYS.map((key) => (
+              <View
+                key={key}
+                className="flex-1 items-center"
+                style={{ minWidth: '28%' }}
+              >
+                <Text className="text-parchment/60 text-xs font-semibold uppercase tracking-wider mb-1.5">
+                  {STAT_LABELS[key]}
+                </Text>
+                <TextInput
+                  className="bg-white/10 text-parchment rounded-lg text-center text-base font-bold border border-parchment/20 w-full py-2"
+                  value={stats[key]}
+                  onChangeText={(v) => setStat(key, v)}
+                  keyboardType="numeric"
+                  maxLength={2}
+                />
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* Submit */}
+        <View className="mx-5">
+          <TouchableOpacity
+            className={`rounded-lg py-4 items-center ${
+              createCharacter.isPending ? 'bg-gold/40' : 'bg-gold'
+            }`}
+            onPress={handleSubmit}
+            disabled={createCharacter.isPending}
+          >
+            {createCharacter.isPending ? (
+              <ActivityIndicator color="#0f0520" />
+            ) : (
+              <Text className="text-ink font-bold text-base">Create Character</Text>
+            )}
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  )
+}

@@ -3,11 +3,9 @@ import {
   View,
   Text,
   TextInput,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  ActivityIndicator,
 } from 'react-native'
 import { router } from 'expo-router'
 import { signInWithGoogle, signInWithFacebook, signInWithMagicLink } from '@runechronicle/api'
@@ -15,26 +13,33 @@ import { AuthButton } from '@/components/AuthButton'
 
 export default function SignInScreen() {
   const [email, setEmail] = useState('')
-  const [magicLinkSent, setMagicLinkSent] = useState(false)
   const [loading, setLoading] = useState<'google' | 'facebook' | 'magic_link' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [sent, setSent] = useState(false)
+
+  function clearError() {
+    if (error) setError(null)
+  }
 
   async function handleGoogle() {
+    setError(null)
     setLoading('google')
     try {
       await signInWithGoogle()
     } catch (err) {
-      Alert.alert('Error', (err as Error).message)
+      setError((err as Error).message)
     } finally {
       setLoading(null)
     }
   }
 
   async function handleFacebook() {
+    setError(null)
     setLoading('facebook')
     try {
       await signInWithFacebook()
     } catch (err) {
-      Alert.alert('Error', (err as Error).message)
+      setError((err as Error).message)
     } finally {
       setLoading(null)
     }
@@ -42,16 +47,19 @@ export default function SignInScreen() {
 
   async function handleMagicLink() {
     if (!email.trim()) {
-      Alert.alert('Enter your email', 'Please enter your email address to continue.')
+      setError('Please enter your email address.')
       return
     }
+    setError(null)
+    setSent(false)
     setLoading('magic_link')
     try {
       await signInWithMagicLink(email.trim())
-      setMagicLinkSent(true)
+      setSent(true)
       router.push({ pathname: '/(auth)/verify', params: { email: email.trim() } })
     } catch (err) {
-      Alert.alert('Error', (err as Error).message)
+      console.error('[SignIn] magic link error:', err)
+      setError((err as Error).message ?? 'Failed to send magic link. Please try again.')
     } finally {
       setLoading(null)
     }
@@ -76,6 +84,13 @@ export default function SignInScreen() {
             Your campaign awaits, adventurer
           </Text>
         </View>
+
+        {/* Inline error banner */}
+        {error && (
+          <View className="bg-red-900/40 border border-red-500/50 rounded-lg px-4 py-3 mb-6">
+            <Text className="text-red-300 text-sm text-center">{error}</Text>
+          </View>
+        )}
 
         {/* Social sign-in */}
         <View className="gap-3 mb-8">
@@ -109,7 +124,7 @@ export default function SignInScreen() {
             placeholder="your@email.com"
             placeholderTextColor="rgba(245, 230, 200, 0.4)"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(t) => { setEmail(t); clearError() }}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
@@ -118,12 +133,18 @@ export default function SignInScreen() {
           />
           <AuthButton
             provider="magic_link"
-            label="Send Magic Link"
+            label={sent ? 'Email sent! Check your inbox' : 'Send Magic Link'}
             onPress={handleMagicLink}
             loading={loading === 'magic_link'}
             disabled={loading !== null || !email.trim()}
           />
         </View>
+
+        {sent && (
+          <Text className="text-parchment/50 text-xs text-center mt-4">
+            Click the link in your email to sign in, or enter the 6-digit code on the next screen.
+          </Text>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   )
