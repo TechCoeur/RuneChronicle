@@ -19,18 +19,16 @@ const mime = {
   '.ttf': 'font/ttf',
 }
 
-http.createServer((req, res) => {
+const server = http.createServer((req, res) => {
   let urlPath = req.url.split('?')[0]
   let filePath = path.join(DIST, urlPath)
 
   // Try exact path, then index.html for SPA routing
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    // Check for index.html in directory
     const indexPath = path.join(filePath, 'index.html')
     if (fs.existsSync(indexPath)) {
       filePath = indexPath
     } else {
-      // Fall back to root index.html for client-side routing
       filePath = path.join(DIST, 'index.html')
     }
   }
@@ -47,6 +45,16 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': contentType })
     res.end(data)
   })
-}).listen(PORT, () => {
+})
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`Port ${PORT} is already in use. Try: PORT=3000 node serve-dist.js`)
+    process.exit(1)
+  }
+  throw err
+})
+
+server.listen(PORT, () => {
   console.log(`Serving ${DIST} on http://localhost:${PORT}`)
 })
