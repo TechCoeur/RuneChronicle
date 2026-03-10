@@ -14,7 +14,7 @@
   "dependencies": {
     "@babel/runtime": "^7.28.6",
     "@expo/metro-runtime": "^4.0.1",
-    "@expo/vector-icons": "^14.1.0",
+    "@expo/vector-icons": "^14.0.4",
     "@runechronicle/api": "workspace:*",
     "@runechronicle/types": "workspace:*",
     "@supabase/supabase-js": "^2.47.10",

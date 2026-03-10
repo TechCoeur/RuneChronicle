@@ -20,7 +20,10 @@
       "bundleIdentifier": "com.techcoeur.runechronicle",
       "associatedDomains": [
         "applinks:runechronicle.app"
-      ]
+      ],
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
