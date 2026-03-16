@@ -6,11 +6,18 @@ module.exports = {
     extend: {
       colors: {
         // RuneChronicle brand palette
-        parchment: '#f5e6c8',
-        ink: '#1a0a2e',
-        crimson: '#8b1a1a',
-        gold: '#c9a84c',
-        arcane: '#6b21a8',
+        // Using function syntax so Tailwind outputs rgba() instead of CSS Level 4
+        // rgb(r g b / var(--tw-opacity)) — the CSS var format breaks react-native-css-interop.
+        parchment: ({ opacityValue }) =>
+          opacityValue !== undefined ? `rgba(245,230,200,${opacityValue})` : 'rgba(245,230,200,1)',
+        ink: ({ opacityValue }) =>
+          opacityValue !== undefined ? `rgba(26,10,46,${opacityValue})` : 'rgba(26,10,46,1)',
+        crimson: ({ opacityValue }) =>
+          opacityValue !== undefined ? `rgba(139,26,26,${opacityValue})` : 'rgba(139,26,26,1)',
+        gold: ({ opacityValue }) =>
+          opacityValue !== undefined ? `rgba(201,168,76,${opacityValue})` : 'rgba(201,168,76,1)',
+        arcane: ({ opacityValue }) =>
+          opacityValue !== undefined ? `rgba(107,33,168,${opacityValue})` : 'rgba(107,33,168,1)',
         // Status colors
         status: {
           draft: '#6B7280',
@@ -25,6 +32,21 @@ module.exports = {
         sans: ['System', 'sans-serif'],
       },
     },
+  },
+  // Disable Tailwind's opacity plugins so custom color classes output a plain
+  // color value (e.g. color:rgba(245,230,200,1)) instead of the CSS-variable
+  // form (color:rgba(245,230,200,var(--tw-text-opacity,1))). The CSS-variable
+  // form cannot be resolved by react-native-css-interop at runtime, which
+  // causes custom text/bg/border colors to silently fall back to defaults.
+  // Opacity *variants* (text-parchment/60 etc.) use Tailwind's newer hex-alpha
+  // mechanism and are unaffected by disabling these plugins.
+  corePlugins: {
+    textOpacity: false,
+    backgroundOpacity: false,
+    borderOpacity: false,
+    divideOpacity: false,
+    ringOpacity: false,
+    placeholderOpacity: false,
   },
   plugins: [],
 }

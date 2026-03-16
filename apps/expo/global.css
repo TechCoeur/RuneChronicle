@@ -1,3 +1,24 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * react-native-css-interop passes className strings as $$css style objects to
+ * React Native Web. RNW applies them as DOM class names, but its own base
+ * element styles (e.g. .css-146c3p1 { color: black }) live in a <style> tag
+ * that can appear after the Tailwind <link> at runtime. Using !important here
+ * guarantees our brand colors win regardless of stylesheet insertion order.
+ */
+.text-parchment  { color: rgba(245,230,200,1) !important; }
+.text-ink        { color: rgba(26,10,46,1) !important; }
+.text-gold       { color: rgba(201,168,76,1) !important; }
+.text-crimson    { color: rgba(139,26,26,1) !important; }
+.text-arcane     { color: rgba(107,33,168,1) !important; }
+.bg-ink          { background-color: rgba(26,10,46,1) !important; }
+.bg-parchment    { background-color: rgba(245,230,200,1) !important; }
+.bg-gold         { background-color: rgba(201,168,76,1) !important; }
+.bg-crimson      { background-color: rgba(139,26,26,1) !important; }
+.bg-arcane       { background-color: rgba(107,33,168,1) !important; }
+.border-parchment { border-color: rgba(245,230,200,1) !important; }
+.border-ink       { border-color: rgba(26,10,46,1) !important; }
+.border-gold      { border-color: rgba(201,168,76,1) !important; }
