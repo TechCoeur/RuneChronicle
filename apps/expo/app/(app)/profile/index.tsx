@@ -1,5 +1,7 @@
 import { View, Text, TouchableOpacity, Alert, ScrollView, Image } from 'react-native'
 import { signOut, useAuth } from '@runechronicle/api'
+import { ThemeSwitcher } from '@/components/ThemeSwitcher'
+import { AppDivider } from '@/components/AppDivider'
 
 export default function ProfileScreen() {
   const { session, profile } = useAuth()
@@ -59,9 +61,17 @@ export default function ProfileScreen() {
           </View>
         )}
 
+        {/* Theme */}
+        <View>
+          <Text className="text-parchment/50 text-xs font-medium uppercase tracking-wider mb-3">Appearance</Text>
+          <ThemeSwitcher />
+        </View>
+
+        <AppDivider />
+
         {/* Sign out */}
         <TouchableOpacity
-          className="rounded-xl py-4 items-center border border-red-500/50 bg-red-500/10 mt-4"
+          className="rounded-xl py-4 items-center border border-red-500/50 bg-red-500/10"
           onPress={handleSignOut}
         >
           <Text className="text-red-400 font-semibold">Sign Out</Text>
