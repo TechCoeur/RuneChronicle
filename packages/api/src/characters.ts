@@ -11,6 +11,21 @@ import type {
 } from '@runechronicle/types'
 import { supabase } from './client'
 
+export async function getMyCharacters(): Promise<CharacterWithPlayer[]> {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
+
+  const { data, error } = await supabase
+    .from('characters')
+    .select('*, player:profiles!characters_player_id_fkey(*)')
+    .or(`player_id.eq.${user.id},created_by.eq.${user.id}`)
+    .is('deleted_at', null)
+    .order('name')
+
+  if (error) throw error
+  return (data ?? []) as CharacterWithPlayer[]
+}
+
 export async function getCharacters(
   campaignId: string,
   type?: CharacterType
@@ -27,6 +42,18 @@ export async function getCharacters(
   const { data, error } = await query
   if (error) throw error
   return (data ?? []) as CharacterWithPlayer[]
+}
+
+export async function assignCharacterToCampaignMember(
+  memberId: string,
+  characterId: string | null
+): Promise<void> {
+  const { error } = await supabase
+    .from('campaign_members')
+    .update({ character_id: characterId })
+    .eq('id', memberId)
+
+  if (error) throw error
 }
 
 export async function getCharacter(id: string): Promise<CharacterWithPlayer> {
@@ -56,6 +83,8 @@ export async function createCharacter(input: CreateCharacterInput): Promise<Char
       ac: input.ac ?? 10,
       speed: input.speed ?? 30,
       created_by: user.id,
+      // Global PCs (no campaign) are always owned by the creator
+      player_id: input.player_id ?? (!input.campaign_id ? user.id : undefined),
     })
     .select()
     .single()

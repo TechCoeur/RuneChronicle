@@ -9,11 +9,13 @@ import type {
 } from '@runechronicle/types'
 import { supabase } from '../client'
 import {
+  getMyCharacters,
   getCharacters,
   getCharacter,
   createCharacter,
   updateCharacter,
   deleteCharacter,
+  assignCharacterToCampaignMember,
   getCharacterItems,
   addCharacterItem,
   updateCharacterItem,
@@ -24,10 +26,46 @@ import {
 } from '../characters'
 
 export const characterKeys = {
+  mine: () => ['characters', 'mine'] as const,
   all: (campaignId: string) => ['characters', campaignId] as const,
   detail: (id: string) => ['characters', 'detail', id] as const,
   items: (charId: string) => ['character-items', charId] as const,
   relationships: (charId: string) => ['character-relationships', charId] as const,
+}
+
+export function useMyCharacters() {
+  const queryClient = useQueryClient()
+
+  const query = useQuery({
+    queryKey: characterKeys.mine(),
+    queryFn: () => getMyCharacters(),
+  })
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('my-characters')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'characters' },
+        () => { queryClient.invalidateQueries({ queryKey: characterKeys.mine() }) }
+      )
+      .subscribe()
+
+    return () => { supabase.removeChannel(channel) }
+  }, [queryClient])
+
+  return query
+}
+
+export function useAssignCharacter() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ memberId, characterId }: { memberId: string; characterId: string | null }) =>
+      assignCharacterToCampaignMember(memberId, characterId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['members'] })
+    },
+  })
 }
 
 export function useCharacters(campaignId: string, type?: CharacterType) {
@@ -68,7 +106,10 @@ export function useCreateCharacter() {
   return useMutation({
     mutationFn: (input: CreateCharacterInput) => createCharacter(input),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: characterKeys.all(data.campaign_id) })
+      queryClient.invalidateQueries({ queryKey: characterKeys.mine() })
+      if (data.campaign_id) {
+        queryClient.invalidateQueries({ queryKey: characterKeys.all(data.campaign_id) })
+      }
     },
   })
 }
@@ -80,7 +121,10 @@ export function useUpdateCharacter() {
       updateCharacter(id, input),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: characterKeys.detail(data.id) })
-      queryClient.invalidateQueries({ queryKey: characterKeys.all(data.campaign_id) })
+      queryClient.invalidateQueries({ queryKey: characterKeys.mine() })
+      if (data.campaign_id) {
+        queryClient.invalidateQueries({ queryKey: characterKeys.all(data.campaign_id) })
+      }
     },
   })
 }

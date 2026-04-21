@@ -39,11 +39,13 @@ export { getProfile, updateProfile, searchProfiles } from './profiles'
 
 // Characters
 export {
+  getMyCharacters,
   getCharacters,
   getCharacter,
   createCharacter,
   updateCharacter,
   deleteCharacter,
+  assignCharacterToCampaignMember,
   getCharacterItems,
   addCharacterItem,
   updateCharacterItem,
@@ -114,6 +116,8 @@ export {
 } from './hooks/useMembers'
 
 export {
+  useMyCharacters,
+  useAssignCharacter,
   useCharacters,
   useCharacter,
   useCreateCharacter,

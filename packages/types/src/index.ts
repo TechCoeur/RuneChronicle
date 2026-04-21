@@ -41,6 +41,7 @@ export interface CampaignMember {
   user_id: string
   role: MemberRole
   status: MemberStatus
+  character_id: string | null
   invited_at: string | null
   joined_at: string
 }
@@ -150,7 +151,7 @@ export interface D6Stats {
 
 export interface Character {
   id: string
-  campaign_id: string
+  campaign_id: string | null
   name: string
   type: CharacterType
   race: string | null
@@ -200,7 +201,7 @@ export interface CharacterWithPlayer extends Character {
 }
 
 export interface CreateCharacterInput {
-  campaign_id: string
+  campaign_id?: string
   name: string
   type: CharacterType
   race?: string
@@ -237,6 +238,11 @@ export interface UpdateCharacterInput {
   image_url?: string
   is_alive?: boolean
   is_revealed?: boolean
+}
+
+export interface AssignCharacterInput {
+  memberId: string
+  characterId: string | null
 }
 
 export interface CreateCharacterItemInput {

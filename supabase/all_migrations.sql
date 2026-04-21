@@ -433,7 +433,7 @@ CREATE TABLE public.characters (
   type TEXT NOT NULL DEFAULT 'pc' CHECK (type IN ('pc', 'npc')),
   race TEXT,
   class TEXT,
-  level INT DEFAULT 1 CHECK (level BETWEEN 1 AND 20),
+  level INT DEFAULT 1 CHECK (level BETWEEN 1 AND 100),
   player_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   stats JSONB DEFAULT '{"str":10,"dex":10,"con":10,"int":10,"wis":10,"cha":10}',
   hp_max INT DEFAULT 1,

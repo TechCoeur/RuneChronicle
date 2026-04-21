@@ -1,7 +1,9 @@
 const { getDefaultConfig } = require('expo/metro-config')
 const { withNativeWind } = require('nativewind/metro')
+const { load: loadEnv } = require('@expo/env')
 const path = require('path')
 const fs = require('fs')
+const crypto = require('crypto')
 
 // Resolve monorepo root — works from both the main repo and any git worktree
 let monorepoRoot = path.resolve(__dirname, '../..')
@@ -10,7 +12,23 @@ if (!fs.existsSync(path.join(monorepoRoot, 'node_modules'))) {
   monorepoRoot = path.resolve(__dirname, '../../../../..')
 }
 
+// Load .env.local so env vars are available, then hash them into cacheVersion
+// so Metro's transform cache auto-invalidates when env values change.
+loadEnv(__dirname)
+const envHash = crypto
+  .createHash('md5')
+  .update(
+    Object.keys(process.env)
+      .filter(k => k.startsWith('EXPO_PUBLIC_'))
+      .sort()
+      .map(k => `${k}=${process.env[k]}`)
+      .join('\n')
+  )
+  .digest('hex')
+  .slice(0, 8)
+
 const config = getDefaultConfig(__dirname)
+config.cacheVersion = `1.0-${envHash}`
 
 // Watch monorepo packages so @runechronicle/* imports resolve correctly
 config.watchFolders = [path.join(monorepoRoot, 'packages')]
