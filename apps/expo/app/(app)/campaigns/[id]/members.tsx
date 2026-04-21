@@ -14,28 +14,44 @@ import {
   useRemoveMember,
   useUpdateMemberRole,
   useCancelInvitation,
+  useAssignCharacter,
+  useMyCharacters,
   useAuth,
   useCampaign,
 } from '@runechronicle/api'
 import { MEMBER_ROLE_LABELS } from '@runechronicle/types'
-import type { MemberRole, CampaignInvitation } from '@runechronicle/types'
+import type { MemberRole, CampaignInvitation, CampaignMemberWithProfile } from '@runechronicle/types'
 import { MemberRow } from '@/components/MemberRow'
 import { InviteModal } from '@/components/InviteModal'
+import { CharacterPickerModal } from '@/components/CharacterPickerModal'
 
 export default function MembersScreen() {
   const { id: campaignId } = useLocalSearchParams<{ id: string }>()
   const [inviteOpen, setInviteOpen] = useState(false)
+  const [pickerMember, setPickerMember] = useState<CampaignMemberWithProfile | null>(null)
   const { session } = useAuth()
   const { data: campaign } = useCampaign(campaignId)
   const { data: members, isLoading: membersLoading } = useCampaignMembers(campaignId)
-  const { data: invitations, isLoading: invitesLoading } = usePendingInvitations(campaignId)
+  const { data: invitations } = usePendingInvitations(campaignId)
+  const { data: myCharacters } = useMyCharacters()
   const removeMember = useRemoveMember()
   const updateRole = useUpdateMemberRole()
   const cancelInvitation = useCancelInvitation()
+  const assignCharacter = useAssignCharacter()
 
   const isOwner =
     campaign?.created_by === session?.user?.id ||
     campaign?.dungeon_master_id === session?.user?.id
+
+  async function handleAssignCharacter(characterId: string | null) {
+    if (!pickerMember) return
+    try {
+      await assignCharacter.mutateAsync({ memberId: pickerMember.id, characterId })
+      setPickerMember(null)
+    } catch (err) {
+      Alert.alert('Error', (err as Error).message)
+    }
+  }
 
   function handleRemoveMember(userId: string, displayName: string) {
     Alert.alert(
@@ -95,20 +111,27 @@ export default function MembersScreen() {
         <FlatList
           data={members}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <MemberRow
-              member={item}
-              isOwner={isOwner}
-              isSelf={item.user_id === session?.user?.id}
-              onRemove={() =>
-                handleRemoveMember(
-                  item.user_id,
-                  item.profile.display_name ?? item.profile.username ?? 'this member'
-                )
-              }
-              onChangeRole={() => handleChangeRole(item.user_id, item.role)}
-            />
-          )}
+          renderItem={({ item }) => {
+            const assignedCharacter = item.character_id
+              ? (myCharacters ?? []).find((c) => c.id === item.character_id) ?? null
+              : null
+            return (
+              <MemberRow
+                member={item}
+                isOwner={isOwner}
+                isSelf={item.user_id === session?.user?.id}
+                assignedCharacter={assignedCharacter}
+                onRemove={() =>
+                  handleRemoveMember(
+                    item.user_id,
+                    item.profile.display_name ?? item.profile.username ?? 'this member'
+                  )
+                }
+                onChangeRole={() => handleChangeRole(item.user_id, item.role)}
+                onAssignCharacter={() => setPickerMember(item)}
+              />
+            )
+          }}
           contentContainerClassName="p-4 gap-2"
           ListHeaderComponent={
             invitations && invitations.length > 0 ? (
@@ -147,6 +170,15 @@ export default function MembersScreen() {
         <InviteModal
           campaignId={campaignId}
           onClose={() => setInviteOpen(false)}
+        />
+      )}
+
+      {pickerMember && (
+        <CharacterPickerModal
+          currentCharacterId={pickerMember.character_id}
+          isPending={assignCharacter.isPending}
+          onSelect={handleAssignCharacter}
+          onClose={() => setPickerMember(null)}
         />
       )}
     </View>
