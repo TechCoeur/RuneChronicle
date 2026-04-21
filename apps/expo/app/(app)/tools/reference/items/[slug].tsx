@@ -41,7 +41,7 @@ export default function MagicItemDetailScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-[#0f0520] items-center justify-center">
+      <View className="flex-1 items-center justify-center">
         <ActivityIndicator color="#c9a84c" />
       </View>
     )
@@ -49,7 +49,7 @@ export default function MagicItemDetailScreen() {
 
   if (!item) {
     return (
-      <View className="flex-1 bg-[#0f0520] items-center justify-center px-8 gap-3">
+      <View className="flex-1 items-center justify-center px-8 gap-3">
         <Text className="text-parchment/60 text-center">Item not found.</Text>
         <TouchableOpacity onPress={() => router.back()}>
           <Text className="text-gold text-sm">← Back</Text>
@@ -67,7 +67,7 @@ export default function MagicItemDetailScreen() {
       : !!item.requires_attunement
 
   return (
-    <ScrollView className="flex-1 bg-[#0f0520]" contentContainerClassName="pb-12">
+    <ScrollView className="flex-1" contentContainerClassName="pb-12">
       <View className="px-5 pt-5">
         {/* Back */}
         <TouchableOpacity className="mb-5" onPress={() => router.back()}>

@@ -44,7 +44,7 @@ export default function WorldHubScreen() {
   const { data: lore, isLoading: loadingLore } = useLoreEntries(id)
 
   return (
-    <View className="flex-1 bg-[#0f0520]">
+    <View className="flex-1">
       {/* Header */}
       <View className="px-5 pt-5 pb-6">
         <TouchableOpacity className="mb-5" onPress={() => router.back()}>

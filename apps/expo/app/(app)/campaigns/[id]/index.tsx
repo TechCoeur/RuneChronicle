@@ -50,7 +50,7 @@ export default function CampaignDetailScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-[#0f0520] items-center justify-center">
+      <View className="flex-1 items-center justify-center">
         <ActivityIndicator color="#c9a84c" />
       </View>
     )
@@ -58,7 +58,7 @@ export default function CampaignDetailScreen() {
 
   if (!campaign) {
     return (
-      <View className="flex-1 bg-[#0f0520] items-center justify-center">
+      <View className="flex-1 items-center justify-center">
         <Text className="text-parchment/60">Campaign not found.</Text>
       </View>
     )
@@ -67,7 +67,7 @@ export default function CampaignDetailScreen() {
   const nextStatuses = CAMPAIGN_STATUS_TRANSITIONS[campaign.status as CampaignStatus]
 
   return (
-    <ScrollView className="flex-1 bg-[#0f0520]">
+    <ScrollView className="flex-1">
       {/* Header section */}
       <View className="bg-ink px-5 pt-5 pb-6">
         <View className="flex-row items-start justify-between mb-3">

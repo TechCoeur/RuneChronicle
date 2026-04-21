@@ -29,7 +29,7 @@ export default function CampaignListScreen() {
   )
 
   return (
-    <View className="flex-1 bg-[#0f0520]">
+    <View className="flex-1">
       {/* Header */}
       <View className="bg-ink pt-14 pb-4 px-5 flex-row items-center justify-between">
         <Text className="text-parchment text-2xl font-bold">Campaigns</Text>

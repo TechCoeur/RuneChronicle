@@ -48,7 +48,7 @@ export default function QuestDetailScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-[#0f0520] items-center justify-center">
+      <View className="flex-1 items-center justify-center">
         <ActivityIndicator color="#c9a84c" />
       </View>
     )
@@ -56,14 +56,14 @@ export default function QuestDetailScreen() {
 
   if (!quest) {
     return (
-      <View className="flex-1 bg-[#0f0520] items-center justify-center px-8">
+      <View className="flex-1 items-center justify-center px-8">
         <Text className="text-parchment/60 text-base text-center">Quest not found.</Text>
       </View>
     )
   }
 
   return (
-    <ScrollView className="flex-1 bg-[#0f0520]" showsVerticalScrollIndicator={false}>
+    <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
       {/* Top bar */}
       <View className="px-5 pt-5 pb-4 flex-row items-center justify-between">
         <TouchableOpacity onPress={() => router.back()}>

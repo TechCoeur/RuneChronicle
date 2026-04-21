@@ -208,7 +208,7 @@ export default function ReferenceIndexScreen() {
 
   return (
     <FlatList
-      className="flex-1 bg-[#0f0520]"
+      className="flex-1"
       contentContainerClassName="pb-12"
       keyboardShouldPersistTaps="handled"
       data={[]}

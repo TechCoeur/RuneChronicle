@@ -166,12 +166,12 @@ export default function EditCharacterScreen() {
   }
 
   if (isLoading || !hydrated) {
-    return <View className="flex-1 bg-[#0f0520] items-center justify-center"><ActivityIndicator color="#c9a84c" /></View>
+    return <View className="flex-1 items-center justify-center"><ActivityIndicator color="#c9a84c" /></View>
   }
 
   return (
     <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView className="flex-1 bg-[#0f0520]" contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <View className="px-5 pt-5 pb-4">
           <TouchableOpacity onPress={() => router.back()} className="mb-4">
             <Text className="text-gold text-sm">← Cancel</Text>

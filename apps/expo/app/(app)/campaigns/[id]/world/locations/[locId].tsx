@@ -96,7 +96,7 @@ export default function LocationDetailScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-[#0f0520] items-center justify-center">
+      <View className="flex-1 items-center justify-center">
         <ActivityIndicator color="#c9a84c" />
       </View>
     )
@@ -104,7 +104,7 @@ export default function LocationDetailScreen() {
 
   if (!location) {
     return (
-      <View className="flex-1 bg-[#0f0520] items-center justify-center px-8">
+      <View className="flex-1 items-center justify-center px-8">
         <Text className="text-parchment/60 text-base text-center">Location not found.</Text>
       </View>
     )
@@ -117,7 +117,7 @@ export default function LocationDetailScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          className="flex-1 bg-[#0f0520]"
+          className="flex-1"
           contentContainerClassName="p-5"
           keyboardShouldPersistTaps="handled"
         >
@@ -206,7 +206,7 @@ export default function LocationDetailScreen() {
 
   // View mode
   return (
-    <ScrollView className="flex-1 bg-[#0f0520]" showsVerticalScrollIndicator={false}>
+    <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
       <View className="px-5 pt-5 pb-4 flex-row items-center justify-between">
         <TouchableOpacity onPress={() => router.back()}>
           <Text className="text-gold text-sm">← Back</Text>

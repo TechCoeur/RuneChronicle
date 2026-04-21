@@ -56,7 +56,7 @@ export default function NewSessionScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
-        className="flex-1 bg-[#0f0520]"
+        className="flex-1"
         contentContainerClassName="p-5"
         keyboardShouldPersistTaps="handled"
       >

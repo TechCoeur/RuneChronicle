@@ -112,7 +112,7 @@ export default function CharacterItemsScreen() {
   const equippedCount = (items ?? []).filter((i: CharacterItem) => i.is_equipped).length
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-[#0f0520]" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View className="px-5 pt-5 pb-4">
         <TouchableOpacity onPress={() => router.back()} className="mb-4">
           <Text className="text-gold text-sm">← Back</Text>

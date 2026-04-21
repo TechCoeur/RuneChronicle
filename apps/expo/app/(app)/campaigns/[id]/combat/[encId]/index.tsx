@@ -565,7 +565,7 @@ export default function CombatTrackerScreen() {
 
   if (loadingEncounter || loadingCombatants) {
     return (
-      <View className="flex-1 bg-[#0f0520] items-center justify-center">
+      <View className="flex-1 items-center justify-center">
         <ActivityIndicator color="#c9a84c" />
       </View>
     )
@@ -573,7 +573,7 @@ export default function CombatTrackerScreen() {
 
   if (!encounter) {
     return (
-      <View className="flex-1 bg-[#0f0520] items-center justify-center px-8">
+      <View className="flex-1 items-center justify-center px-8">
         <Text className="text-parchment/60 text-center">Encounter not found.</Text>
         <TouchableOpacity className="mt-4" onPress={() => router.back()}>
           <Text className="text-gold text-sm">← Back</Text>
@@ -652,7 +652,7 @@ export default function CombatTrackerScreen() {
   }
 
   return (
-    <View className="flex-1 bg-[#0f0520]">
+    <View className="flex-1">
       {/* Header */}
       <View className="px-5 pt-5 pb-3">
         <View className="flex-row items-center justify-between mb-3">

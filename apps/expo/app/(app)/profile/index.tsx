@@ -28,7 +28,7 @@ export default function ProfileScreen() {
   const initials = displayName.slice(0, 2).toUpperCase()
 
   return (
-    <View className="flex-1 bg-[#0f0520]">
+    <View className="flex-1">
       {/* Header */}
       <View className="bg-ink pt-14 pb-6 px-5">
         <Text className="text-parchment text-2xl font-bold">Profile</Text>

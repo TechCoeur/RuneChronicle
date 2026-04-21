@@ -15,7 +15,7 @@ export default function MyCharactersScreen() {
   const { data: characters, isLoading } = useMyCharacters()
 
   return (
-    <View className="flex-1 bg-[#0f0520]">
+    <View className="flex-1">
       <View className="px-5 pt-14 pb-4">
         <Text className="text-parchment text-2xl font-bold">My Characters</Text>
         <Text className="text-parchment/50 text-sm mt-1">

@@ -44,7 +44,7 @@ export default function SpellDetailScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-[#0f0520] items-center justify-center">
+      <View className="flex-1 items-center justify-center">
         <ActivityIndicator color="#c9a84c" />
       </View>
     )
@@ -52,7 +52,7 @@ export default function SpellDetailScreen() {
 
   if (!spell) {
     return (
-      <View className="flex-1 bg-[#0f0520] items-center justify-center px-8 gap-3">
+      <View className="flex-1 items-center justify-center px-8 gap-3">
         <Text className="text-parchment/60 text-center">Spell not found.</Text>
         <TouchableOpacity onPress={() => router.back()}>
           <Text className="text-gold text-sm">← Back</Text>
@@ -65,7 +65,7 @@ export default function SpellDetailScreen() {
     spell.level === '0' ? 'Cantrip' : `${spell.level}${ordinal(spell.level)} Level`
 
   return (
-    <ScrollView className="flex-1 bg-[#0f0520]" contentContainerClassName="pb-12">
+    <ScrollView className="flex-1" contentContainerClassName="pb-12">
       {/* Header */}
       <View className="px-5 pt-5 pb-5">
         <TouchableOpacity className="mb-5" onPress={() => router.back()}>

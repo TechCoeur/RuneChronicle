@@ -29,7 +29,7 @@ const TOOLS: ToolCard[] = [
 
 export default function ToolsIndexScreen() {
   return (
-    <ScrollView className="flex-1 bg-[#0f0520]" contentContainerClassName="p-5">
+    <ScrollView className="flex-1" contentContainerClassName="p-5">
       <Text className="text-parchment text-2xl font-bold mb-2">Tools</Text>
       <Text className="text-parchment/50 text-sm mb-8">
         Utilities for every adventurer.

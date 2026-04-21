@@ -46,7 +46,7 @@ export default function EditCampaignScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-[#0f0520] items-center justify-center">
+      <View className="flex-1 items-center justify-center">
         <ActivityIndicator color="#c9a84c" />
       </View>
     )
@@ -58,7 +58,7 @@ export default function EditCampaignScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
-        className="flex-1 bg-[#0f0520]"
+        className="flex-1"
         contentContainerClassName="p-5"
         keyboardShouldPersistTaps="handled"
       >

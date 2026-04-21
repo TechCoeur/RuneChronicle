@@ -157,7 +157,7 @@ export default function CharacterItemsScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1 bg-[#0f0520]"
+      className="flex-1"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       {/* Header */}

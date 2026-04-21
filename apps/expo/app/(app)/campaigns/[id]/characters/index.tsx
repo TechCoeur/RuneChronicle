@@ -40,7 +40,7 @@ export default function CharacterListScreen() {
         }
 
   return (
-    <View className="flex-1 bg-[#0f0520]">
+    <View className="flex-1">
       {/* Header */}
       <View className="px-5 pt-5 pb-3">
         <TouchableOpacity onPress={() => router.back()} className="mb-4">

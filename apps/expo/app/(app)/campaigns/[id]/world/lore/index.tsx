@@ -44,7 +44,7 @@ export default function LoreListScreen() {
   const { data: entries, isLoading } = useLoreEntries(id)
 
   return (
-    <View className="flex-1 bg-[#0f0520]">
+    <View className="flex-1">
       {/* Header */}
       <View className="px-5 pt-5 pb-4 flex-row items-center justify-between">
         <TouchableOpacity onPress={() => router.back()}>

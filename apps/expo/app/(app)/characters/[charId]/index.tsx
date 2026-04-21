@@ -48,18 +48,18 @@ export default function CharacterSheetScreen() {
   }
 
   if (isLoading) {
-    return <View className="flex-1 bg-[#0f0520] items-center justify-center"><ActivityIndicator color="#c9a84c" /></View>
+    return <View className="flex-1 items-center justify-center"><ActivityIndicator color="#c9a84c" /></View>
   }
 
   if (!character) {
-    return <View className="flex-1 bg-[#0f0520] items-center justify-center"><Text className="text-parchment/60">Character not found.</Text></View>
+    return <View className="flex-1 items-center justify-center"><Text className="text-parchment/60">Character not found.</Text></View>
   }
 
   const displayHp = localHp ?? character.hp_current
   const subtitle = [character.race, character.class].filter(Boolean).join(' · ')
 
   return (
-    <ScrollView className="flex-1 bg-[#0f0520]">
+    <ScrollView className="flex-1">
       {/* Header */}
       <View className="px-5 pt-5 pb-6" style={{ backgroundColor: '#1a0a2e' }}>
         <View className="flex-row items-start justify-between mb-4">
