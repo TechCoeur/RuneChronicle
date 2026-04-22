@@ -49,10 +49,10 @@ export default function SignInScreen() {
         <View style={styles.hero}>
           <AppLogo size={120} showTitle={false} animate />
           <Text style={[styles.appTitle, { color: c.gem, fontFamily: theme.fonts.display.family }]}>
-            {theme.appTitle}
+            RuneChronicle
           </Text>
           <Text style={[styles.appSub, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
-            {theme.appSub}
+            Tome of the Adventurer
           </Text>
         </View>
 
