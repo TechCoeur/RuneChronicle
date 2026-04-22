@@ -5,10 +5,12 @@ import {
   Modal,
   FlatList,
   ActivityIndicator,
+  StyleSheet,
 } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
 import { useMyCharacters } from '@runechronicle/api'
 import type { Character } from '@runechronicle/types'
+import { useTheme } from '@/hooks/useTheme'
+import { SPACING } from '@/constants/designTokens'
 
 interface Props {
   currentCharacterId: string | null
@@ -18,55 +20,103 @@ interface Props {
 }
 
 export function CharacterPickerModal({ currentCharacterId, onSelect, onClose, isPending }: Props) {
+  const { theme } = useTheme()
+  const c = theme.colors, b = theme.borders
   const { data: characters, isLoading } = useMyCharacters()
 
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <TouchableOpacity className="flex-1 bg-black/70" activeOpacity={1} onPress={onClose} />
-      <View className="bg-[#1a0a2e] rounded-t-2xl px-5 pt-5 pb-8 border-t border-parchment/20" style={{ maxHeight: '70%' }}>
-        <View className="w-10 h-1 rounded-full bg-parchment/20 self-center mb-5" />
-        <Text className="text-parchment text-xl font-bold mb-1">Choose Your Character</Text>
-        <Text className="text-parchment/50 text-sm mb-5">Select the character you're playing in this campaign.</Text>
+      {/* Backdrop */}
+      <TouchableOpacity
+        style={styles.backdrop}
+        activeOpacity={1}
+        onPress={onClose}
+      />
+
+      {/* Sheet */}
+      <View style={[styles.sheet, { backgroundColor: c.surface, borderColor: c.border + '55', borderRadius: b.xl }]}>
+        {/* Handle */}
+        <View style={[styles.handle, { backgroundColor: c.textFaint }]} />
+
+        <Text style={[styles.title, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+          Choose Your Character
+        </Text>
+        <Text style={[styles.sub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+          Select the character you're playing in this campaign.
+        </Text>
 
         {isLoading ? (
-          <View className="py-10 items-center"><ActivityIndicator color="#c9a84c" /></View>
+          <View style={styles.center}>
+            <ActivityIndicator color={c.goldMid} />
+          </View>
         ) : !characters || characters.length === 0 ? (
-          <View className="py-10 items-center gap-3">
-            <Ionicons name="people-outline" size={40} color="rgba(245,230,200,0.2)" />
-            <Text className="text-parchment/50 text-sm text-center">No characters yet. Create one from the Characters tab.</Text>
+          <View style={styles.center}>
+            <Text style={[styles.emptyIcon, { color: c.textFaint }]}>🧙</Text>
+            <Text style={[styles.emptyText, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+              No characters yet. Create one from the Characters tab.
+            </Text>
           </View>
         ) : (
           <FlatList
             data={characters}
             keyExtractor={(item) => item.id}
-            ItemSeparatorComponent={() => <View className="h-2" />}
+            ItemSeparatorComponent={() => <View style={{ height: SPACING.sm }} />}
             renderItem={({ item }: { item: Character }) => {
               const isSelected = item.id === currentCharacterId
               return (
                 <TouchableOpacity
-                  className={`rounded-xl px-4 py-3 border flex-row items-center justify-between ${isSelected ? 'bg-gold/10 border-gold/40' : 'bg-white/5 border-parchment/10'}`}
+                  style={[
+                    styles.row,
+                    {
+                      backgroundColor: isSelected ? c.goldMid + '18' : c.bg,
+                      borderColor: isSelected ? c.goldMid + '55' : c.border,
+                      borderRadius: b.md,
+                    },
+                  ]}
                   onPress={() => onSelect(item.id)}
                   disabled={isPending}
+                  activeOpacity={0.7}
                 >
-                  <View className="flex-1 mr-3">
-                    <Text className={`font-semibold text-sm ${isSelected ? 'text-gold' : 'text-parchment'}`} numberOfLines={1}>{item.name}</Text>
-                    <Text className="text-parchment/50 text-xs mt-0.5" numberOfLines={1}>
-                      {[item.type === 'pc' ? `Level ${item.level}` : 'NPC', item.race, item.class].filter(Boolean).join(' · ')}
+                  {/* Initials avatar */}
+                  <View style={[styles.avatar, { backgroundColor: c.accent + '22', borderColor: c.accent + '44' }]}>
+                    <Text style={[styles.avatarText, { color: c.goldMid, fontFamily: theme.fonts.heading.family }]}>
+                      {item.name.slice(0, 2).toUpperCase()}
                     </Text>
                   </View>
-                  {isSelected && <Ionicons name="checkmark-circle" size={20} color="#c9a84c" />}
+
+                  <View style={styles.rowInfo}>
+                    <Text
+                      style={[styles.rowName, { color: isSelected ? c.goldMid : c.text, fontFamily: theme.fonts.body.family }]}
+                      numberOfLines={1}
+                    >
+                      {item.name}
+                    </Text>
+                    <Text
+                      style={[styles.rowSub, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}
+                      numberOfLines={1}
+                    >
+                      {[item.type === 'pc' ? `Level ${item.level}` : 'NPC', item.race, item.class]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Text>
+                  </View>
+
+                  {isSelected && (
+                    <Text style={[styles.checkmark, { color: c.goldMid }]}>✦</Text>
+                  )}
                 </TouchableOpacity>
               )
             }}
             ListFooterComponent={
               currentCharacterId ? (
                 <TouchableOpacity
-                  className="mt-3 rounded-xl px-4 py-3 border border-parchment/10 items-center"
-                  style={{ backgroundColor: 'rgba(239,68,68,0.06)' }}
+                  style={[styles.removeBtn, { borderColor: c.danger + '44', borderRadius: b.md, marginTop: SPACING.sm }]}
                   onPress={() => onSelect(null)}
                   disabled={isPending}
                 >
-                  <Text className="text-red-400 text-sm font-medium">Remove Character Assignment</Text>
+                  <Text style={[styles.removeBtnText, { color: c.danger, fontFamily: theme.fonts.body.family }]}>
+                    Remove Character Assignment
+                  </Text>
                 </TouchableOpacity>
               ) : null
             }
@@ -74,11 +124,32 @@ export function CharacterPickerModal({ currentCharacterId, onSelect, onClose, is
         )}
 
         {isPending && (
-          <View className="absolute inset-0 items-center justify-center bg-black/30 rounded-t-2xl">
-            <ActivityIndicator color="#c9a84c" />
+          <View style={[styles.pendingOverlay, { backgroundColor: c.bg + 'cc', borderRadius: b.xl }]}>
+            <ActivityIndicator color={c.goldMid} />
           </View>
         )}
       </View>
     </Modal>
   )
 }
+
+const styles = StyleSheet.create({
+  backdrop:       { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)' },
+  sheet:          { maxHeight: '70%', borderTopWidth: 1, borderLeftWidth: 1, borderRightWidth: 1, paddingHorizontal: SPACING.xl, paddingTop: SPACING.md, paddingBottom: SPACING.xxxl },
+  handle:         { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: SPACING.lg, opacity: 0.35 },
+  title:          { fontSize: 20, fontWeight: '700', marginBottom: SPACING.xs },
+  sub:            { fontSize: 13, marginBottom: SPACING.lg },
+  center:         { paddingVertical: SPACING.xxxl, alignItems: 'center', gap: SPACING.md },
+  emptyIcon:      { fontSize: 36 },
+  emptyText:      { fontSize: 13, textAlign: 'center', lineHeight: 20 },
+  row:            { flexDirection: 'row', alignItems: 'center', borderWidth: 1, paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm + 2 },
+  avatar:         { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginRight: SPACING.md },
+  avatarText:     { fontSize: 14, fontWeight: '700' },
+  rowInfo:        { flex: 1 },
+  rowName:        { fontSize: 14, fontWeight: '600' },
+  rowSub:         { fontSize: 11, marginTop: 2, letterSpacing: 0.3 },
+  checkmark:      { fontSize: 16, marginLeft: SPACING.sm },
+  removeBtn:      { borderWidth: 1, paddingVertical: SPACING.md, alignItems: 'center' },
+  removeBtnText:  { fontSize: 13, fontWeight: '600' },
+  pendingOverlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+})
