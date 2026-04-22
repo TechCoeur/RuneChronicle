@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
   KeyboardAvoidingView, Platform, Alert, ActivityIndicator, Switch, StyleSheet,
@@ -9,18 +9,35 @@ import { useCharacter, useUpdateCharacter, useDeleteCharacter } from '@runechron
 import type { CharacterType } from '@runechronicle/types'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
+import {
+  RACES, CLASSES, computeStats,
+  type StatKey,
+} from '@/constants/dnd5e'
+import { OptionPickerModal, type PickerOption } from '@/components/OptionPickerModal'
 
-const STAT_KEYS = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
-const STAT_LABELS: Record<typeof STAT_KEYS[number], string> = {
+const STAT_KEYS: StatKey[] = ['str', 'dex', 'con', 'int', 'wis', 'cha']
+const STAT_LABELS: Record<StatKey, string> = {
   str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA',
 }
-const ABILITY_COLORS: Record<string, string> = {
+const ABILITY_COLORS: Record<StatKey, string> = {
   str: '#EF4444', dex: '#22C55E', con: '#F97316',
   int: '#3B82F6', wis: '#14B8A6', cha: '#A855F7',
 }
 
-type StatKey = typeof STAT_KEYS[number]
+const RACE_OPTIONS: PickerOption[] = RACES.map((r) => ({
+  value: r.name, label: r.name, subtitle: r.traits, badge: r.bonusSummary,
+}))
+const CLASS_OPTIONS: PickerOption[] = CLASSES.map((c) => ({
+  value: c.name, label: c.name, subtitle: c.description,
+  badge: `d${c.hitDie}`, badgeColor: '#c9a84c',
+}))
+
 type StatsState = Record<StatKey, string>
+
+function getMod(score: number): string {
+  const m = Math.floor((score - 10) / 2)
+  return m >= 0 ? `+${m}` : `${m}`
+}
 
 export default function EditCharacterScreen() {
   const { charId } = useLocalSearchParams<{ charId: string }>()
@@ -47,7 +64,10 @@ export default function EditCharacterScreen() {
   const [stats, setStats] = useState<StatsState>({
     str: '10', dex: '10', con: '10', int: '10', wis: '10', cha: '10',
   })
+  const [statsComputed, setStatsComputed] = useState(false)
   const [hydrated, setHydrated] = useState(false)
+  const [racePickerOpen, setRacePickerOpen] = useState(false)
+  const [classPickerOpen, setClassPickerOpen] = useState(false)
 
   useEffect(() => {
     if (character && !hydrated) {
@@ -73,11 +93,25 @@ export default function EditCharacterScreen() {
     }
   }, [character, hydrated])
 
+  const autoCompute = useCallback(() => {
+    if (!charClass && !race) return
+    const lvl = Math.max(1, parseInt(level, 10) || 1)
+    const computed = computeStats(charClass || undefined, race || undefined, lvl)
+    setStats({
+      str: String(computed.str), dex: String(computed.dex), con: String(computed.con),
+      int: String(computed.int), wis: String(computed.wis), cha: String(computed.cha),
+    })
+    const raceData = RACES.find((r) => r.name === race)
+    if (raceData) setSpeed(String(raceData.speed))
+    setStatsComputed(true)
+  }, [charClass, race, level])
+
   function setStat(key: StatKey, value: string) {
     setStats((prev) => ({ ...prev, [key]: value }))
+    setStatsComputed(false)
   }
   function parseStat(v: string) { const n = parseInt(v, 10); return isNaN(n) ? 10 : Math.max(1, Math.min(30, n)) }
-  function parseLevel(v: string) { const n = parseInt(v, 10); return isNaN(n) ? 1 : Math.max(1, Math.min(100, n)) }
+  function parseLevel(v: string) { const n = parseInt(v, 10); return isNaN(n) ? 1 : Math.max(1, Math.min(20, n)) }
   function parseNum(v: string, fb: number) { const n = parseInt(v, 10); return isNaN(n) ? fb : Math.max(0, n) }
 
   async function handleSave() {
@@ -94,8 +128,7 @@ export default function EditCharacterScreen() {
           level: type === 'pc' ? parseLevel(level) : 1,
           hp_max: parsedHpMax,
           hp_current: Math.min(parsedHpCurrent, parsedHpMax),
-          ac: parseNum(ac, 10),
-          speed: parseNum(speed, 30),
+          ac: parseNum(ac, 10), speed: parseNum(speed, 30),
           description: description.trim() || undefined,
           background: background.trim() || undefined,
           notes: notes.trim() || undefined,
@@ -108,66 +141,62 @@ export default function EditCharacterScreen() {
         },
       })
       router.back()
-    } catch (err) {
-      Alert.alert('Error', (err as Error).message)
-    }
+    } catch (err) { Alert.alert('Error', (err as Error).message) }
   }
 
   function handleDelete() {
-    Alert.alert(
-      'Delete Character',
-      `Are you sure you want to delete "${character?.name}"? This cannot be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete', style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteCharacter.mutateAsync({ id: charId, campaignId: '' })
-              router.dismiss(2)
-            } catch (err) {
-              Alert.alert('Error', (err as Error).message)
-            }
-          },
+    Alert.alert('Delete Character', `Delete "${character?.name}"? This cannot be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete', style: 'destructive',
+        onPress: async () => {
+          try { await deleteCharacter.mutateAsync({ id: charId, campaignId: '' }); router.dismiss(2) }
+          catch (err) { Alert.alert('Error', (err as Error).message) }
         },
-      ]
-    )
+      },
+    ])
   }
 
   if (isLoading || !hydrated) {
+    return <View style={[styles.center, { backgroundColor: c.bg }]}><ActivityIndicator color={c.goldMid} size="large" /></View>
+  }
+
+  const inputStyle = [styles.input, { color: c.text, borderColor: c.border, borderRadius: b.md, backgroundColor: c.surface }]
+  const labelStyle = [styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]
+  const sectionStyle = [styles.section, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]
+
+  function PickerTrigger({ label, value, placeholder, onPress }: {
+    label: string; value: string; placeholder: string; onPress: () => void
+  }) {
     return (
-      <View style={[styles.center, { backgroundColor: c.bg }]}>
-        <ActivityIndicator color={c.goldMid} size="large" />
+      <View>
+        <Text style={labelStyle}>{label}</Text>
+        <TouchableOpacity
+          style={[styles.pickerTrigger, { borderColor: value ? c.goldMid + '88' : c.border, borderRadius: b.md, backgroundColor: c.surface }]}
+          onPress={onPress} activeOpacity={0.8}
+        >
+          <Text style={[styles.pickerTriggerText, { color: value ? c.text : c.textFaint }]} numberOfLines={1}>
+            {value || placeholder}
+          </Text>
+          <Ionicons name="chevron-down" size={16} color={c.textFaint} />
+        </TouchableOpacity>
       </View>
     )
   }
-
-  const inputStyle = [styles.input, {
-    color: c.text, borderColor: c.border, borderRadius: b.md, backgroundColor: c.surface,
-    fontFamily: theme.fonts.body.family,
-  }]
-  const labelStyle = [styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]
-  const sectionStyle = [styles.section, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]
-  const sectionTitleStyle = [styles.sectionTitle, { color: c.text, fontFamily: theme.fonts.title.family }]
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
 
-        {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <Ionicons name="arrow-back" size={16} color={c.goldMid} />
             <Text style={[styles.backText, { color: c.goldMid }]}>Cancel</Text>
           </TouchableOpacity>
-          <Text style={[styles.screenTitle, { color: c.gem, fontFamily: theme.fonts.heading.family }]}>
-            Edit Character
-          </Text>
-          {/* Type badge — read only */}
+          <Text style={[styles.screenTitle, { color: c.gem, fontFamily: theme.fonts.heading.family }]}>Edit Character</Text>
           <View style={[styles.typeBadge, {
             backgroundColor: type === 'pc' ? '#3B82F622' : '#F9731622',
-            borderColor: type === 'pc' ? '#3B82F666' : '#F9731666',
-            borderRadius: b.full,
+            borderColor: type === 'pc' ? '#3B82F666' : '#F9731666', borderRadius: b.full,
           }]}>
             <Text style={[styles.typeBadgeText, { color: type === 'pc' ? '#3B82F6' : '#F97316' }]}>
               {type === 'pc' ? 'Player Character' : 'NPC'}
@@ -175,32 +204,31 @@ export default function EditCharacterScreen() {
           </View>
         </View>
 
-        {/* ── Basic Info ── */}
+        {/* Basic Info */}
         <View style={sectionStyle}>
-          <Text style={sectionTitleStyle}>Basic Info</Text>
+          <Text style={[styles.sectionTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Basic Info</Text>
 
           <Text style={labelStyle}>Name <Text style={{ color: c.danger }}>*</Text></Text>
           <TextInput style={inputStyle} value={name} onChangeText={setName}
             placeholder="Character name" placeholderTextColor={c.textFaint} maxLength={100} />
 
-          <Text style={[labelStyle, styles.mt]}>Race</Text>
-          <TextInput style={inputStyle} value={race} onChangeText={setRace}
-            placeholder={type === 'pc' ? 'e.g. Half-Elf' : 'e.g. Goblin'}
-            placeholderTextColor={c.textFaint} maxLength={60} />
+          <View style={styles.mt}>
+            <PickerTrigger label="Race" value={race} placeholder="Select a race…" onPress={() => setRacePickerOpen(true)} />
+          </View>
 
           {type === 'pc' && (
             <>
-              <Text style={[labelStyle, styles.mt]}>Class</Text>
-              <TextInput style={inputStyle} value={charClass} onChangeText={setCharClass}
-                placeholder="e.g. Fighter, Wizard" placeholderTextColor={c.textFaint} maxLength={60} />
-
-              <Text style={[labelStyle, styles.mt]}>Level</Text>
-              <TextInput style={inputStyle} value={level} onChangeText={setLevel}
-                placeholder="1" placeholderTextColor={c.textFaint} keyboardType="numeric" />
+              <View style={styles.mt}>
+                <PickerTrigger label="Class" value={charClass} placeholder="Select a class…" onPress={() => setClassPickerOpen(true)} />
+              </View>
+              <View style={styles.mt}>
+                <Text style={labelStyle}>Level</Text>
+                <TextInput style={inputStyle} value={level} onChangeText={setLevel}
+                  placeholder="1" placeholderTextColor={c.textFaint} keyboardType="numeric" />
+              </View>
             </>
           )}
 
-          {/* HP row */}
           <View style={styles.twoRow}>
             <View style={styles.twoCol}>
               <Text style={labelStyle}>Current HP</Text>
@@ -214,7 +242,6 @@ export default function EditCharacterScreen() {
             </View>
           </View>
 
-          {/* AC + Speed row */}
           <View style={styles.twoRow}>
             <View style={styles.twoCol}>
               <Text style={labelStyle}>Armor Class</Text>
@@ -228,7 +255,6 @@ export default function EditCharacterScreen() {
             </View>
           </View>
 
-          {/* Is Alive toggle */}
           <View style={[styles.toggleRow, { borderTopColor: c.border }]}>
             <View>
               <Text style={[styles.toggleLabel, { color: c.text }]}>Is Alive</Text>
@@ -236,131 +262,144 @@ export default function EditCharacterScreen() {
                 Deceased characters show a skull indicator
               </Text>
             </View>
-            <Switch
-              value={isAlive}
-              onValueChange={setIsAlive}
+            <Switch value={isAlive} onValueChange={setIsAlive}
               trackColor={{ false: 'rgba(239,68,68,0.3)', true: 'rgba(16,185,129,0.4)' }}
-              thumbColor={isAlive ? '#10B981' : '#EF4444'}
-            />
+              thumbColor={isAlive ? '#10B981' : '#EF4444'} />
           </View>
         </View>
 
-        {/* ── Ability Scores ── */}
+        {/* Ability Scores */}
         <View style={sectionStyle}>
-          <Text style={sectionTitleStyle}>Ability Scores</Text>
+          <View style={styles.sectionHeaderRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.sectionTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Ability Scores</Text>
+              {statsComputed && (charClass || race) ? (
+                <Text style={[styles.computedNote, { color: c.success }]}>
+                  ✦ Standard Array · {charClass || '?'}{race ? ` · ${race}` : ''}{type === 'pc' ? ` · Lv ${level}` : ''}
+                </Text>
+              ) : (
+                <Text style={[styles.computedNote, { color: c.textFaint }]}>
+                  {charClass || race ? 'Tap ↻ to recalculate from class/race/level' : 'Select race & class to auto-fill'}
+                </Text>
+              )}
+            </View>
+            {(charClass || race) && (
+              <TouchableOpacity
+                style={[styles.recalcBtn, { borderColor: c.goldMid + '66', borderRadius: b.full }]}
+                onPress={autoCompute}
+              >
+                <Ionicons name="refresh" size={14} color={c.goldMid} />
+                <Text style={[styles.recalcText, { color: c.goldMid, fontFamily: theme.fonts.caption.family }]}>Recalc</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
           <View style={styles.statsGrid}>
             {STAT_KEYS.map((key) => {
+              const val = parseInt(stats[key], 10) || 10
+              const mod = getMod(val)
               const color = ABILITY_COLORS[key]
               return (
                 <View key={key} style={[styles.statCell, { borderColor: c.border, borderRadius: b.md, backgroundColor: c.bg }]}>
                   <View style={[styles.statColorBar, { backgroundColor: color }]} />
-                  <Text style={[styles.statLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+                  <Text style={[styles.statLabelText, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
                     {STAT_LABELS[key]}
                   </Text>
                   <TextInput
                     style={[styles.statInput, { color: c.text, fontFamily: theme.fonts.heading.family }]}
-                    value={stats[key]}
-                    onChangeText={(v) => setStat(key, v)}
-                    keyboardType="numeric"
-                    maxLength={2}
-                    textAlign="center"
+                    value={stats[key]} onChangeText={(v) => setStat(key, v)}
+                    keyboardType="numeric" maxLength={2} textAlign="center"
                   />
+                  <Text style={[styles.statMod, { color: color, fontFamily: theme.fonts.caption.family }]}>{mod}</Text>
                 </View>
               )
             })}
           </View>
         </View>
 
-        {/* ── Lore ── */}
+        {/* Lore */}
         <View style={sectionStyle}>
-          <Text style={sectionTitleStyle}>Lore</Text>
-
+          <Text style={[styles.sectionTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Lore</Text>
           <Text style={labelStyle}>Description</Text>
           <TextInput style={[inputStyle, styles.textarea]} value={description} onChangeText={setDescription}
-            placeholder="Appearance, personality..." placeholderTextColor={c.textFaint}
+            placeholder="Appearance, personality…" placeholderTextColor={c.textFaint}
             multiline textAlignVertical="top" maxLength={1000} />
-
           <Text style={[labelStyle, styles.mt]}>Background</Text>
           <TextInput style={[inputStyle, styles.textarea]} value={background} onChangeText={setBackground}
-            placeholder="Character history and backstory..." placeholderTextColor={c.textFaint}
+            placeholder="Character history and backstory…" placeholderTextColor={c.textFaint}
             multiline textAlignVertical="top" maxLength={2000} />
-
           <Text style={[labelStyle, styles.mt]}>Notes</Text>
           <TextInput style={[inputStyle, styles.textarea]} value={notes} onChangeText={setNotes}
-            placeholder="Player notes, reminders..." placeholderTextColor={c.textFaint}
+            placeholder="Player notes, reminders…" placeholderTextColor={c.textFaint}
             multiline textAlignVertical="top" maxLength={2000} />
         </View>
 
-        {/* ── Save ── */}
         <TouchableOpacity
-          style={[styles.saveBtn, {
-            backgroundColor: updateCharacter.isPending ? c.goldMid + '66' : c.goldMid,
-            borderRadius: b.lg,
-          }]}
-          onPress={handleSave}
-          disabled={updateCharacter.isPending}
-          activeOpacity={0.85}
+          style={[styles.saveBtn, { backgroundColor: updateCharacter.isPending ? c.goldMid + '66' : c.goldMid, borderRadius: b.lg }]}
+          onPress={handleSave} disabled={updateCharacter.isPending} activeOpacity={0.85}
         >
-          {updateCharacter.isPending
-            ? <ActivityIndicator color={c.bg} />
-            : <Text style={[styles.saveBtnText, { color: c.bg, fontFamily: theme.fonts.btn.family }]}>Save Changes</Text>
-          }
+          {updateCharacter.isPending ? <ActivityIndicator color={c.bg} />
+            : <Text style={[styles.saveBtnText, { color: c.bg, fontFamily: theme.fonts.btn.family }]}>Save Changes</Text>}
         </TouchableOpacity>
 
-        {/* ── Delete ── */}
         <TouchableOpacity
           style={[styles.deleteBtn, { borderColor: c.danger + '55', backgroundColor: c.danger + '11', borderRadius: b.lg }]}
-          onPress={handleDelete}
-          disabled={deleteCharacter.isPending}
-          activeOpacity={0.8}
+          onPress={handleDelete} disabled={deleteCharacter.isPending} activeOpacity={0.8}
         >
-          {deleteCharacter.isPending
-            ? <ActivityIndicator color={c.danger} />
+          {deleteCharacter.isPending ? <ActivityIndicator color={c.danger} />
             : (
               <View style={styles.deleteBtnInner}>
                 <Ionicons name="trash-outline" size={15} color={c.danger} />
-                <Text style={[styles.deleteBtnText, { color: c.danger, fontFamily: theme.fonts.btn.family }]}>
-                  Delete Character
-                </Text>
+                <Text style={[styles.deleteBtnText, { color: c.danger, fontFamily: theme.fonts.btn.family }]}>Delete Character</Text>
               </View>
-            )
-          }
+            )}
         </TouchableOpacity>
-
       </ScrollView>
+
+      <OptionPickerModal visible={racePickerOpen} title="Choose Race" options={RACE_OPTIONS}
+        selected={race} onSelect={setRace} onClose={() => setRacePickerOpen(false)} />
+      <OptionPickerModal visible={classPickerOpen} title="Choose Class" options={CLASS_OPTIONS}
+        selected={charClass} onSelect={setCharClass} onClose={() => setClassPickerOpen(false)} />
     </KeyboardAvoidingView>
   )
 }
 
 const styles = StyleSheet.create({
-  flex:           { flex: 1 },
-  center:         { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  scroll:         { paddingBottom: SPACING.xxxl },
-  header:         { paddingHorizontal: SPACING.lg, paddingTop: SPACING.xl + 24, paddingBottom: SPACING.md, gap: SPACING.sm },
-  backBtn:        { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  backText:       { fontSize: 13 },
-  screenTitle:    { fontSize: 26, fontWeight: '800', letterSpacing: 1 },
-  typeBadge:      { borderWidth: 1, paddingHorizontal: SPACING.md, paddingVertical: 4, alignSelf: 'flex-start' },
-  typeBadgeText:  { fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
-  section:        { marginHorizontal: SPACING.lg, marginBottom: SPACING.md, padding: SPACING.lg, borderWidth: 1, gap: SPACING.xs },
-  sectionTitle:   { fontSize: 15, fontWeight: '700', marginBottom: SPACING.sm },
-  label:          { fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 4 },
-  mt:             { marginTop: SPACING.sm },
-  input:          { borderWidth: 1, paddingHorizontal: SPACING.md, paddingVertical: 11, fontSize: 14 },
-  textarea:       { minHeight: 90, paddingTop: 10 },
-  twoRow:         { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm },
-  twoCol:         { flex: 1, gap: SPACING.xs },
-  toggleRow:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: SPACING.md, paddingTop: SPACING.md, borderTopWidth: 1 },
-  toggleLabel:    { fontSize: 14, fontWeight: '600' },
-  toggleSub:      { fontSize: 10, letterSpacing: 0.5, marginTop: 2 },
-  statsGrid:      { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
-  statCell:       { width: '30%', flexGrow: 1, borderWidth: 1, overflow: 'hidden', alignItems: 'center', paddingBottom: SPACING.sm },
-  statColorBar:   { width: '100%', height: 4, marginBottom: SPACING.xs },
-  statLabel:      { fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 2 },
-  statInput:      { fontSize: 22, fontWeight: '700', width: '80%', textAlign: 'center', paddingVertical: 4 },
-  saveBtn:        { marginHorizontal: SPACING.lg, paddingVertical: SPACING.md + 2, alignItems: 'center', marginBottom: SPACING.md },
-  saveBtnText:    { fontSize: 15, fontWeight: '700', letterSpacing: 1 },
-  deleteBtn:      { marginHorizontal: SPACING.lg, paddingVertical: SPACING.md + 2, alignItems: 'center', borderWidth: 1 },
-  deleteBtnInner: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  deleteBtnText:  { fontSize: 15, fontWeight: '600', letterSpacing: 0.5 },
+  flex:             { flex: 1 },
+  center:           { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  scroll:           { paddingBottom: SPACING.xxxl },
+  header:           { paddingHorizontal: SPACING.lg, paddingTop: SPACING.xl + 24, paddingBottom: SPACING.md, gap: SPACING.sm },
+  backBtn:          { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  backText:         { fontSize: 13 },
+  screenTitle:      { fontSize: 26, fontWeight: '800', letterSpacing: 1 },
+  typeBadge:        { borderWidth: 1, paddingHorizontal: SPACING.md, paddingVertical: 4, alignSelf: 'flex-start' },
+  typeBadgeText:    { fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
+  section:          { marginHorizontal: SPACING.lg, marginBottom: SPACING.md, padding: SPACING.lg, borderWidth: 1, gap: SPACING.xs },
+  sectionTitle:     { fontSize: 15, fontWeight: '700', marginBottom: 2 },
+  sectionHeaderRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: SPACING.sm },
+  computedNote:     { fontSize: 10, letterSpacing: 0.5, marginTop: 2 },
+  recalcBtn:        { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, paddingHorizontal: SPACING.sm, paddingVertical: 5 },
+  recalcText:       { fontSize: 10, letterSpacing: 1 },
+  label:            { fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 4 },
+  mt:               { marginTop: SPACING.sm },
+  input:            { borderWidth: 1, paddingHorizontal: SPACING.md, paddingVertical: 11, fontSize: 14 },
+  textarea:         { minHeight: 90, paddingTop: 10 },
+  pickerTrigger:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, paddingHorizontal: SPACING.md, paddingVertical: 11 },
+  pickerTriggerText:{ fontSize: 14, flex: 1 },
+  twoRow:           { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm },
+  twoCol:           { flex: 1, gap: SPACING.xs },
+  toggleRow:        { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: SPACING.md, paddingTop: SPACING.md, borderTopWidth: 1 },
+  toggleLabel:      { fontSize: 14, fontWeight: '600' },
+  toggleSub:        { fontSize: 10, letterSpacing: 0.5, marginTop: 2 },
+  statsGrid:        { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  statCell:         { width: '30%', flexGrow: 1, borderWidth: 1, overflow: 'hidden', alignItems: 'center', paddingBottom: SPACING.sm },
+  statColorBar:     { width: '100%', height: 4, marginBottom: SPACING.xs },
+  statLabelText:    { fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 2 },
+  statInput:        { fontSize: 22, fontWeight: '700', width: '80%', textAlign: 'center', paddingVertical: 2 },
+  statMod:          { fontSize: 11, fontWeight: '700' },
+  saveBtn:          { marginHorizontal: SPACING.lg, paddingVertical: SPACING.md + 2, alignItems: 'center', marginBottom: SPACING.md },
+  saveBtnText:      { fontSize: 15, fontWeight: '700', letterSpacing: 1 },
+  deleteBtn:        { marginHorizontal: SPACING.lg, paddingVertical: SPACING.md + 2, alignItems: 'center', borderWidth: 1 },
+  deleteBtnInner:   { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  deleteBtnText:    { fontSize: 15, fontWeight: '600', letterSpacing: 0.5 },
 })
