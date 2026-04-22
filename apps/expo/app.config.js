@@ -54,6 +54,7 @@ module.exports = {
     plugins: [
       'expo-dev-client',
       'expo-router',
+      'expo-font',
       [
         'expo-splash-screen',
         {

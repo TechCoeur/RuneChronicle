@@ -36,6 +36,33 @@ importers:
       '@babel/runtime':
         specifier: ^7.28.6
         version: 7.28.6
+      '@expo-google-fonts/almendra':
+        specifier: ^0.4.1
+        version: 0.4.1
+      '@expo-google-fonts/almendra-display':
+        specifier: ^0.4.1
+        version: 0.4.1
+      '@expo-google-fonts/cinzel':
+        specifier: ^0.4.2
+        version: 0.4.2
+      '@expo-google-fonts/cinzel-decorative':
+        specifier: ^0.4.1
+        version: 0.4.1
+      '@expo-google-fonts/im-fell-english':
+        specifier: ^0.4.0
+        version: 0.4.0
+      '@expo-google-fonts/medievalsharp':
+        specifier: ^0.4.1
+        version: 0.4.1
+      '@expo-google-fonts/philosopher':
+        specifier: ^0.4.1
+        version: 0.4.1
+      '@expo-google-fonts/sorts-mill-goudy':
+        specifier: ^0.4.1
+        version: 0.4.1
+      '@expo-google-fonts/uncial-antiqua':
+        specifier: ^0.4.1
+        version: 0.4.1
       '@expo/metro-runtime':
         specifier: ^4.0.1
         version: 4.0.1(react-native@0.76.9(@babel/core@7.29.0)(@babel/preset-env@7.29.0(@babel/core@7.29.0))(@types/react@18.3.28)(react@18.3.1))
@@ -69,6 +96,9 @@ importers:
       expo-file-system:
         specifier: ^18.0.12
         version: 18.0.12(expo@52.0.49)(react-native@0.76.9(@babel/core@7.29.0)(@babel/preset-env@7.29.0(@babel/core@7.29.0))(@types/react@18.3.28)(react@18.3.1))
+      expo-font:
+        specifier: ~13.0.4
+        version: 13.0.4(expo@52.0.49)(react@18.3.1)
       expo-image:
         specifier: ^2.0.7
         version: 2.0.7(expo@52.0.49)(react-native-web@0.19.13(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-native@0.76.9(@babel/core@7.29.0)(@babel/preset-env@7.29.0(@babel/core@7.29.0))(@types/react@18.3.28)(react@18.3.1))(react@18.3.1)
@@ -1097,6 +1127,33 @@ packages:
   '@babel/types@7.29.0':
     resolution: {integrity: sha512-LwdZHpScM4Qz8Xw2iKSzS+cfglZzJGvofQICy7W7v4caru4EaAmyUuO6BGrbyQ2mYV11W0U8j5mBhd14dd3B0A==}
     engines: {node: '>=6.9.0'}
+
+  '@expo-google-fonts/almendra-display@0.4.1':
+    resolution: {integrity: sha512-LP8KNWo3WfbS9aPJLALVcWEWdTmNReiFd2yBJkGqXc57f9Lyw0K44Q+mqC7ZDzSIh0n6h+q15Qx5qJN8OljQHQ==}
+
+  '@expo-google-fonts/almendra@0.4.1':
+    resolution: {integrity: sha512-Rpu/No/h9nFjhLDRkPzu4UJICXDSAZI5/CV0lhHzOhZBXLU4Oex0NRDeqbP6jCO6cdtXPku7JVASLwxOCymxkQ==}
+
+  '@expo-google-fonts/cinzel-decorative@0.4.1':
+    resolution: {integrity: sha512-e9kUUDldLbeNbt2VmycLgWZf2vNCsmvE8COs4WgEIUyvC1ndFPVkw/sy6gCceb5nNzmIw45J9CrUZ1TrGqOcWA==}
+
+  '@expo-google-fonts/cinzel@0.4.2':
+    resolution: {integrity: sha512-UAlyuHCGjmKpMt2MoCKYueHz8ZEzjHO1VEol2G7NcPW54UH+85SWIGzpor05YNqUvr/aoqS8Qrfnswxg1RsNMw==}
+
+  '@expo-google-fonts/im-fell-english@0.4.0':
+    resolution: {integrity: sha512-3T3k+eFGndWH7RfnKm0R+/AAcUIf1W0WEaPOzVZhffQvqYvz5RDuIxWXjIRXSzQMWk/Ak/Re7pLGXAFHfAxiKw==}
+
+  '@expo-google-fonts/medievalsharp@0.4.1':
+    resolution: {integrity: sha512-GffXoHY3phRTmMLhScu5IzDd3aeJa1YxSQML7V1eSpSK47818O0gzp56EqWoQWYHwaMi/YSkEaB3xa5whg/jUw==}
+
+  '@expo-google-fonts/philosopher@0.4.1':
+    resolution: {integrity: sha512-rwg+YbxyXvvqCA6Ex1hCn2tfx+Wf9VZ79S9iXUymwUNFrwX0Fi5z+K6qMfi8lEoS/a4hsr0LbXb8DY9TmE4MWQ==}
+
+  '@expo-google-fonts/sorts-mill-goudy@0.4.1':
+    resolution: {integrity: sha512-Sl4hEm624Rzv9IgGIIUVfpUHGP67kz6Ki2PTIabL1HdI32msRKgTIv4n/Ayugd9qewR1yQ7A+ETeUANZxILfOA==}
+
+  '@expo-google-fonts/uncial-antiqua@0.4.1':
+    resolution: {integrity: sha512-UGUTjwSYUyL2qghBwD3YQG/E67z0ny7C8dHDOOMyzI9beHT19PI6FauLMVauPO/DnXctIHj9MZ2N0SNOK5b0sw==}
 
   '@expo/bunyan@4.0.1':
     resolution: {integrity: sha512-+Lla7nYSiHZirgK+U/uYzsLv/X+HaJienbD5AKX1UQZHYfWaP+9uuQluRB4GrEVWF0GZ7vEVp/jzaOT9k/SQlg==}
@@ -6053,6 +6110,24 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 7.27.1
       '@babel/helper-validator-identifier': 7.28.5
+
+  '@expo-google-fonts/almendra-display@0.4.1': {}
+
+  '@expo-google-fonts/almendra@0.4.1': {}
+
+  '@expo-google-fonts/cinzel-decorative@0.4.1': {}
+
+  '@expo-google-fonts/cinzel@0.4.2': {}
+
+  '@expo-google-fonts/im-fell-english@0.4.0': {}
+
+  '@expo-google-fonts/medievalsharp@0.4.1': {}
+
+  '@expo-google-fonts/philosopher@0.4.1': {}
+
+  '@expo-google-fonts/sorts-mill-goudy@0.4.1': {}
+
+  '@expo-google-fonts/uncial-antiqua@0.4.1': {}
 
   '@expo/bunyan@4.0.1':
     dependencies:

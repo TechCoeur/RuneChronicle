@@ -4,6 +4,16 @@ import { useEffect } from 'react'
 import { Stack, useRouter, useSegments } from 'expo-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import * as SplashScreen from 'expo-splash-screen'
+import { useFonts } from 'expo-font'
+import { CinzelDecorative_400Regular, CinzelDecorative_700Bold, CinzelDecorative_900Black } from '@expo-google-fonts/cinzel-decorative'
+import { Cinzel_400Regular, Cinzel_600SemiBold, Cinzel_700Bold } from '@expo-google-fonts/cinzel'
+import { IMFellEnglish_400Regular } from '@expo-google-fonts/im-fell-english'
+import { MedievalSharp_400Regular } from '@expo-google-fonts/medievalsharp'
+import { SortsMillGoudy_400Regular } from '@expo-google-fonts/sorts-mill-goudy'
+import { Almendra_400Regular, Almendra_700Bold } from '@expo-google-fonts/almendra'
+import { AlmendraDisplay_400Regular } from '@expo-google-fonts/almendra-display'
+import { Philosopher_400Regular, Philosopher_700Bold } from '@expo-google-fonts/philosopher'
+import { UncialAntiqua_400Regular } from '@expo-google-fonts/uncial-antiqua'
 import { AuthProvider, useAuthContext } from '@/components/AuthProvider'
 import { ThemeProvider } from '@/hooks/useTheme'
 
@@ -19,6 +29,26 @@ const queryClient = new QueryClient({
 })
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    CinzelDecorative_400Regular,
+    CinzelDecorative_700Bold,
+    CinzelDecorative_900Black,
+    Cinzel_400Regular,
+    Cinzel_600SemiBold,
+    Cinzel_700Bold,
+    IMFellEnglish_400Regular,
+    MedievalSharp_400Regular,
+    SortsMillGoudy_400Regular,
+    Almendra_400Regular,
+    Almendra_700Bold,
+    AlmendraDisplay_400Regular,
+    Philosopher_400Regular,
+    Philosopher_700Bold,
+    UncialAntiqua_400Regular,
+  })
+
+  if (!fontsLoaded) return null
+
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
