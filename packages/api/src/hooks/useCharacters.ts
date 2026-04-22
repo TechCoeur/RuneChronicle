@@ -16,6 +16,9 @@ import {
   updateCharacter,
   deleteCharacter,
   assignCharacterToCampaignMember,
+  getCampaignMemberCharacters,
+  addCharacterToMember,
+  removeCharacterFromMember,
   getCharacterItems,
   addCharacterItem,
   updateCharacterItem,
@@ -64,6 +67,79 @@ export function useAssignCharacter() {
       assignCharacterToCampaignMember(memberId, characterId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['members'] })
+    },
+  })
+}
+
+// ── Multi-character membership ────────────────────────────────────────────────
+
+export const memberCharacterKeys = {
+  forMember: (memberId: string) => ['member-characters', memberId] as const,
+}
+
+export function useMemberCharacters(memberId: string | undefined) {
+  const queryClient = useQueryClient()
+
+  const query = useQuery({
+    queryKey: memberCharacterKeys.forMember(memberId ?? ''),
+    queryFn: () => getCampaignMemberCharacters(memberId!),
+    enabled: !!memberId,
+  })
+
+  useEffect(() => {
+    if (!memberId) return
+    const channel = supabase
+      .channel(`member-characters-${memberId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'campaign_member_characters',
+          filter: `member_id=eq.${memberId}`,
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: memberCharacterKeys.forMember(memberId) })
+        }
+      )
+      .subscribe()
+
+    return () => { supabase.removeChannel(channel) }
+  }, [memberId, queryClient])
+
+  return query
+}
+
+export function useAddMemberCharacter() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      memberId,
+      characterId,
+      campaignId,
+    }: {
+      memberId: string
+      characterId: string
+      campaignId: string
+    }) => addCharacterToMember(memberId, characterId, campaignId),
+    onSuccess: (_data, { memberId }) => {
+      queryClient.invalidateQueries({ queryKey: memberCharacterKeys.forMember(memberId) })
+    },
+  })
+}
+
+export function useRemoveMemberCharacter() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      memberId,
+      characterId,
+    }: {
+      memberId: string
+      characterId: string
+    }) => removeCharacterFromMember(memberId, characterId),
+    onSuccess: (_data, { memberId }) => {
+      queryClient.invalidateQueries({ queryKey: memberCharacterKeys.forMember(memberId) })
     },
   })
 }

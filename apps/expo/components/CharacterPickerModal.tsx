@@ -13,13 +13,15 @@ import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
 
 interface Props {
-  currentCharacterId: string | null
-  onSelect: (characterId: string | null) => void
+  /** IDs already in the campaign for this member */
+  selectedIds: string[]
+  /** Called when the user taps a character to add or remove it */
+  onToggle: (characterId: string) => void
   onClose: () => void
   isPending?: boolean
 }
 
-export function CharacterPickerModal({ currentCharacterId, onSelect, onClose, isPending }: Props) {
+export function CharacterPickerModal({ selectedIds, onToggle, onClose, isPending }: Props) {
   const { theme } = useTheme()
   const c = theme.colors, b = theme.borders
   const { data: characters, isLoading } = useMyCharacters()
@@ -27,11 +29,7 @@ export function CharacterPickerModal({ currentCharacterId, onSelect, onClose, is
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       {/* Backdrop */}
-      <TouchableOpacity
-        style={styles.backdrop}
-        activeOpacity={1}
-        onPress={onClose}
-      />
+      <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} />
 
       {/* Sheet */}
       <View style={[styles.sheet, { backgroundColor: c.surface, borderColor: c.border + '55', borderRadius: b.xl }]}>
@@ -39,10 +37,10 @@ export function CharacterPickerModal({ currentCharacterId, onSelect, onClose, is
         <View style={[styles.handle, { backgroundColor: c.textFaint }]} />
 
         <Text style={[styles.title, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
-          Choose Your Character
+          Add Characters
         </Text>
         <Text style={[styles.sub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
-          Select the character you're playing in this campaign.
+          Select one or more characters to bring into this campaign.
         </Text>
 
         {isLoading ? (
@@ -53,7 +51,7 @@ export function CharacterPickerModal({ currentCharacterId, onSelect, onClose, is
           <View style={styles.center}>
             <Text style={[styles.emptyIcon, { color: c.textFaint }]}>🧙</Text>
             <Text style={[styles.emptyText, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
-              No characters yet. Create one from the Characters tab.
+              No characters yet.{'\n'}Create one from the Characters tab first.
             </Text>
           </View>
         ) : (
@@ -62,24 +60,30 @@ export function CharacterPickerModal({ currentCharacterId, onSelect, onClose, is
             keyExtractor={(item) => item.id}
             ItemSeparatorComponent={() => <View style={{ height: SPACING.sm }} />}
             renderItem={({ item }: { item: Character }) => {
-              const isSelected = item.id === currentCharacterId
+              const isSelected = selectedIds.includes(item.id)
               return (
                 <TouchableOpacity
                   style={[
                     styles.row,
                     {
                       backgroundColor: isSelected ? c.goldMid + '18' : c.bg,
-                      borderColor: isSelected ? c.goldMid + '55' : c.border,
+                      borderColor: isSelected ? c.goldMid + '66' : c.border,
                       borderRadius: b.md,
                     },
                   ]}
-                  onPress={() => onSelect(item.id)}
+                  onPress={() => onToggle(item.id)}
                   disabled={isPending}
                   activeOpacity={0.7}
                 >
-                  {/* Initials avatar */}
-                  <View style={[styles.avatar, { backgroundColor: c.accent + '22', borderColor: c.accent + '44' }]}>
-                    <Text style={[styles.avatarText, { color: c.goldMid, fontFamily: theme.fonts.heading.family }]}>
+                  {/* Avatar */}
+                  <View style={[
+                    styles.avatar,
+                    {
+                      backgroundColor: isSelected ? c.goldMid + '28' : c.bg,
+                      borderColor: isSelected ? c.goldMid + '55' : c.border,
+                    },
+                  ]}>
+                    <Text style={[styles.avatarText, { color: isSelected ? c.goldMid : c.textMuted, fontFamily: theme.fonts.heading.family }]}>
                       {item.name.slice(0, 2).toUpperCase()}
                     </Text>
                   </View>
@@ -101,27 +105,35 @@ export function CharacterPickerModal({ currentCharacterId, onSelect, onClose, is
                     </Text>
                   </View>
 
-                  {isSelected && (
-                    <Text style={[styles.checkmark, { color: c.goldMid }]}>✦</Text>
-                  )}
+                  {/* Checkbox */}
+                  <View style={[
+                    styles.checkbox,
+                    {
+                      backgroundColor: isSelected ? c.goldMid : 'transparent',
+                      borderColor: isSelected ? c.goldMid : c.border,
+                      borderRadius: b.sm,
+                    },
+                  ]}>
+                    {isSelected && (
+                      <Text style={styles.checkmark}>✓</Text>
+                    )}
+                  </View>
                 </TouchableOpacity>
               )
             }}
-            ListFooterComponent={
-              currentCharacterId ? (
-                <TouchableOpacity
-                  style={[styles.removeBtn, { borderColor: c.danger + '44', borderRadius: b.md, marginTop: SPACING.sm }]}
-                  onPress={() => onSelect(null)}
-                  disabled={isPending}
-                >
-                  <Text style={[styles.removeBtnText, { color: c.danger, fontFamily: theme.fonts.body.family }]}>
-                    Remove Character Assignment
-                  </Text>
-                </TouchableOpacity>
-              ) : null
-            }
+            ListFooterComponent={<View style={{ height: SPACING.lg }} />}
           />
         )}
+
+        {/* Done button */}
+        <TouchableOpacity
+          style={[styles.doneBtn, { backgroundColor: c.goldMid, borderRadius: b.md }]}
+          onPress={onClose}
+        >
+          <Text style={[styles.doneBtnText, { color: c.bg, fontFamily: theme.fonts.body.family }]}>
+            Done{selectedIds.length > 0 ? ` · ${selectedIds.length} selected` : ''}
+          </Text>
+        </TouchableOpacity>
 
         {isPending && (
           <View style={[styles.pendingOverlay, { backgroundColor: c.bg + 'cc', borderRadius: b.xl }]}>
@@ -135,7 +147,7 @@ export function CharacterPickerModal({ currentCharacterId, onSelect, onClose, is
 
 const styles = StyleSheet.create({
   backdrop:       { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)' },
-  sheet:          { maxHeight: '70%', borderTopWidth: 1, borderLeftWidth: 1, borderRightWidth: 1, paddingHorizontal: SPACING.xl, paddingTop: SPACING.md, paddingBottom: SPACING.xxxl },
+  sheet:          { maxHeight: '75%', borderTopWidth: 1, borderLeftWidth: 1, borderRightWidth: 1, paddingHorizontal: SPACING.xl, paddingTop: SPACING.md, paddingBottom: SPACING.xl },
   handle:         { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: SPACING.lg, opacity: 0.35 },
   title:          { fontSize: 20, fontWeight: '700', marginBottom: SPACING.xs },
   sub:            { fontSize: 13, marginBottom: SPACING.lg },
@@ -148,8 +160,9 @@ const styles = StyleSheet.create({
   rowInfo:        { flex: 1 },
   rowName:        { fontSize: 14, fontWeight: '600' },
   rowSub:         { fontSize: 11, marginTop: 2, letterSpacing: 0.3 },
-  checkmark:      { fontSize: 16, marginLeft: SPACING.sm },
-  removeBtn:      { borderWidth: 1, paddingVertical: SPACING.md, alignItems: 'center' },
-  removeBtnText:  { fontSize: 13, fontWeight: '600' },
+  checkbox:       { width: 22, height: 22, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginLeft: SPACING.sm },
+  checkmark:      { fontSize: 13, color: '#fff', fontWeight: '700' },
+  doneBtn:        { paddingVertical: SPACING.md, alignItems: 'center', marginTop: SPACING.md },
+  doneBtnText:    { fontSize: 15, fontWeight: '700', letterSpacing: 0.5 },
   pendingOverlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
 })

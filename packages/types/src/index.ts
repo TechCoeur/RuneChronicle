@@ -245,6 +245,18 @@ export interface AssignCharacterInput {
   characterId: string | null
 }
 
+export interface CampaignMemberCharacter {
+  id: string
+  campaign_id: string
+  member_id: string
+  character_id: string
+  added_at: string
+}
+
+export interface CampaignMemberCharacterWithCharacter extends CampaignMemberCharacter {
+  character: Character
+}
+
 export interface CreateCharacterItemInput {
   character_id: string
   name: string

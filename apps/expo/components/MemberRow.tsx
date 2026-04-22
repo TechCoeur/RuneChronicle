@@ -1,13 +1,12 @@
 import { View, Text, TouchableOpacity } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { MEMBER_ROLE_LABELS } from '@runechronicle/types'
-import type { CampaignMemberWithProfile, Character } from '@runechronicle/types'
+import type { CampaignMemberWithProfile } from '@runechronicle/types'
 
 interface Props {
   member: CampaignMemberWithProfile
   isOwner: boolean
   isSelf: boolean
-  assignedCharacter?: Character | null
   onRemove: () => void
   onChangeRole: () => void
   onAssignCharacter?: () => void
@@ -19,7 +18,7 @@ const ROLE_COLORS = {
   observer: '#6B7280',
 }
 
-export function MemberRow({ member, isOwner, isSelf, assignedCharacter, onRemove, onChangeRole, onAssignCharacter }: Props) {
+export function MemberRow({ member, isOwner, isSelf, onRemove, onChangeRole, onAssignCharacter }: Props) {
   const name = member.profile.display_name ?? member.profile.username ?? 'Adventurer'
   const initials = name.slice(0, 2).toUpperCase()
   const roleColor = ROLE_COLORS[member.role]
@@ -61,27 +60,18 @@ export function MemberRow({ member, isOwner, isSelf, assignedCharacter, onRemove
         )}
       </View>
 
-      {/* Character assignment — shown for players, tappable only for self */}
-      {member.role === 'player' && (
+      {/* Character assignment shortcut — players only, tappable only for self */}
+      {member.role === 'player' && isSelf && onAssignCharacter && (
         <TouchableOpacity
           className="flex-row items-center gap-2 mt-2.5 pt-2.5 border-t border-parchment/10"
-          onPress={isSelf ? onAssignCharacter : undefined}
-          disabled={!isSelf}
-          activeOpacity={isSelf ? 0.6 : 1}
+          onPress={onAssignCharacter}
+          activeOpacity={0.6}
         >
-          <Ionicons
-            name={assignedCharacter ? 'person' : 'person-outline'}
-            size={13}
-            color={assignedCharacter ? '#c9a84c' : 'rgba(245,230,200,0.3)'}
-          />
-          <Text className="text-xs flex-1" style={{ color: assignedCharacter ? 'rgba(245,230,200,0.75)' : 'rgba(245,230,200,0.3)' }} numberOfLines={1}>
-            {assignedCharacter ? assignedCharacter.name : 'No character assigned'}
+          <Ionicons name="people-outline" size={13} color="rgba(245,230,200,0.4)" />
+          <Text className="text-gold text-xs font-medium flex-1">
+            Manage my characters
           </Text>
-          {isSelf && (
-            <Text className="text-gold text-xs font-medium">
-              {assignedCharacter ? 'Change' : 'Assign'}
-            </Text>
-          )}
+          <Ionicons name="chevron-forward" size={12} color="rgba(201,168,76,0.6)" />
         </TouchableOpacity>
       )}
     </View>

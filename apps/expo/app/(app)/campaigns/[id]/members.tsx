@@ -14,8 +14,9 @@ import {
   useRemoveMember,
   useUpdateMemberRole,
   useCancelInvitation,
-  useAssignCharacter,
-  useMyCharacters,
+  useMemberCharacters,
+  useAddMemberCharacter,
+  useRemoveMemberCharacter,
   useAuth,
   useCampaign,
 } from '@runechronicle/api'
@@ -33,21 +34,28 @@ export default function MembersScreen() {
   const { data: campaign } = useCampaign(campaignId)
   const { data: members, isLoading: membersLoading } = useCampaignMembers(campaignId)
   const { data: invitations } = usePendingInvitations(campaignId)
-  const { data: myCharacters } = useMyCharacters()
   const removeMember = useRemoveMember()
   const updateRole = useUpdateMemberRole()
   const cancelInvitation = useCancelInvitation()
-  const assignCharacter = useAssignCharacter()
+  const addCharacter    = useAddMemberCharacter()
+  const removeCharacter = useRemoveMemberCharacter()
+
+  // Characters already assigned to the member whose picker is open
+  const { data: pickerMemberChars = [] } = useMemberCharacters(pickerMember?.id)
+  const pickerSelectedIds = pickerMemberChars.map((c) => c.id)
 
   const isOwner =
     campaign?.created_by === session?.user?.id ||
     campaign?.dungeon_master_id === session?.user?.id
 
-  async function handleAssignCharacter(characterId: string | null) {
+  async function handleToggle(characterId: string) {
     if (!pickerMember) return
     try {
-      await assignCharacter.mutateAsync({ memberId: pickerMember.id, characterId })
-      setPickerMember(null)
+      if (pickerSelectedIds.includes(characterId)) {
+        await removeCharacter.mutateAsync({ memberId: pickerMember.id, characterId })
+      } else {
+        await addCharacter.mutateAsync({ memberId: pickerMember.id, characterId, campaignId })
+      }
     } catch (err) {
       Alert.alert('Error', (err as Error).message)
     }
@@ -111,27 +119,21 @@ export default function MembersScreen() {
         <FlatList
           data={members}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => {
-            const assignedCharacter = item.character_id
-              ? (myCharacters ?? []).find((c) => c.id === item.character_id) ?? null
-              : null
-            return (
-              <MemberRow
-                member={item}
-                isOwner={isOwner}
-                isSelf={item.user_id === session?.user?.id}
-                assignedCharacter={assignedCharacter}
-                onRemove={() =>
-                  handleRemoveMember(
-                    item.user_id,
-                    item.profile.display_name ?? item.profile.username ?? 'this member'
-                  )
-                }
-                onChangeRole={() => handleChangeRole(item.user_id, item.role)}
-                onAssignCharacter={() => setPickerMember(item)}
-              />
-            )
-          }}
+          renderItem={({ item }) => (
+            <MemberRow
+              member={item}
+              isOwner={isOwner}
+              isSelf={item.user_id === session?.user?.id}
+              onRemove={() =>
+                handleRemoveMember(
+                  item.user_id,
+                  item.profile.display_name ?? item.profile.username ?? 'this member'
+                )
+              }
+              onChangeRole={() => handleChangeRole(item.user_id, item.role)}
+              onAssignCharacter={() => setPickerMember(item)}
+            />
+          )}
           contentContainerClassName="p-4 gap-2"
           ListHeaderComponent={
             invitations && invitations.length > 0 ? (
@@ -175,9 +177,9 @@ export default function MembersScreen() {
 
       {pickerMember && (
         <CharacterPickerModal
-          currentCharacterId={pickerMember.character_id}
-          isPending={assignCharacter.isPending}
-          onSelect={handleAssignCharacter}
+          selectedIds={pickerSelectedIds}
+          isPending={addCharacter.isPending || removeCharacter.isPending}
+          onToggle={handleToggle}
           onClose={() => setPickerMember(null)}
         />
       )}

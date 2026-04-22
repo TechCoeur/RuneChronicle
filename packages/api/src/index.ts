@@ -46,6 +46,9 @@ export {
   updateCharacter,
   deleteCharacter,
   assignCharacterToCampaignMember,
+  getCampaignMemberCharacters,
+  addCharacterToMember,
+  removeCharacterFromMember,
   getCharacterItems,
   addCharacterItem,
   updateCharacterItem,
@@ -118,6 +121,9 @@ export {
 export {
   useMyCharacters,
   useAssignCharacter,
+  useMemberCharacters,
+  useAddMemberCharacter,
+  useRemoveMemberCharacter,
   useCharacters,
   useCharacter,
   useCreateCharacter,
@@ -131,6 +137,7 @@ export {
   useAddCharacterRelationship,
   useRemoveCharacterRelationship,
   characterKeys,
+  memberCharacterKeys,
 } from './hooks/useCharacters'
 
 export {

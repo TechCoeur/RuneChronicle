@@ -114,6 +114,44 @@ export async function deleteCharacter(id: string): Promise<void> {
   if (error) throw error
 }
 
+// ─── Campaign Member Characters (multi-character) ─────────────────────────────
+
+export async function getCampaignMemberCharacters(memberId: string): Promise<Character[]> {
+  const { data, error } = await supabase
+    .from('campaign_member_characters')
+    .select('character:characters(*)')
+    .eq('member_id', memberId)
+    .order('added_at')
+
+  if (error) throw error
+  return ((data ?? []) as any[]).map((r) => r.character) as Character[]
+}
+
+export async function addCharacterToMember(
+  memberId: string,
+  characterId: string,
+  campaignId: string
+): Promise<void> {
+  const { error } = await supabase
+    .from('campaign_member_characters')
+    .insert({ member_id: memberId, character_id: characterId, campaign_id: campaignId })
+
+  if (error) throw error
+}
+
+export async function removeCharacterFromMember(
+  memberId: string,
+  characterId: string
+): Promise<void> {
+  const { error } = await supabase
+    .from('campaign_member_characters')
+    .delete()
+    .eq('member_id', memberId)
+    .eq('character_id', characterId)
+
+  if (error) throw error
+}
+
 // ─── Character Items ───────────────────────────────────────────────────────────
 
 export async function getCharacterItems(characterId: string): Promise<CharacterItem[]> {
