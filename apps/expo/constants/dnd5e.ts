@@ -61,30 +61,182 @@ export const RACES: Race[] = [
   { name: 'Warforged',          bonuses: { str:2,con:1 },          speed:30, traits:'Constructed Resilience, Sentry\'s Rest, Integrated Protection', bonusSummary:'+2 STR, +1 CON' },
 ]
 
+// ─── Starting Equipment ────────────────────────────────────────────────────────
+export interface StartingItem {
+  name:         string
+  quantity:     number
+  description?: string
+}
+
 // ─── Classes ───────────────────────────────────────────────────────────────────
 export interface DnDClass {
-  name:         string
-  hitDie:       number
-  priority:     StatKey[]   // Standard array assigned in this order
-  primaryLabel: string      // e.g. "STR, CON"
-  description:  string
+  name:          string
+  hitDie:        number
+  priority:      StatKey[]
+  primaryLabel:  string
+  description:   string
+  startingItems: StartingItem[]
 }
 
 export const CLASSES: DnDClass[] = [
-  { name:'Barbarian', hitDie:12, priority:['str','con','dex','wis','cha','int'], primaryLabel:'STR, CON', description:'Fierce warrior powered by primal rage' },
-  { name:'Bard',      hitDie:8,  priority:['cha','dex','con','wis','int','str'], primaryLabel:'CHA, DEX', description:'Magical performer who inspires allies' },
-  { name:'Cleric',    hitDie:8,  priority:['wis','con','str','dex','cha','int'], primaryLabel:'WIS, CON', description:'Divine spellcaster and healer' },
-  { name:'Druid',     hitDie:8,  priority:['wis','con','dex','int','cha','str'], primaryLabel:'WIS, CON', description:'Nature spellcaster and shapeshifter' },
-  { name:'Fighter',   hitDie:10, priority:['str','con','dex','wis','cha','int'], primaryLabel:'STR, CON', description:'Master of martial combat and tactics' },
-  { name:'Monk',      hitDie:8,  priority:['dex','wis','con','str','cha','int'], primaryLabel:'DEX, WIS', description:'Martial artist harnessing ki energy' },
-  { name:'Paladin',   hitDie:10, priority:['str','cha','con','dex','wis','int'], primaryLabel:'STR, CHA', description:'Holy warrior bound by a sacred oath' },
-  { name:'Ranger',    hitDie:10, priority:['dex','wis','con','str','int','cha'], primaryLabel:'DEX, WIS', description:'Skilled hunter and wilderness explorer' },
-  { name:'Rogue',     hitDie:8,  priority:['dex','int','cha','con','wis','str'], primaryLabel:'DEX, INT', description:'Cunning trickster and stealthy expert' },
-  { name:'Sorcerer',  hitDie:6,  priority:['cha','con','dex','wis','int','str'], primaryLabel:'CHA, CON', description:'Innate magic wielder of raw arcane power' },
-  { name:'Warlock',   hitDie:8,  priority:['cha','con','dex','wis','int','str'], primaryLabel:'CHA, CON', description:'Spellcaster empowered by otherworldly patron' },
-  { name:'Wizard',    hitDie:6,  priority:['int','con','dex','wis','cha','str'], primaryLabel:'INT, CON', description:'Scholar of arcane arts and spellbook magic' },
-  { name:'Blood Hunter', hitDie:10, priority:['str','int','dex','con','wis','cha'], primaryLabel:'STR, INT', description:'Monster hunter who uses their own blood as power' },
-  { name:'Artificer', hitDie:8, priority:['int','con','dex','wis','cha','str'], primaryLabel:'INT, CON', description:'Inventor who infuses objects with magical power' },
+  {
+    name:'Barbarian', hitDie:12, priority:['str','con','dex','wis','cha','int'],
+    primaryLabel:'STR, CON', description:'Fierce warrior powered by primal rage',
+    startingItems:[
+      { name:'Greataxe',         quantity:1, description:'1d12 slashing, heavy, two-handed' },
+      { name:'Handaxe',          quantity:2, description:'1d6 slashing, light, thrown (20/60 ft)' },
+      { name:'Javelin',          quantity:4, description:'1d6 piercing, thrown (30/120 ft)' },
+      { name:"Explorer's Pack",  quantity:1, description:'Backpack, bedroll, mess kit, tinderbox, torches ×10, rations ×10, waterskin, rope 50 ft' },
+    ],
+  },
+  {
+    name:'Bard', hitDie:8, priority:['cha','dex','con','wis','int','str'],
+    primaryLabel:'CHA, DEX', description:'Magical performer who inspires allies',
+    startingItems:[
+      { name:'Rapier',             quantity:1, description:'1d8 piercing, finesse' },
+      { name:'Leather Armor',      quantity:1, description:'AC 11 + DEX modifier' },
+      { name:'Dagger',             quantity:1, description:'1d4 piercing, finesse, light, thrown (20/60 ft)' },
+      { name:'Lute',               quantity:1, description:'Musical instrument (spellcasting focus)' },
+      { name:"Diplomat's Pack",    quantity:1, description:'Chest, map case ×2, fine clothes, ink, ink pen, lamp, oil ×5, paper ×5, perfume, sealing wax, soap' },
+    ],
+  },
+  {
+    name:'Cleric', hitDie:8, priority:['wis','con','str','dex','cha','int'],
+    primaryLabel:'WIS, CON', description:'Divine spellcaster and healer',
+    startingItems:[
+      { name:'Mace',               quantity:1, description:'1d6 bludgeoning' },
+      { name:'Scale Mail',         quantity:1, description:'AC 14, disadvantage on Stealth' },
+      { name:'Light Crossbow',     quantity:1, description:'1d8 piercing, ammunition (80/320 ft), loading, two-handed' },
+      { name:'Crossbow Bolt',      quantity:20, description:'Ammunition for light crossbow' },
+      { name:'Shield',             quantity:1, description:'+2 AC' },
+      { name:'Holy Symbol',        quantity:1, description:'Spellcasting focus for divine magic' },
+      { name:"Priest's Pack",      quantity:1, description:'Backpack, blanket, candles ×10, tinderbox, alms box, incense ×2, censer, vestments, rations ×2, waterskin' },
+    ],
+  },
+  {
+    name:'Druid', hitDie:8, priority:['wis','con','dex','int','cha','str'],
+    primaryLabel:'WIS, CON', description:'Nature spellcaster and shapeshifter',
+    startingItems:[
+      { name:'Scimitar',           quantity:1, description:'1d6 slashing, finesse, light' },
+      { name:'Leather Armor',      quantity:1, description:'AC 11 + DEX modifier' },
+      { name:'Wooden Shield',      quantity:1, description:'+2 AC (cannot be metal)' },
+      { name:'Druidic Focus',      quantity:1, description:'Sprig of mistletoe or other natural focus' },
+      { name:"Explorer's Pack",    quantity:1, description:'Backpack, bedroll, mess kit, tinderbox, torches ×10, rations ×10, waterskin, rope 50 ft' },
+    ],
+  },
+  {
+    name:'Fighter', hitDie:10, priority:['str','con','dex','wis','cha','int'],
+    primaryLabel:'STR, CON', description:'Master of martial combat and tactics',
+    startingItems:[
+      { name:'Chain Mail',         quantity:1, description:'AC 16, disadvantage on Stealth, STR 13 required' },
+      { name:'Longsword',          quantity:1, description:'1d8 slashing (1d10 two-handed), versatile' },
+      { name:'Shield',             quantity:1, description:'+2 AC' },
+      { name:'Light Crossbow',     quantity:1, description:'1d8 piercing, ammunition (80/320 ft), loading, two-handed' },
+      { name:'Crossbow Bolt',      quantity:20, description:'Ammunition for light crossbow' },
+      { name:"Dungeoneer's Pack",  quantity:1, description:'Backpack, crowbar, hammer, pitons ×10, torches ×10, tinderbox, rations ×10, waterskin, rope 50 ft' },
+    ],
+  },
+  {
+    name:'Monk', hitDie:8, priority:['dex','wis','con','str','cha','int'],
+    primaryLabel:'DEX, WIS', description:'Martial artist harnessing ki energy',
+    startingItems:[
+      { name:'Shortsword',         quantity:1, description:'1d6 piercing, finesse, light' },
+      { name:'Dart',               quantity:10, description:'1d4 piercing, finesse, thrown (20/60 ft)' },
+      { name:"Dungeoneer's Pack",  quantity:1, description:'Backpack, crowbar, hammer, pitons ×10, torches ×10, tinderbox, rations ×10, waterskin, rope 50 ft' },
+    ],
+  },
+  {
+    name:'Paladin', hitDie:10, priority:['str','cha','con','dex','wis','int'],
+    primaryLabel:'STR, CHA', description:'Holy warrior bound by a sacred oath',
+    startingItems:[
+      { name:'Longsword',          quantity:1, description:'1d8 slashing (1d10 two-handed), versatile' },
+      { name:'Shield',             quantity:1, description:'+2 AC' },
+      { name:'Javelin',            quantity:5, description:'1d6 piercing, thrown (30/120 ft)' },
+      { name:'Chain Mail',         quantity:1, description:'AC 16, disadvantage on Stealth, STR 13 required' },
+      { name:'Holy Symbol',        quantity:1, description:'Spellcasting focus for divine magic' },
+      { name:"Priest's Pack",      quantity:1, description:'Backpack, blanket, candles ×10, tinderbox, alms box, incense ×2, censer, vestments, rations ×2, waterskin' },
+    ],
+  },
+  {
+    name:'Ranger', hitDie:10, priority:['dex','wis','con','str','int','cha'],
+    primaryLabel:'DEX, WIS', description:'Skilled hunter and wilderness explorer',
+    startingItems:[
+      { name:'Scale Mail',         quantity:1, description:'AC 14, disadvantage on Stealth' },
+      { name:'Shortsword',         quantity:2, description:'1d6 piercing, finesse, light' },
+      { name:'Longbow',            quantity:1, description:'1d8 piercing, ammunition (150/600 ft), heavy, two-handed' },
+      { name:'Arrow',              quantity:20, description:'Ammunition for longbow' },
+      { name:"Explorer's Pack",    quantity:1, description:'Backpack, bedroll, mess kit, tinderbox, torches ×10, rations ×10, waterskin, rope 50 ft' },
+    ],
+  },
+  {
+    name:'Rogue', hitDie:8, priority:['dex','int','cha','con','wis','str'],
+    primaryLabel:'DEX, INT', description:'Cunning trickster and stealthy expert',
+    startingItems:[
+      { name:'Rapier',             quantity:1, description:'1d8 piercing, finesse' },
+      { name:'Shortbow',           quantity:1, description:'1d6 piercing, ammunition (80/320 ft), two-handed' },
+      { name:'Arrow',              quantity:20, description:'Ammunition for shortbow' },
+      { name:'Leather Armor',      quantity:1, description:'AC 11 + DEX modifier' },
+      { name:'Dagger',             quantity:2, description:'1d4 piercing, finesse, light, thrown (20/60 ft)' },
+      { name:"Thieves' Tools",     quantity:1, description:'Lockpicks and other burglary tools' },
+      { name:"Burglar's Pack",     quantity:1, description:'Backpack, ball bearings ×1000, string 10 ft, bell, candles ×5, crowbar, hammer, pitons ×10, hooded lantern, oil ×2, rations ×5, tinderbox, waterskin, rope 50 ft' },
+    ],
+  },
+  {
+    name:'Sorcerer', hitDie:6, priority:['cha','con','dex','wis','int','str'],
+    primaryLabel:'CHA, CON', description:'Innate magic wielder of raw arcane power',
+    startingItems:[
+      { name:'Light Crossbow',     quantity:1, description:'1d8 piercing, ammunition (80/320 ft), loading, two-handed' },
+      { name:'Crossbow Bolt',      quantity:20, description:'Ammunition for light crossbow' },
+      { name:'Dagger',             quantity:2, description:'1d4 piercing, finesse, light, thrown (20/60 ft)' },
+      { name:'Component Pouch',    quantity:1, description:'Arcane spellcasting focus' },
+      { name:"Dungeoneer's Pack",  quantity:1, description:'Backpack, crowbar, hammer, pitons ×10, torches ×10, tinderbox, rations ×10, waterskin, rope 50 ft' },
+    ],
+  },
+  {
+    name:'Warlock', hitDie:8, priority:['cha','con','dex','wis','int','str'],
+    primaryLabel:'CHA, CON', description:'Spellcaster empowered by otherworldly patron',
+    startingItems:[
+      { name:'Light Crossbow',     quantity:1, description:'1d8 piercing, ammunition (80/320 ft), loading, two-handed' },
+      { name:'Crossbow Bolt',      quantity:20, description:'Ammunition for light crossbow' },
+      { name:'Leather Armor',      quantity:1, description:'AC 11 + DEX modifier' },
+      { name:'Dagger',             quantity:2, description:'1d4 piercing, finesse, light, thrown (20/60 ft)' },
+      { name:'Arcane Focus',       quantity:1, description:'Spellcasting focus (orb, rod, staff, or wand)' },
+      { name:"Scholar's Pack",     quantity:1, description:'Backpack, book of lore, ink, ink pen, parchment ×10, small bag of sand, small knife' },
+    ],
+  },
+  {
+    name:'Wizard', hitDie:6, priority:['int','con','dex','wis','cha','str'],
+    primaryLabel:'INT, CON', description:'Scholar of arcane arts and spellbook magic',
+    startingItems:[
+      { name:'Quarterstaff',       quantity:1, description:'1d6 bludgeoning (1d8 two-handed), versatile' },
+      { name:'Spellbook',          quantity:1, description:'Contains 6 first-level wizard spells of your choice' },
+      { name:'Component Pouch',    quantity:1, description:'Arcane spellcasting focus' },
+      { name:"Scholar's Pack",     quantity:1, description:'Backpack, book of lore, ink, ink pen, parchment ×10, small bag of sand, small knife' },
+    ],
+  },
+  {
+    name:'Blood Hunter', hitDie:10, priority:['str','int','dex','con','wis','cha'],
+    primaryLabel:'STR, INT', description:'Monster hunter who uses their own blood as power',
+    startingItems:[
+      { name:'Longsword',          quantity:1, description:'1d8 slashing (1d10 two-handed), versatile' },
+      { name:'Leather Armor',      quantity:1, description:'AC 11 + DEX modifier' },
+      { name:'Dagger',             quantity:2, description:'1d4 piercing, finesse, light, thrown (20/60 ft)' },
+      { name:"Hunter's Mark",      quantity:1, description:'Order trinket — focuses the rite of the crimson rite' },
+      { name:"Dungeoneer's Pack",  quantity:1, description:'Backpack, crowbar, hammer, pitons ×10, torches ×10, tinderbox, rations ×10, waterskin, rope 50 ft' },
+    ],
+  },
+  {
+    name:'Artificer', hitDie:8, priority:['int','con','dex','wis','cha','str'],
+    primaryLabel:'INT, CON', description:'Inventor who infuses objects with magical power',
+    startingItems:[
+      { name:'Handaxe',            quantity:2, description:'1d6 slashing, light, thrown (20/60 ft)' },
+      { name:'Light Crossbow',     quantity:1, description:'1d8 piercing, ammunition (80/320 ft), loading, two-handed' },
+      { name:'Crossbow Bolt',      quantity:20, description:'Ammunition for light crossbow' },
+      { name:'Scale Mail',         quantity:1, description:'AC 14, disadvantage on Stealth' },
+      { name:"Thieves' Tools",     quantity:1, description:'Lockpicks and tools (also serves as artisan\'s tools)' },
+      { name:"Dungeoneer's Pack",  quantity:1, description:'Backpack, crowbar, hammer, pitons ×10, torches ×10, tinderbox, rations ×10, waterskin, rope 50 ft' },
+    ],
+  },
 ]
 
 // ─── Computation ───────────────────────────────────────────────────────────────

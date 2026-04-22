@@ -5,13 +5,13 @@ import {
 } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import { useCreateCharacter } from '@runechronicle/api'
+import { useCreateCharacter, useAddCharacterItem } from '@runechronicle/api'
 import type { CharacterType } from '@runechronicle/types'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
 import {
   RACES, CLASSES, computeStats,
-  type StatKey, type D6Stats,
+  type StatKey, type StartingItem,
 } from '@/constants/dnd5e'
 import { OptionPickerModal, type PickerOption } from '@/components/OptionPickerModal'
 
@@ -43,6 +43,7 @@ export default function NewCharacterScreen() {
   const { theme } = useTheme()
   const c = theme.colors, b = theme.borders
   const createCharacter = useCreateCharacter()
+  const addItem = useAddCharacterItem()
 
   const [type, setType] = useState<CharacterType>('pc')
   const [name, setName] = useState('')
@@ -59,6 +60,20 @@ export default function NewCharacterScreen() {
   const [statsComputed, setStatsComputed] = useState(false)
   const [racePickerOpen, setRacePickerOpen] = useState(false)
   const [classPickerOpen, setClassPickerOpen] = useState(false)
+  // Starting equipment — keyed by item name; true = will be added
+  const [itemsChecked, setItemsChecked] = useState<Record<string, boolean>>({})
+
+  // Reset starting items whenever the class changes
+  useEffect(() => {
+    const cls = CLASSES.find((c) => c.name === charClass)
+    if (cls) {
+      const defaults: Record<string, boolean> = {}
+      cls.startingItems.forEach((item) => { defaults[item.name] = true })
+      setItemsChecked(defaults)
+    } else {
+      setItemsChecked({})
+    }
+  }, [charClass])
 
   // Auto-compute stats whenever class, race, or level changes
   const autoCompute = useCallback(() => {
@@ -91,7 +106,7 @@ export default function NewCharacterScreen() {
   async function handleSubmit() {
     if (!name.trim()) { Alert.alert('Validation', 'Character name is required.'); return }
     try {
-      await createCharacter.mutateAsync({
+      const character = await createCharacter.mutateAsync({
         name: name.trim(), type,
         race: race.trim() || undefined,
         class: type === 'pc' ? charClass.trim() || undefined : undefined,
@@ -106,6 +121,23 @@ export default function NewCharacterScreen() {
         },
         is_alive: true,
       })
+
+      // Seed starting inventory for the chosen class
+      const cls = CLASSES.find((cl) => cl.name === charClass)
+      if (cls && type === 'pc') {
+        const toAdd = cls.startingItems.filter((item) => itemsChecked[item.name] !== false)
+        await Promise.all(
+          toAdd.map((item: StartingItem) =>
+            addItem.mutateAsync({
+              character_id: character.id,
+              name: item.name,
+              quantity: item.quantity,
+              description: item.description,
+            })
+          )
+        )
+      }
+
       router.back()
     } catch (err) {
       Alert.alert('Error', (err as Error).message)
@@ -284,12 +316,88 @@ export default function NewCharacterScreen() {
           </View>
         </View>
 
+        {/* ── Starting Equipment ── */}
+        {type === 'pc' && charClass !== '' && (() => {
+          const cls = CLASSES.find((cl) => cl.name === charClass)
+          if (!cls) return null
+          const checkedCount = cls.startingItems.filter((i) => itemsChecked[i.name] !== false).length
+          return (
+            <View style={sectionStyle}>
+              <View style={styles.sectionHeaderRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.sectionTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>
+                    Starting Equipment
+                  </Text>
+                  <Text style={[styles.computedNote, { color: c.textFaint }]}>
+                    {checkedCount} of {cls.startingItems.length} items selected
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => {
+                    const allChecked = cls.startingItems.every((i) => itemsChecked[i.name] !== false)
+                    const next: Record<string, boolean> = {}
+                    cls.startingItems.forEach((i) => { next[i.name] = !allChecked })
+                    setItemsChecked(next)
+                  }}
+                  style={[styles.recalcBtn, { borderColor: c.goldMid + '66', borderRadius: b.full }]}
+                >
+                  <Text style={[styles.recalcText, { color: c.goldMid, fontFamily: theme.fonts.caption.family }]}>
+                    {cls.startingItems.every((i) => itemsChecked[i.name] !== false) ? 'Deselect All' : 'Select All'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {cls.startingItems.map((item) => {
+                const checked = itemsChecked[item.name] !== false
+                return (
+                  <TouchableOpacity
+                    key={item.name}
+                    style={[
+                      styles.itemRow,
+                      {
+                        backgroundColor: checked ? c.goldMid + '10' : c.bg,
+                        borderColor: checked ? c.goldMid + '44' : c.border,
+                        borderRadius: b.md,
+                      },
+                    ]}
+                    onPress={() => setItemsChecked((prev) => ({ ...prev, [item.name]: !checked }))}
+                    activeOpacity={0.7}
+                  >
+                    {/* Checkbox */}
+                    <View style={[
+                      styles.itemCheckbox,
+                      {
+                        backgroundColor: checked ? c.goldMid : 'transparent',
+                        borderColor: checked ? c.goldMid : c.border,
+                        borderRadius: b.sm,
+                      },
+                    ]}>
+                      {checked && <Text style={styles.itemCheckmark}>✓</Text>}
+                    </View>
+
+                    <View style={styles.itemInfo}>
+                      <Text style={[styles.itemName, { color: checked ? c.text : c.textMuted, fontFamily: theme.fonts.body.family }]}>
+                        {item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name}
+                      </Text>
+                      {item.description && (
+                        <Text style={[styles.itemDesc, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]} numberOfLines={1}>
+                          {item.description}
+                        </Text>
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                )
+              })}
+            </View>
+          )
+        })()}
+
         {/* Submit */}
         <TouchableOpacity
-          style={[styles.submitBtn, { backgroundColor: createCharacter.isPending ? c.goldMid + '66' : c.goldMid, borderRadius: b.lg }]}
-          onPress={handleSubmit} disabled={createCharacter.isPending} activeOpacity={0.85}
+          style={[styles.submitBtn, { backgroundColor: (createCharacter.isPending || addItem.isPending) ? c.goldMid + '66' : c.goldMid, borderRadius: b.lg }]}
+          onPress={handleSubmit} disabled={createCharacter.isPending || addItem.isPending} activeOpacity={0.85}
         >
-          {createCharacter.isPending
+          {(createCharacter.isPending || addItem.isPending)
             ? <ActivityIndicator color={c.bg} />
             : <Text style={[styles.submitText, { color: c.bg, fontFamily: theme.fonts.btn.family }]}>Create Character</Text>
           }
@@ -349,4 +457,11 @@ const styles = StyleSheet.create({
   statMod:          { fontSize: 11, fontWeight: '700' },
   submitBtn:        { marginHorizontal: SPACING.lg, paddingVertical: SPACING.md + 2, alignItems: 'center' },
   submitText:       { fontSize: 15, fontWeight: '700', letterSpacing: 1 },
+  // Starting equipment
+  itemRow:          { flexDirection: 'row', alignItems: 'center', borderWidth: 1, paddingHorizontal: SPACING.sm, paddingVertical: SPACING.sm, marginTop: SPACING.xs },
+  itemCheckbox:     { width: 20, height: 20, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginRight: SPACING.sm, flexShrink: 0 },
+  itemCheckmark:    { fontSize: 12, color: '#fff', fontWeight: '700' },
+  itemInfo:         { flex: 1 },
+  itemName:         { fontSize: 13, fontWeight: '600' },
+  itemDesc:         { fontSize: 10, marginTop: 1, letterSpacing: 0.2 },
 })
