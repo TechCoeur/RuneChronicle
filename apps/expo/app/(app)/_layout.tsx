@@ -4,6 +4,7 @@ import { useAuth } from '@runechronicle/api'
 import { useTheme } from '@/hooks/useTheme'
 import { ThemeBackground } from '@/components/backgrounds/ThemeBackground'
 import { AppTabBar } from '@/components/AppTabBar'
+import { AppHeader } from '@/components/AppHeader'
 
 export default function AppLayout() {
   const { session } = useAuth()
@@ -15,6 +16,7 @@ export default function AppLayout() {
   return (
     <ThemeBackground>
       <StatusBar barStyle="light-content" backgroundColor={c.bg} />
+      <AppHeader />
       <Tabs
         tabBar={(props) => <AppTabBar {...props} />}
         screenOptions={{ headerShown: false }}

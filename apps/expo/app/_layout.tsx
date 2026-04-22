@@ -93,7 +93,7 @@ function RootStack() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="(auth)" />
-      <Stack.Screen name="(app)" />
+      <Stack.Screen name="(app)" options={{ headerShown: false }} />
       <Stack.Screen name="auth/callback" />
       <Stack.Screen name="invite/[token]" options={{ presentation: 'modal' }} />
     </Stack>

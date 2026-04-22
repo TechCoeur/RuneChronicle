@@ -30,8 +30,10 @@ export function AppTabBar({ state, navigation }: BottomTabBarProps) {
 
       <View style={styles.row}>
         {state.routes.map((route, index) => {
+          // Normalize "profile/index" → "profile", "campaigns/index" → "campaigns", etc.
+          const tabKey = route.name.split('/')[0]
           const isFocused = state.index === index
-          const isDice = route.name === 'tools'
+          const isDice = tabKey === 'tools'
 
           const onPress = () => {
             const event = navigation.emit({
@@ -75,7 +77,7 @@ export function AppTabBar({ state, navigation }: BottomTabBarProps) {
             >
               <View style={styles.tabInner}>
                 <Text style={[styles.tabIcon, { opacity: isFocused ? 1 : 0.45 }]}>
-                  {TAB_ICONS[route.name] ?? '●'}
+                  {TAB_ICONS[tabKey] ?? '●'}
                 </Text>
                 <Text
                   style={[
@@ -87,7 +89,7 @@ export function AppTabBar({ state, navigation }: BottomTabBarProps) {
                   ]}
                   numberOfLines={1}
                 >
-                  {TAB_LABELS[route.name] ?? route.name}
+                  {TAB_LABELS[tabKey] ?? tabKey}
                 </Text>
                 {isFocused && (
                   <View style={[styles.activeDot, { backgroundColor: c.goldMid }]} />
