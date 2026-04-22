@@ -1,24 +1,17 @@
 import { useState } from 'react'
-import {
-  View,
-  Text,
-  TextInput,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-} from 'react-native'
+import { View, Text, TextInput, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native'
 import { router } from 'expo-router'
 import { signInWithGoogle, signInWithFacebook, signInWithMagicLink } from '@runechronicle/api'
 import { ThemeBackground } from '@/components/backgrounds/ThemeBackground'
 import { AppButton } from '@/components/AppButton'
 import { AppDivider } from '@/components/AppDivider'
+import { AppLogo } from '@/components/AppLogo'
 import { useTheme } from '@/hooks/useTheme'
+import { SPACING } from '@/constants/designTokens'
 
 export default function SignInScreen() {
   const { theme } = useTheme()
-  const c = theme.colors
-  const b = theme.borders
+  const c = theme.colors, b = theme.borders
 
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState<'google' | 'facebook' | 'magic_link' | null>(null)
@@ -45,7 +38,7 @@ export default function SignInScreen() {
       setSent(true)
       router.push({ pathname: '/(auth)/verify', params: { email: email.trim() } })
     } catch (err) {
-      setError((err as Error).message ?? 'Failed to send magic link. Please try again.')
+      setError((err as Error).message ?? 'Failed to send magic link.')
     } finally { setLoading(null) }
   }
 
@@ -54,33 +47,33 @@ export default function SignInScreen() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
 
-          {/* Logo / Title */}
+          {/* Logo */}
           <View style={styles.hero}>
-            <Text style={[styles.heroIcon, { color: c.gold }]}>{theme.emoji ?? '⚔'}</Text>
-            <Text style={[styles.heroTitle, { color: c.text }]}>{theme.appTitle}</Text>
-            <Text style={[styles.heroSub, { color: c.textMuted }]}>{theme.appSub}</Text>
-            <Text style={[styles.headerLine, { color: c.textFaint }]}>{theme.headerLine}</Text>
+            <AppLogo size={110} showTitle animate />
+            <Text style={[styles.headerLine, { color: c.textFaint, letterSpacing: 8 }]}>{theme.headerLine}</Text>
           </View>
+
+          <AppDivider style={{ marginHorizontal: SPACING.lg }} />
 
           {/* Error */}
           {error && (
-            <View style={[styles.errorBanner, { backgroundColor: 'rgba(153,27,27,0.3)', borderColor: c.danger, borderRadius: b.radiusMd }]}>
+            <View style={[styles.errorBanner, { backgroundColor: c.danger + '28', borderColor: c.danger, borderRadius: b.md }]}>
               <Text style={[styles.errorText, { color: c.danger }]}>{error}</Text>
             </View>
           )}
 
           {/* Social sign-in */}
-          <View style={styles.btnGroup}>
-            <AppButton variant="secondary" size="lg" fullWidth label="Continue with Google" icon="G" onPress={handleGoogle} loading={loading === 'google'} disabled={loading !== null} />
+          <View style={styles.group}>
+            <AppButton variant="secondary" size="lg" fullWidth label="Continue with Google"   icon="G" onPress={handleGoogle}   loading={loading === 'google'}   disabled={loading !== null} />
             <AppButton variant="secondary" size="lg" fullWidth label="Continue with Facebook" icon="f" onPress={handleFacebook} loading={loading === 'facebook'} disabled={loading !== null} />
           </View>
 
-          <AppDivider glyph="or sign in with email" />
+          <AppDivider glyph="or sign in with email" style={{ marginHorizontal: SPACING.lg }} />
 
           {/* Magic link */}
-          <View style={styles.btnGroup}>
+          <View style={styles.group}>
             <TextInput
-              style={[styles.input, { color: c.text, borderColor: c.border, borderRadius: b.radiusMd, backgroundColor: 'rgba(255,255,255,0.07)' }]}
+              style={[styles.input, { color: c.text, borderColor: c.border, borderRadius: b.md, backgroundColor: c.surface }]}
               placeholder="your@email.com"
               placeholderTextColor={c.textFaint}
               value={email}
@@ -92,10 +85,8 @@ export default function SignInScreen() {
               onSubmitEditing={handleMagicLink}
             />
             <AppButton
-              variant="gold"
-              size="lg"
-              fullWidth
-              label={sent ? '✓ Email sent! Check your inbox' : 'Send Magic Link'}
+              variant="gold" size="lg" fullWidth
+              label={sent ? '✓ Check your inbox' : 'Send Magic Link'}
               icon="✦"
               onPress={handleMagicLink}
               loading={loading === 'magic_link'}
@@ -105,7 +96,7 @@ export default function SignInScreen() {
 
           {sent && (
             <Text style={[styles.sentNote, { color: c.textMuted }]}>
-              Click the link in your email to sign in, or enter the 6-digit code on the next screen.
+              Click the link in your email to sign in, or enter the 6-digit code.
             </Text>
           )}
         </ScrollView>
@@ -115,16 +106,13 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 48 },
-  hero: { alignItems: 'center', marginBottom: 40 },
-  heroIcon: { fontSize: 52 },
-  heroTitle: { fontSize: 30, fontWeight: '900', letterSpacing: 2, marginTop: 12, textAlign: 'center' },
-  heroSub: { fontSize: 13, marginTop: 4, textAlign: 'center' },
-  headerLine: { fontSize: 12, letterSpacing: 6, marginTop: 10 },
-  errorBanner: { borderWidth: 1, paddingHorizontal: 16, paddingVertical: 10, marginBottom: 20 },
-  errorText: { fontSize: 13, textAlign: 'center' },
-  btnGroup: { gap: 12, marginBottom: 8 },
-  input: { borderWidth: 1, paddingHorizontal: 16, paddingVertical: 14, fontSize: 15 },
-  sentNote: { fontSize: 12, textAlign: 'center', marginTop: 12 },
+  flex:        { flex: 1 },
+  scroll:      { flexGrow: 1, justifyContent: 'center', paddingHorizontal: SPACING.lg, paddingVertical: SPACING.xxxl },
+  hero:        { alignItems: 'center', marginBottom: SPACING.lg, gap: SPACING.md },
+  headerLine:  { fontSize: 13 },
+  errorBanner: { borderWidth: 1, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm, marginBottom: SPACING.lg },
+  errorText:   { fontSize: 13, textAlign: 'center' },
+  group:       { gap: SPACING.md, marginBottom: SPACING.sm },
+  input:       { borderWidth: 1, paddingHorizontal: SPACING.lg, paddingVertical: 14, fontSize: 15 },
+  sentNote:    { fontSize: 12, textAlign: 'center', marginTop: SPACING.md },
 })

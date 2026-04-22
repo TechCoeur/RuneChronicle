@@ -10,19 +10,17 @@ interface Props {
 export function AppDivider({ glyph, thick = false, style }: Props) {
   const { theme } = useTheme()
   const c = theme.colors
-  const symbol = glyph ?? theme.dividerGlyph
-
   return (
     <View style={[styles.row, style]}>
-      <View style={[styles.line, { backgroundColor: c.borderGlow, opacity: 0.4, height: thick ? 1.5 : 1 }]} />
-      <Text style={[styles.glyph, { color: c.gold }]}>{symbol}</Text>
-      <View style={[styles.line, { backgroundColor: c.borderGlow, opacity: 0.4, height: thick ? 1.5 : 1 }]} />
+      <View style={[styles.line, { backgroundColor: c.borderGlow, height: thick ? 1.5 : 1, opacity: 0.4 }]} />
+      <Text style={[styles.gem, { color: c.goldMid }]}>{glyph ?? theme.dividerGlyph}</Text>
+      <View style={[styles.line, { backgroundColor: c.borderGlow, height: thick ? 1.5 : 1, opacity: 0.4 }]} />
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 12 },
+  row:  { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 12 },
   line: { flex: 1 },
-  glyph: { fontSize: 14 },
+  gem:  { fontSize: 14 },
 })
