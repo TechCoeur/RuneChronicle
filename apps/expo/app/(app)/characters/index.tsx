@@ -1,38 +1,46 @@
-import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  ActivityIndicator,
-} from 'react-native'
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native'
 import { router } from 'expo-router'
-import { Ionicons } from '@expo/vector-icons'
 import { useMyCharacters } from '@runechronicle/api'
 import { CharacterCard } from '@/components/CharacterCard'
 import { EmptyState } from '@/components/EmptyState'
+import { useTheme } from '@/hooks/useTheme'
+import { SPACING } from '@/constants/designTokens'
 
 export default function MyCharactersScreen() {
+  const { theme } = useTheme()
+  const c = theme.colors, b = theme.borders
   const { data: characters, isLoading } = useMyCharacters()
 
   return (
-    <View className="flex-1">
-      <View className="px-5 pt-14 pb-4">
-        <Text className="text-parchment text-2xl font-bold">My Characters</Text>
-        <Text className="text-parchment/50 text-sm mt-1">
-          Your roster — assign one per campaign
-        </Text>
+    <View style={styles.flex}>
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: 56 }]}>
+        <View>
+          <Text style={[styles.screenTitle, { color: c.gem, fontFamily: theme.fonts.heading.family }]}>
+            Characters
+          </Text>
+          <Text style={[styles.screenSub, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+            Your roster — assign one per campaign
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={[styles.newBtn, { backgroundColor: c.goldMid, borderRadius: b.full }]}
+          onPress={() => router.push('/(app)/characters/new')}
+          activeOpacity={0.8}
+        >
+          <Text style={[styles.newBtnText, { color: c.bg }]}>＋</Text>
+        </TouchableOpacity>
       </View>
 
       {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color="#c9a84c" />
+        <View style={styles.loading}>
+          <ActivityIndicator color={c.goldMid} size="large" />
         </View>
       ) : (
         <FlatList
           data={characters ?? []}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 }}
-          ItemSeparatorComponent={() => <View className="h-3" />}
+          contentContainerStyle={styles.list}
           renderItem={({ item }) => (
             <CharacterCard
               character={item}
@@ -52,14 +60,17 @@ export default function MyCharactersScreen() {
           }
         />
       )}
-
-      <TouchableOpacity
-        className="absolute bottom-8 right-6 w-14 h-14 rounded-full items-center justify-center shadow-lg"
-        style={{ backgroundColor: '#c9a84c' }}
-        onPress={() => router.push('/(app)/characters/new')}
-      >
-        <Ionicons name="add" size={28} color="#0f0520" />
-      </TouchableOpacity>
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  flex:        { flex: 1 },
+  header:      { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: SPACING.lg, paddingBottom: SPACING.md },
+  screenTitle: { fontSize: 26, fontWeight: '800', letterSpacing: 1 },
+  screenSub:   { fontSize: 10, letterSpacing: 2, textTransform: 'uppercase', marginTop: 2 },
+  newBtn:      { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  newBtnText:  { fontSize: 20, fontWeight: '300', lineHeight: 24 },
+  loading:     { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  list:        { paddingHorizontal: SPACING.lg, paddingTop: SPACING.md, paddingBottom: SPACING.xxxl },
+})

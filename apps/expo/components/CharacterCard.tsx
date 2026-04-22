@@ -1,7 +1,8 @@
-import { View, Text, TouchableOpacity } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import type { CharacterWithPlayer } from '@runechronicle/types'
+import { useTheme } from '@/hooks/useTheme'
 import { HPTracker } from './HPTracker'
+import { SPACING } from '@/constants/designTokens'
 
 interface Props {
   character: CharacterWithPlayer
@@ -9,45 +10,37 @@ interface Props {
 }
 
 export function CharacterCard({ character, onPress }: Props) {
+  const { theme } = useTheme()
+  const c = theme.colors, b = theme.borders
+
   const isPC = character.type === 'pc'
   const typeBadgeColor = isPC ? '#3B82F6' : '#F97316'
   const typeLabel = isPC ? 'PC' : 'NPC'
-
   const raceLine = [character.race, character.class].filter(Boolean).join(' · ')
 
   return (
     <TouchableOpacity
-      className="bg-white/5 rounded-xl p-4 border border-parchment/10 mb-3 active:bg-white/10"
+      style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}
       onPress={onPress}
+      activeOpacity={0.82}
     >
-      <View className="flex-row items-start justify-between mb-2">
-        <View className="flex-1 mr-3">
-          <View className="flex-row items-center gap-2 mb-0.5">
-            <Text className="text-parchment font-bold text-base" numberOfLines={1}>
-              {character.name}
-            </Text>
-            <View
-              className="rounded-full px-1.5 py-0.5"
-              style={{ backgroundColor: `${typeBadgeColor}22`, borderWidth: 1, borderColor: `${typeBadgeColor}66` }}
-            >
-              <Text className="text-xs font-semibold" style={{ color: typeBadgeColor }}>
-                {typeLabel}
-              </Text>
-            </View>
+      <View style={styles.top}>
+        <View style={styles.nameRow}>
+          <Text style={[styles.name, { color: c.text, fontFamily: theme.fonts.title.family }]} numberOfLines={1}>
+            {character.name}
+          </Text>
+          <View style={[styles.typeBadge, { backgroundColor: typeBadgeColor + '22', borderColor: typeBadgeColor + '66' }]}>
+            <Text style={[styles.typeBadgeText, { color: typeBadgeColor }]}>{typeLabel}</Text>
           </View>
-          {raceLine ? (
-            <Text className="text-parchment/50 text-xs">{raceLine}</Text>
-          ) : null}
         </View>
+        {raceLine ? (
+          <Text style={[styles.raceLine, { color: c.textMuted }]}>{raceLine}</Text>
+        ) : null}
 
-        <View className="flex-row items-center gap-2">
-          <View
-            className="rounded-full px-2 py-0.5"
-            style={{ backgroundColor: 'rgba(201,168,76,0.15)', borderWidth: 1, borderColor: 'rgba(201,168,76,0.4)' }}
-          >
-            <Text className="text-gold text-xs font-bold">Lv {character.level}</Text>
+        <View style={styles.levelBadge}>
+          <View style={[styles.levelPill, { backgroundColor: c.goldMid + '22', borderColor: c.goldMid + '66' }]}>
+            <Text style={[styles.levelText, { color: c.goldMid }]}>Lv {character.level}</Text>
           </View>
-          <Ionicons name="chevron-forward" size={14} color="rgba(245,230,200,0.3)" />
         </View>
       </View>
 
@@ -60,3 +53,16 @@ export function CharacterCard({ character, onPress }: Props) {
     </TouchableOpacity>
   )
 }
+
+const styles = StyleSheet.create({
+  card:        { borderWidth: 1, padding: SPACING.lg, marginBottom: SPACING.sm },
+  top:         { marginBottom: SPACING.sm },
+  nameRow:     { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginBottom: 2 },
+  name:        { fontSize: 15, fontWeight: '700', flex: 1 },
+  typeBadge:   { borderWidth: 1, borderRadius: 20, paddingHorizontal: 6, paddingVertical: 2 },
+  typeBadgeText: { fontSize: 10, fontWeight: '700' },
+  raceLine:    { fontSize: 12, marginBottom: SPACING.sm },
+  levelBadge:  { position: 'absolute', top: 0, right: 0 },
+  levelPill:   { borderWidth: 1, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3 },
+  levelText:   { fontSize: 11, fontWeight: '700' },
+})

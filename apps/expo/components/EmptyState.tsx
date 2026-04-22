@@ -1,5 +1,7 @@
-import { View, Text, TouchableOpacity } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useTheme } from '@/hooks/useTheme'
+import { SPACING } from '@/constants/designTokens'
 
 interface Props {
   icon: keyof typeof Ionicons.glyphMap
@@ -9,21 +11,30 @@ interface Props {
 }
 
 export function EmptyState({ icon, title, subtitle, action }: Props) {
+  const { theme } = useTheme()
+  const c = theme.colors, b = theme.borders
+
   return (
-    <View className="items-center justify-center py-16 px-6">
-      <Ionicons name={icon} size={56} color="rgba(245,230,200,0.15)" />
-      <Text className="text-parchment text-lg font-bold mt-4 text-center">{title}</Text>
-      <Text className="text-parchment/40 text-sm text-center mt-2 leading-relaxed">
-        {subtitle}
-      </Text>
+    <View style={styles.wrap}>
+      <Ionicons name={icon} size={56} color={c.textFaint} />
+      <Text style={[styles.title, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{title}</Text>
+      <Text style={[styles.subtitle, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>{subtitle}</Text>
       {action && (
         <TouchableOpacity
-          className="mt-6 bg-gold rounded-lg px-6 py-3"
+          style={[styles.btn, { backgroundColor: c.goldMid, borderRadius: b.md }]}
           onPress={action.onPress}
         >
-          <Text className="text-ink font-semibold">{action.label}</Text>
+          <Text style={[styles.btnText, { color: c.bg, fontFamily: theme.fonts.btn.family }]}>{action.label}</Text>
         </TouchableOpacity>
       )}
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  wrap:     { alignItems: 'center', justifyContent: 'center', paddingVertical: SPACING.xxxl, paddingHorizontal: SPACING.xl, gap: SPACING.md },
+  title:    { fontSize: 18, fontWeight: '700', textAlign: 'center' },
+  subtitle: { fontSize: 13, textAlign: 'center', lineHeight: 20 },
+  btn:      { marginTop: SPACING.sm, paddingHorizontal: SPACING.xl, paddingVertical: SPACING.md },
+  btnText:  { fontSize: 13, fontWeight: '700', letterSpacing: 1 },
+})

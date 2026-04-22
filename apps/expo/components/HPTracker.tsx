@@ -1,4 +1,6 @@
-import { View, Text, TouchableOpacity } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { useTheme } from '@/hooks/useTheme'
+import { SPACING } from '@/constants/designTokens'
 
 interface Props {
   current: number
@@ -14,64 +16,52 @@ function getBarColor(pct: number): string {
 }
 
 export function HPTracker({ current, max, onHpChange, size = 'md' }: Props) {
+  const { theme } = useTheme()
+  const c = theme.colors, b = theme.borders
+
   const safeMax = max > 0 ? max : 1
   const pct = Math.max(0, Math.min(1, current / safeMax))
   const barColor = getBarColor(pct)
-
   const isSmall = size === 'sm'
-
-  function decrement() {
-    onHpChange(Math.max(0, current - 1))
-  }
-
-  function increment() {
-    onHpChange(Math.min(max, current + 1))
-  }
+  const btnSize = isSmall ? 20 : 28
 
   return (
-    <View className={`${isSmall ? 'gap-0.5' : 'gap-1'}`}>
-      <View className="flex-row items-center gap-2">
+    <View style={{ gap: isSmall ? 2 : 4 }}>
+      <View style={styles.row}>
         <TouchableOpacity
-          onPress={decrement}
-          className={`items-center justify-center rounded ${
-            isSmall ? 'w-5 h-5' : 'w-7 h-7'
-          }`}
-          style={{ backgroundColor: 'rgba(245,230,200,0.08)', borderWidth: 1, borderColor: 'rgba(245,230,200,0.15)' }}
+          onPress={() => onHpChange(Math.max(0, current - 1))}
+          style={[styles.btn, { width: btnSize, height: btnSize, borderColor: c.border, backgroundColor: c.surface, borderRadius: b.sm }]}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
-          <Text className={`text-parchment/80 font-bold leading-none ${isSmall ? 'text-xs' : 'text-base'}`}>
-            −
-          </Text>
+          <Text style={[styles.btnText, { color: c.textMuted, fontSize: isSmall ? 11 : 16 }]}>−</Text>
         </TouchableOpacity>
 
-        <Text className={`text-parchment font-semibold ${isSmall ? 'text-xs' : 'text-sm'}`}>
-          <Text style={{ color: barColor }}>{current}</Text>
-          <Text className="text-parchment/40"> / {max} HP</Text>
+        <Text style={[styles.hpText, { fontSize: isSmall ? 11 : 13 }]}>
+          <Text style={{ color: barColor, fontWeight: '700' }}>{current}</Text>
+          <Text style={{ color: c.textMuted }}> / {max} HP</Text>
         </Text>
 
         <TouchableOpacity
-          onPress={increment}
-          className={`items-center justify-center rounded ${
-            isSmall ? 'w-5 h-5' : 'w-7 h-7'
-          }`}
-          style={{ backgroundColor: 'rgba(245,230,200,0.08)', borderWidth: 1, borderColor: 'rgba(245,230,200,0.15)' }}
+          onPress={() => onHpChange(Math.min(max, current + 1))}
+          style={[styles.btn, { width: btnSize, height: btnSize, borderColor: c.border, backgroundColor: c.surface, borderRadius: b.sm }]}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
-          <Text className={`text-parchment/80 font-bold leading-none ${isSmall ? 'text-xs' : 'text-base'}`}>
-            +
-          </Text>
+          <Text style={[styles.btnText, { color: c.textMuted, fontSize: isSmall ? 11 : 16 }]}>+</Text>
         </TouchableOpacity>
       </View>
 
-      <View
-        className={`w-full rounded-full overflow-hidden ${isSmall ? 'h-1' : 'h-1.5'}`}
-        style={{ backgroundColor: 'rgba(245,230,200,0.1)' }}
-      >
-        <View
-          className="h-full rounded-full"
-          style={{ width: `${pct * 100}%`, backgroundColor: barColor }}
-        />
+      <View style={[styles.track, { height: isSmall ? 4 : 6, backgroundColor: c.border + '55', borderRadius: b.full }]}>
+        <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: barColor, borderRadius: b.full }]} />
       </View>
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  row:   { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  btn:   { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  btnText: { fontWeight: '700', lineHeight: undefined },
+  hpText:  { flex: 1 },
+  track:   { width: '100%', overflow: 'hidden' },
+  fill:    { height: '100%' },
+})
