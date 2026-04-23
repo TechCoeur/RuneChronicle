@@ -1,9 +1,12 @@
-import { View, Text, StyleSheet } from 'react-native'
+import { View, Text, StyleSheet, Platform } from 'react-native'
 import { useTheme } from '@/hooks/useTheme'
 import { AppLogo } from '@/components/AppLogo'
 import { SPACING } from '@/constants/designTokens'
 
 export function AppHeader() {
+  // On web the sidebar carries the logo — no top bar needed
+  if (Platform.OS === 'web') return null
+
   const { theme } = useTheme()
   const c = theme.colors
 

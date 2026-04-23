@@ -5,6 +5,7 @@ import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
 
 const TAB_ICONS: Record<string, string> = {
+  dashboard:  '◈',
   campaigns:  '⚔',
   characters: '🧙',
   tools:      '🎲',
@@ -12,6 +13,7 @@ const TAB_ICONS: Record<string, string> = {
 }
 
 const TAB_LABELS: Record<string, string> = {
+  dashboard:  'Home',
   campaigns:  'Campaigns',
   characters: 'Characters',
   tools:      'Dice',
