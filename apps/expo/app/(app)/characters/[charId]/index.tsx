@@ -138,17 +138,60 @@ export default function CharacterSheetScreen() {
   const [localHp, setLocalHp] = useState<number | null>(null)
   const [activeTab, setActiveTab] = useState<Tab>('stats')
   const [rollToast, setRollToast] = useState<RollToastData | null>(null)
+  const [rollMode, setRollMode] = useState<'normal' | 'advantage' | 'disadvantage'>('normal')
+  const [rollLog, setRollLog] = useState<RollToastData[]>([])
+  const [customFormula, setCustomFormula] = useState('')
+
+  function parseDiceFormula(raw: string): { count: number; sides: number; modifier: number } | null {
+    const s = raw.trim().toLowerCase().replace(/\s/g, '')
+    const m = s.match(/^(\d*)d(\d+)([+-]\d+)?$/)
+    if (!m) return null
+    return { count: m[1] ? parseInt(m[1]) : 1, sides: parseInt(m[2]), modifier: m[3] ? parseInt(m[3]) : 0 }
+  }
 
   function doRoll(label: string, modifier: number) {
-    const die = Math.floor(Math.random() * 20) + 1
-    setRollToast({
-      label,
-      die,
-      modifier,
-      total: die + modifier,
-      isCrit: die === 20,
-      isFumble: die === 1,
-    })
+    const modStr = modifier > 0 ? `+${modifier}` : modifier < 0 ? `${modifier}` : ''
+    const formula = `d20${modStr}`
+    const die1 = Math.floor(Math.random() * 20) + 1
+
+    let result: RollToastData
+    if (rollMode === 'normal') {
+      result = {
+        label, formula, dice: [{ sides: 20, value: die1 }],
+        modifier, total: die1 + modifier,
+        isCrit: die1 === 20, isFumble: die1 === 1,
+      }
+    } else {
+      const die2 = Math.floor(Math.random() * 20) + 1
+      const kept    = rollMode === 'advantage' ? Math.max(die1, die2) : Math.min(die1, die2)
+      const dropped = rollMode === 'advantage' ? Math.min(die1, die2) : Math.max(die1, die2)
+      result = {
+        label, formula, dice: [{ sides: 20, value: die1 }, { sides: 20, value: die2 }],
+        modifier, total: kept + modifier,
+        advantage: { kept, dropped, mode: rollMode },
+        isCrit: kept === 20, isFumble: kept === 1,
+      }
+    }
+    setRollToast(result)
+    setRollLog(prev => [result, ...prev].slice(0, 6))
+  }
+
+  function doRollFormula(label: string, formula: string) {
+    const parsed = parseDiceFormula(formula)
+    if (!parsed) return
+    const { count, sides, modifier } = parsed
+    const dice = Array.from({ length: Math.min(count, 20) }, () => ({
+      sides, value: Math.floor(Math.random() * sides) + 1,
+    }))
+    const total = dice.reduce((s, d) => s + d.value, 0) + modifier
+    const isSingleD20 = dice.length === 1 && sides === 20
+    const result: RollToastData = {
+      label, formula, dice, modifier, total,
+      isCrit:   isSingleD20 && dice[0].value === 20,
+      isFumble: isSingleD20 && dice[0].value === 1,
+    }
+    setRollToast(result)
+    setRollLog(prev => [result, ...prev].slice(0, 6))
   }
 
   function handleHpChange(newHp: number) {
@@ -375,6 +418,63 @@ export default function CharacterSheetScreen() {
           )}
         </ScrollView>
 
+        {/* ── Dice Control Bar ─────────────────────────────────── */}
+        <View style={[styles.diceControlBar, { backgroundColor: c.panel, borderTopColor: c.border, borderBottomColor: c.border }]}>
+          {/* Advantage / disadvantage pills */}
+          <View style={styles.rollModePills}>
+            {(['normal', 'advantage', 'disadvantage'] as const).map((mode) => {
+              const modeColor = mode === 'advantage' ? '#22C55E' : mode === 'disadvantage' ? '#EF4444' : c.textMuted
+              const active = rollMode === mode
+              return (
+                <TouchableOpacity
+                  key={mode}
+                  style={[
+                    styles.rollModePill,
+                    { borderRadius: b.sm },
+                    active && { backgroundColor: modeColor + '20', borderColor: modeColor },
+                  ]}
+                  onPress={() => setRollMode(mode)}
+                >
+                  <Text style={[styles.rollModePillText, { color: active ? modeColor : c.textFaint, fontFamily: theme.fonts.caption.family }]}>
+                    {mode === 'normal' ? 'NORM' : mode === 'advantage' ? '▲ADV' : '▼DIS'}
+                  </Text>
+                </TouchableOpacity>
+              )
+            })}
+          </View>
+
+          <View style={[styles.diceBarDivider, { backgroundColor: c.border }]} />
+
+          {/* Free-form dice formula input */}
+          <TextInput
+            style={[styles.diceBarInput, { color: c.text, fontFamily: theme.fonts.body.family }]}
+            placeholder="2d6+3, d8…"
+            placeholderTextColor={c.textFaint}
+            value={customFormula}
+            onChangeText={setCustomFormula}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="done"
+            onSubmitEditing={() => { if (customFormula.trim()) doRollFormula('Custom', customFormula) }}
+          />
+          <TouchableOpacity
+            style={[
+              styles.diceBarRollBtn,
+              {
+                borderRadius: b.sm,
+                borderColor: customFormula.trim() ? c.goldMid : c.border,
+                backgroundColor: customFormula.trim() ? c.goldMid + '15' : 'transparent',
+              },
+            ]}
+            onPress={() => { if (customFormula.trim()) doRollFormula('Custom', customFormula) }}
+            disabled={!customFormula.trim()}
+          >
+            <Text style={[styles.diceBarRollBtnText, { color: customFormula.trim() ? c.goldMid : c.textFaint }]}>
+              🎲
+            </Text>
+          </TouchableOpacity>
+        </View>
+
         {/* ── Tab Bar ──────────────────────────────────────────── */}
         <ScrollView
           horizontal
@@ -417,9 +517,10 @@ export default function CharacterSheetScreen() {
           {/* ── WEB: always show all panels in 3-column grid ── */}
           {isWeb ? (
             <>
-              {/* Column 1: Ability Scores + Spells */}
+              {/* Column 1: Ability Scores + Roll Log + Spells */}
               <View style={styles.webCol}>
                 <AbilityGrid stats={character.stats} c={c} b={b} theme={theme} doRoll={doRoll} />
+                <RollLogPanel rollLog={rollLog} c={c} b={b} theme={theme} />
                 <View style={{ height: SPACING.md }} />
                 <SpellsPanel
                   charId={charId}
@@ -462,7 +563,10 @@ export default function CharacterSheetScreen() {
             <>
           {/* STATS TAB */}
           {activeTab === 'stats' && (
-            <AbilityGrid stats={character.stats} c={c} b={b} theme={theme} doRoll={doRoll} />
+            <>
+              <AbilityGrid stats={character.stats} c={c} b={b} theme={theme} doRoll={doRoll} />
+              <RollLogPanel rollLog={rollLog} c={c} b={b} theme={theme} />
+            </>
           )}
 
           {/* SAVES TAB */}
@@ -627,6 +731,42 @@ export default function CharacterSheetScreen() {
       <View style={styles.toastLayer} pointerEvents="none">
         <DiceRollToast roll={rollToast} />
       </View>
+    </View>
+  )
+}
+
+// ─── RollLogPanel ─────────────────────────────────────────────────────────────
+
+type RollLogPanelProps = { rollLog: RollToastData[]; c: any; b: any; theme: any }
+
+function RollLogPanel({ rollLog, c, b, theme }: RollLogPanelProps) {
+  if (rollLog.length === 0) return null
+  return (
+    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg, marginTop: SPACING.md }]}>
+      <Text style={[styles.cardTitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+        RECENT ROLLS
+      </Text>
+      {rollLog.map((r, i) => {
+        const accent = r.isCrit ? '#22C55E' : r.isFumble ? '#EF4444' : c.goldMid
+        return (
+          <View key={i} style={[styles.logRow, { borderBottomColor: c.border + '44' }]}>
+            <Text style={[styles.logLabel, { color: c.text, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>
+              {r.label}
+            </Text>
+            <Text style={[styles.logFormula, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
+              {r.formula}
+            </Text>
+            {r.advantage && (
+              <Text style={[styles.logAdvTag, { color: r.advantage.mode === 'advantage' ? '#22C55E' : '#EF4444' }]}>
+                {r.advantage.mode === 'advantage' ? '▲' : '▼'}
+              </Text>
+            )}
+            <Text style={[styles.logTotal, { color: accent, fontFamily: theme.fonts.heading.family }]}>
+              {r.total}
+            </Text>
+          </View>
+        )
+      })}
     </View>
   )
 }
@@ -1321,4 +1461,21 @@ const styles = StyleSheet.create({
 
   // Notes
   noteText:       { fontSize: 14, lineHeight: 22 },
+
+  // Dice control bar
+  diceControlBar:     { flexDirection: 'row', alignItems: 'center', paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, gap: SPACING.sm },
+  rollModePills:      { flexDirection: 'row', gap: 4 },
+  rollModePill:       { paddingHorizontal: SPACING.sm, paddingVertical: 5, borderWidth: 1, borderColor: 'transparent' },
+  rollModePillText:   { fontSize: 9, letterSpacing: 0.5, fontWeight: '700' },
+  diceBarDivider:     { width: 1, height: 18 },
+  diceBarInput:       { flex: 1, fontSize: 13, paddingVertical: 4, paddingHorizontal: SPACING.xs },
+  diceBarRollBtn:     { borderWidth: 1, paddingHorizontal: SPACING.md, paddingVertical: 5 },
+  diceBarRollBtnText: { fontSize: 14 },
+
+  // Roll log
+  logRow:    { flexDirection: 'row', alignItems: 'center', paddingVertical: 7, borderBottomWidth: StyleSheet.hairlineWidth, gap: SPACING.xs },
+  logLabel:  { flex: 1, fontSize: 13 },
+  logFormula:{ fontSize: 9, letterSpacing: 1 },
+  logAdvTag: { fontSize: 10, fontWeight: '700' },
+  logTotal:  { fontSize: 18, fontWeight: '800', width: 36, textAlign: 'right' },
 })
