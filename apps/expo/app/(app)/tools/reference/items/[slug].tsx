@@ -1,9 +1,9 @@
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native'
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useMagicItem } from '@runechronicle/api'
-
-// ─── Rarity colors ────────────────────────────────────────────────────────────
+import { useTheme } from '@/hooks/useTheme'
+import { SPACING } from '@/constants/designTokens'
 
 const RARITY_COLORS: Record<string, string> = {
   common: '#9CA3AF',
@@ -18,42 +18,36 @@ function getRarityColor(rarity: string): string {
   return RARITY_COLORS[rarity?.toLowerCase()] ?? '#9CA3AF'
 }
 
-// ─── Badge ─────────────────────────────────────────────────────────────────────
-
 function Badge({ label, color }: { label: string; color: string }) {
+  const { theme } = useTheme()
+  const b = theme.borders
   return (
-    <View
-      className="rounded-full px-3 py-1 self-start"
-      style={{ backgroundColor: `${color}20`, borderWidth: 1, borderColor: `${color}50` }}
-    >
-      <Text className="text-xs font-semibold capitalize" style={{ color }}>
-        {label}
-      </Text>
+    <View style={[styles.badge, { backgroundColor: `${color}20`, borderColor: `${color}55`, borderRadius: b.full }]}>
+      <Text style={[styles.badgeText, { color }]}>{label}</Text>
     </View>
   )
 }
 
-// ─── Main screen ───────────────────────────────────────────────────────────────
-
 export default function MagicItemDetailScreen() {
+  const { theme } = useTheme()
+  const c = theme.colors
+  const b = theme.borders
   const { slug } = useLocalSearchParams<{ slug: string }>()
   const { data: item, isLoading } = useMagicItem(slug)
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center">
-        <ActivityIndicator color="#c9a84c" />
+      <View style={[styles.centered, { backgroundColor: c.bg }]}>
+        <ActivityIndicator color={c.goldMid} />
       </View>
     )
   }
 
   if (!item) {
     return (
-      <View className="flex-1 items-center justify-center px-8 gap-3">
-        <Text className="text-parchment/60 text-center">Item not found.</Text>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text className="text-gold text-sm">← Back</Text>
-        </TouchableOpacity>
+      <View style={[styles.centered, { backgroundColor: c.bg }]}>
+        <Text style={[styles.emptyText, { color: c.textMuted }]}>Item not found.</Text>
+        <TouchableOpacity onPress={() => router.back()}><Text style={[styles.backText, { color: c.goldMid }]}>Back</Text></TouchableOpacity>
       </View>
     )
   }
@@ -67,82 +61,79 @@ export default function MagicItemDetailScreen() {
       : !!item.requires_attunement
 
   return (
-    <ScrollView className="flex-1" contentContainerClassName="pb-12">
-      <View className="px-5 pt-5">
-        {/* Back */}
-        <TouchableOpacity className="mb-5" onPress={() => router.back()}>
-          <Text className="text-gold text-sm">← Back</Text>
-        </TouchableOpacity>
+    <ScrollView
+      style={[styles.fill, { backgroundColor: c.bg }]}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+    >
+      <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+        <Text style={[styles.backText, { color: c.goldMid }]}>Back</Text>
+      </TouchableOpacity>
 
-        {/* Icon + name area */}
-        <View className="flex-row items-start gap-4 mb-4">
-          <View
-            className="w-14 h-14 rounded-xl items-center justify-center"
-            style={{
-              backgroundColor: `${rarityColor}15`,
-              borderWidth: 1,
-              borderColor: `${rarityColor}40`,
-            }}
-          >
-            <Ionicons name="diamond" size={28} color={rarityColor} />
-          </View>
-          <View className="flex-1 gap-1">
-            <Text className="text-parchment text-2xl font-bold leading-tight">{item.name}</Text>
-            <Text className="text-parchment/50 text-sm capitalize">{item.type}</Text>
-          </View>
+      <View style={styles.header}>
+        <View style={[styles.iconWrap, { backgroundColor: `${rarityColor}20`, borderColor: `${rarityColor}55`, borderRadius: b.md }]}>
+          <Ionicons name="diamond" size={26} color={rarityColor} />
         </View>
-
-        {/* Badges */}
-        <View className="flex-row gap-2 flex-wrap mb-5">
-          {item.rarity && (
-            <Badge label={item.rarity} color={rarityColor} />
-          )}
-          {requiresAttunement && (
-            <Badge label="Requires Attunement" color="#F59E0B" />
-          )}
+        <View style={styles.headerText}>
+          <Text style={[styles.title, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{item.name}</Text>
+          <Text style={[styles.subtitle, { color: c.textMuted }]}>{item.type}</Text>
         </View>
-
-        {/* Divider */}
-        <View className="h-px bg-parchment/10 mb-5" />
-
-        {/* Description */}
-        <Text className="text-parchment/80 text-sm leading-relaxed mb-6">
-          {item.desc}
-        </Text>
-
-        {/* Meta card */}
-        <View
-          className="rounded-xl p-4 mb-5 gap-2"
-          style={{
-            backgroundColor: 'rgba(245,230,200,0.04)',
-            borderWidth: 1,
-            borderColor: 'rgba(245,230,200,0.1)',
-          }}
-        >
-          {item.type && (
-            <View className="flex-row">
-              <Text className="text-parchment/40 text-sm w-36">Type</Text>
-              <Text className="text-parchment text-sm capitalize flex-1">{item.type}</Text>
-            </View>
-          )}
-          <View className="flex-row">
-            <Text className="text-parchment/40 text-sm w-36">Attunement</Text>
-            <Text className="text-parchment text-sm flex-1">
-              {requiresAttunement
-                ? typeof item.requires_attunement === 'string' &&
-                  item.requires_attunement.length > 3
-                  ? item.requires_attunement
-                  : 'Required'
-                : 'Not required'}
-            </Text>
-          </View>
-        </View>
-
-        {/* Source */}
-        {!!item.document__title && (
-          <Text className="text-parchment/30 text-xs">Source: {item.document__title}</Text>
-        )}
       </View>
+
+      <View style={styles.badges}>
+        {item.rarity && <Badge label={item.rarity} color={rarityColor} />}
+        {requiresAttunement && <Badge label="Requires Attunement" color={c.goldMid} />}
+      </View>
+
+      <View style={[styles.divider, { backgroundColor: c.border }]} />
+      <Text style={[styles.description, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>{item.desc}</Text>
+
+      <View style={[styles.metaCard, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.md }]}>
+        {item.type && (
+          <View style={styles.metaRow}>
+            <Text style={[styles.metaLabel, { color: c.textMuted }]}>Type</Text>
+            <Text style={[styles.metaValue, { color: c.text }]}>{item.type}</Text>
+          </View>
+        )}
+        <View style={styles.metaRow}>
+          <Text style={[styles.metaLabel, { color: c.textMuted }]}>Attunement</Text>
+          <Text style={[styles.metaValue, { color: c.text }]}>
+            {requiresAttunement
+              ? typeof item.requires_attunement === 'string' && item.requires_attunement.length > 3
+                ? item.requires_attunement
+                : 'Required'
+              : 'Not required'}
+          </Text>
+        </View>
+      </View>
+
+      {!!item.document__title && (
+        <Text style={[styles.source, { color: c.textFaint }]}>Source: {item.document__title}</Text>
+      )}
     </ScrollView>
   )
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  scrollContent: { padding: SPACING.xl, paddingBottom: SPACING.xxxl },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl, gap: SPACING.sm },
+  emptyText: { fontSize: 14 },
+  backButton: { marginBottom: SPACING.lg },
+  backText: { fontSize: 12, fontWeight: '600', letterSpacing: 0.4 },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.md, marginBottom: SPACING.md },
+  iconWrap: { width: 56, height: 56, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  headerText: { flex: 1 },
+  title: { fontSize: 28, fontWeight: '800', lineHeight: 34, marginBottom: 2 },
+  subtitle: { fontSize: 13, textTransform: 'capitalize' },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginBottom: SPACING.lg },
+  badge: { paddingHorizontal: SPACING.md, paddingVertical: 5, borderWidth: 1 },
+  badgeText: { fontSize: 11, fontWeight: '700', textTransform: 'capitalize' },
+  divider: { height: 1, marginBottom: SPACING.lg },
+  description: { fontSize: 14, lineHeight: 22, marginBottom: SPACING.lg },
+  metaCard: { borderWidth: 1, padding: SPACING.md, gap: SPACING.sm, marginBottom: SPACING.lg },
+  metaRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  metaLabel: { width: 110, fontSize: 12, fontWeight: '600' },
+  metaValue: { flex: 1, fontSize: 13, textTransform: 'capitalize' },
+  source: { fontSize: 11 },
+})

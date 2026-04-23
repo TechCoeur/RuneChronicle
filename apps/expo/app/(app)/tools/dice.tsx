@@ -1,14 +1,8 @@
 import { useState } from 'react'
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  TextInput,
-  ScrollView,
-} from 'react-native'
+import { View, Text, TouchableOpacity, TextInput, ScrollView, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-
-// ─── Types ────────────────────────────────────────────────────────────────────
+import { useTheme } from '@/hooks/useTheme'
+import { SPACING } from '@/constants/designTokens'
 
 type DieSides = 4 | 6 | 8 | 10 | 12 | 20 | 100
 
@@ -20,7 +14,18 @@ interface RollResult {
   timestamp: number
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+interface ThemePalette {
+  bg: string
+  border: string
+  borderStrong: string
+  text: string
+  textMuted: string
+  textFaint: string
+  accent: string
+}
+
+const DIE_TYPES: DieSides[] = [4, 6, 8, 10, 12, 20, 100]
+const MAX_HISTORY = 10
 
 function rollDice(sides: DieSides, count: number, modifier: number): RollResult {
   const dice = Array.from({ length: count }, () => Math.floor(Math.random() * sides) + 1)
@@ -28,80 +33,82 @@ function rollDice(sides: DieSides, count: number, modifier: number): RollResult 
   return { sides, dice, modifier, total, timestamp: Date.now() }
 }
 
-function getResultColor(sides: DieSides, total: number, count: number): string {
+function getResultColor(sides: DieSides, total: number, count: number, palette: ThemePalette): string {
   const max = sides * count
   const min = count
   const pct = (total - min) / (max - min || 1)
-  if (pct >= 0.85) return '#c9a84c'   // gold — great roll
-  if (pct <= 0.15) return '#EF4444'   // red — terrible roll
-  return '#f5e6c8'                     // parchment — normal
+  if (pct >= 0.85) return palette.accent
+  if (pct <= 0.15) return '#EF4444'
+  return palette.text
 }
-
-// ─── Die button ───────────────────────────────────────────────────────────────
 
 function DieButton({
   sides,
   selected,
   onPress,
+  palette,
 }: {
   sides: DieSides
   selected: boolean
   onPress: () => void
+  palette: ThemePalette
 }) {
   return (
     <TouchableOpacity
       onPress={onPress}
-      className="items-center justify-center w-14 h-14 rounded-xl"
-      style={{
-        backgroundColor: selected ? 'rgba(201,168,76,0.2)' : 'rgba(245,230,200,0.05)',
-        borderWidth: selected ? 1.5 : 1,
-        borderColor: selected ? '#c9a84c' : 'rgba(245,230,200,0.18)',
-      }}
+      style={[
+        styles.dieButton,
+        {
+          backgroundColor: selected ? `${palette.accent}20` : palette.bg,
+          borderWidth: selected ? 1.5 : 1,
+          borderColor: selected ? palette.accent : palette.border,
+        },
+      ]}
+      activeOpacity={0.8}
     >
-      <Text
-        className="font-bold text-base"
-        style={{ color: selected ? '#c9a84c' : 'rgba(245,230,200,0.6)' }}
-      >
-        d{sides}
-      </Text>
+      <Text style={[styles.dieLabel, { color: selected ? palette.accent : palette.textMuted }]}>d{sides}</Text>
     </TouchableOpacity>
   )
 }
 
-// ─── Roll history card ─────────────────────────────────────────────────────────
-
-function HistoryCard({ result }: { result: RollResult }) {
+function HistoryCard({
+  result,
+  palette,
+}: {
+  result: RollResult
+  palette: ThemePalette
+}) {
   const modStr =
     result.modifier > 0
       ? `+${result.modifier}`
       : result.modifier < 0
-      ? `${result.modifier}`
-      : ''
+        ? `${result.modifier}`
+        : ''
 
   return (
-    <View
-      className="rounded-lg px-3 py-2 flex-row items-center gap-3"
-      style={{
-        backgroundColor: 'rgba(245,230,200,0.04)',
-        borderWidth: 1,
-        borderColor: 'rgba(245,230,200,0.1)',
-      }}
-    >
-      <Text className="text-parchment/40 text-xs w-12 font-medium">d{result.sides}{modStr}</Text>
-      <Text className="text-parchment/60 text-xs flex-1">
-        [{result.dice.join(', ')}]{modStr}
-      </Text>
-      <Text className="text-parchment font-bold text-base">{result.total}</Text>
+    <View style={[styles.historyCard, { backgroundColor: palette.bg, borderColor: palette.border }]}>
+      <Text style={[styles.historyType, { color: palette.textFaint }]}>d{result.sides}{modStr}</Text>
+      <Text style={[styles.historyBreakdown, { color: palette.textMuted }]}>[{result.dice.join(', ')}]{modStr}</Text>
+      <Text style={[styles.historyTotal, { color: palette.text }]}>{result.total}</Text>
     </View>
   )
 }
 
-// ─── Main screen ───────────────────────────────────────────────────────────────
-
-const DIE_TYPES: DieSides[] = [4, 6, 8, 10, 12, 20, 100]
-const MAX_HISTORY = 10
-
 export default function DiceRollerScreen() {
+  const { theme } = useTheme()
+  const c = theme.colors
+  const b = theme.borders
+
+  const palette: ThemePalette = {
+    bg: c.surface,
+    border: `${c.border}66`,
+    borderStrong: `${c.border}AA`,
+    text: c.text,
+    textMuted: c.textMuted,
+    textFaint: c.textFaint,
+    accent: c.goldMid,
+  }
+
   const [selectedDie, setSelectedDie] = useState<DieSides>(20)
   const [modifier, setModifier] = useState(0)
   const [modifierInput, setModifierInput] = useState('0')
@@ -118,188 +125,101 @@ export default function DiceRollerScreen() {
   function handleModifierChange(text: string) {
     setModifierInput(text)
     const parsed = parseInt(text, 10)
-    if (!isNaN(parsed)) setModifier(parsed)
+    if (!Number.isNaN(parsed)) setModifier(parsed)
     else if (text === '' || text === '-') setModifier(0)
   }
 
-  function incrementDice() {
-    setNumDice((n) => Math.min(10, n + 1))
-  }
-
-  function decrementDice() {
-    setNumDice((n) => Math.max(1, n - 1))
-  }
-
   const resultColor = lastResult
-    ? getResultColor(lastResult.sides, lastResult.total, lastResult.dice.length)
-    : '#f5e6c8'
+    ? getResultColor(lastResult.sides, lastResult.total, lastResult.dice.length, palette)
+    : c.text
 
-  const isNatural20 =
-    lastResult?.sides === 20 &&
-    lastResult.dice.length === 1 &&
-    lastResult.dice[0] === 20
-  const isNatural1 =
-    lastResult?.sides === 20 &&
-    lastResult.dice.length === 1 &&
-    lastResult.dice[0] === 1
+  const isNatural20 = lastResult?.sides === 20 && lastResult.dice.length === 1 && lastResult.dice[0] === 20
+  const isNatural1 = lastResult?.sides === 20 && lastResult.dice.length === 1 && lastResult.dice[0] === 1
 
   return (
     <ScrollView
-      className="flex-1"
-      contentContainerClassName="p-5 pb-12"
+      style={[styles.fill, { backgroundColor: c.bg }]}
+      contentContainerStyle={styles.scroll}
       keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
     >
-      <Text className="text-parchment text-2xl font-bold mb-6">Dice Roller</Text>
+      <Text style={[styles.title, { color: c.gem, fontFamily: theme.fonts.heading.family }]}>Dice Roller</Text>
 
-      {/* Die selection */}
-      <Text className="text-parchment/50 text-xs uppercase tracking-widest mb-3">Choose a Die</Text>
-      <View className="flex-row flex-wrap gap-2 mb-6">
+      <Text style={[styles.sectionLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Choose a Die</Text>
+      <View style={styles.diceGrid}>
         {DIE_TYPES.map((sides) => (
           <DieButton
             key={sides}
             sides={sides}
             selected={selectedDie === sides}
             onPress={() => setSelectedDie(sides)}
+            palette={palette}
           />
         ))}
       </View>
 
-      {/* Controls row */}
-      <View className="flex-row gap-4 mb-6">
-        {/* Number of dice */}
-        <View className="flex-1">
-          <Text className="text-parchment/50 text-xs uppercase tracking-widest mb-2">Number of Dice</Text>
-          <View
-            className="flex-row items-center justify-between rounded-xl px-3 py-2.5"
-            style={{
-              backgroundColor: 'rgba(245,230,200,0.05)',
-              borderWidth: 1,
-              borderColor: 'rgba(245,230,200,0.15)',
-            }}
-          >
-            <TouchableOpacity
-              onPress={decrementDice}
-              disabled={numDice <= 1}
-              hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
-            >
-              <Text
-                className="font-bold text-xl leading-none"
-                style={{ color: numDice <= 1 ? 'rgba(245,230,200,0.2)' : '#c9a84c' }}
-              >
-                −
-              </Text>
+      <View style={styles.controlsRow}>
+        <View style={styles.controlCol}>
+          <Text style={[styles.sectionLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Number of Dice</Text>
+          <View style={[styles.stepper, { backgroundColor: palette.bg, borderColor: palette.border }]}>
+            <TouchableOpacity onPress={() => setNumDice((n) => Math.max(1, n - 1))} disabled={numDice <= 1} hitSlop={8}>
+              <Text style={[styles.stepperAction, { color: numDice <= 1 ? palette.textFaint : palette.accent }]}>-</Text>
             </TouchableOpacity>
-            <Text className="text-parchment font-bold text-lg w-6 text-center">{numDice}</Text>
-            <TouchableOpacity
-              onPress={incrementDice}
-              disabled={numDice >= 10}
-              hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
-            >
-              <Text
-                className="font-bold text-xl leading-none"
-                style={{ color: numDice >= 10 ? 'rgba(245,230,200,0.2)' : '#c9a84c' }}
-              >
-                +
-              </Text>
+            <Text style={[styles.stepperValue, { color: c.text }]}>{numDice}</Text>
+            <TouchableOpacity onPress={() => setNumDice((n) => Math.min(10, n + 1))} disabled={numDice >= 10} hitSlop={8}>
+              <Text style={[styles.stepperAction, { color: numDice >= 10 ? palette.textFaint : palette.accent }]}>+</Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* Modifier */}
-        <View className="flex-1">
-          <Text className="text-parchment/50 text-xs uppercase tracking-widest mb-2">Modifier</Text>
+        <View style={styles.controlCol}>
+          <Text style={[styles.sectionLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Modifier</Text>
           <TextInput
-            className="rounded-xl px-3 py-2.5 text-parchment text-base text-center"
-            style={{
-              backgroundColor: 'rgba(245,230,200,0.05)',
-              borderWidth: 1,
-              borderColor: 'rgba(245,230,200,0.15)',
-            }}
+            style={[styles.modInput, { backgroundColor: palette.bg, borderColor: palette.border, color: c.text }]}
             value={modifierInput}
             onChangeText={handleModifierChange}
             keyboardType="numbers-and-punctuation"
             placeholder="0"
-            placeholderTextColor="rgba(245,230,200,0.3)"
+            placeholderTextColor={palette.textFaint}
             selectTextOnFocus
           />
         </View>
       </View>
 
-      {/* Roll summary label */}
-      <Text className="text-parchment/40 text-sm text-center mb-4">
+      <Text style={[styles.summary, { color: c.textMuted }]}>
         {numDice}d{selectedDie}
-        {modifier > 0 ? ` + ${modifier}` : modifier < 0 ? ` − ${Math.abs(modifier)}` : ''}
+        {modifier > 0 ? ` + ${modifier}` : modifier < 0 ? ` - ${Math.abs(modifier)}` : ''}
       </Text>
 
-      {/* Roll button */}
       <TouchableOpacity
-        className="rounded-2xl py-4 items-center mb-6"
-        style={{
-          backgroundColor: '#c9a84c',
-          shadowColor: '#c9a84c',
-          shadowOpacity: 0.4,
-          shadowRadius: 12,
-          shadowOffset: { width: 0, height: 4 },
-          elevation: 5,
-        }}
+        style={[styles.rollButton, { backgroundColor: c.goldMid, borderRadius: b.lg }]}
         onPress={handleRoll}
         activeOpacity={0.8}
       >
-        <View className="flex-row items-center gap-2">
-          <Ionicons name="dice" size={22} color="#0f0520" />
-          <Text className="text-[#0f0520] font-bold text-xl">Roll!</Text>
+        <View style={styles.rollContent}>
+          <Ionicons name="dice" size={22} color={c.bg} />
+          <Text style={[styles.rollText, { color: c.bg, fontFamily: theme.fonts.btn.family }]}>Roll</Text>
         </View>
       </TouchableOpacity>
 
-      {/* Result display */}
       {lastResult && (
-        <View
-          className="rounded-2xl p-5 mb-6 items-center gap-2"
-          style={{
-            backgroundColor: 'rgba(245,230,200,0.05)',
-            borderWidth: 1,
-            borderColor: 'rgba(201,168,76,0.3)',
-          }}
-        >
-          {/* Natural annotations */}
-          {isNatural20 && (
-            <Text className="text-xs font-bold uppercase tracking-widest" style={{ color: '#c9a84c' }}>
-              Natural 20!
-            </Text>
-          )}
-          {isNatural1 && (
-            <Text className="text-xs font-bold uppercase tracking-widest" style={{ color: '#EF4444' }}>
-              Critical Fail!
-            </Text>
-          )}
-
-          {/* Total */}
-          <Text
-            className="font-bold"
-            style={{ fontSize: 72, lineHeight: 80, color: resultColor }}
-          >
-            {lastResult.total}
-          </Text>
-
-          {/* Breakdown */}
-          <Text className="text-parchment/50 text-sm text-center">
+        <View style={[styles.resultCard, { backgroundColor: palette.bg, borderColor: palette.borderStrong, borderRadius: b.lg }]}>
+          {isNatural20 && <Text style={[styles.flagText, { color: c.goldMid }]}>Natural 20!</Text>}
+          {isNatural1 && <Text style={[styles.flagText, { color: '#EF4444' }]}>Critical Fail!</Text>}
+          <Text style={[styles.resultTotal, { color: resultColor }]}>{lastResult.total}</Text>
+          <Text style={[styles.resultBreakdown, { color: c.textMuted }]}>
             [{lastResult.dice.join(' + ')}]
-            {lastResult.modifier !== 0
-              ? ` ${lastResult.modifier > 0 ? '+' : ''}${lastResult.modifier}`
-              : ''}
+            {lastResult.modifier !== 0 ? ` ${lastResult.modifier > 0 ? '+' : ''}${lastResult.modifier}` : ''}
           </Text>
         </View>
       )}
 
-      {/* History */}
       {history.length > 0 && (
         <View>
-          <Text className="text-parchment/40 text-xs uppercase tracking-widest mb-3">
-            Recent Rolls
-          </Text>
-          <View className="gap-2">
+          <Text style={[styles.sectionLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Recent Rolls</Text>
+          <View style={styles.historyList}>
             {history.map((result) => (
-              <HistoryCard key={result.timestamp} result={result} />
+              <HistoryCard key={result.timestamp} result={result} palette={palette} />
             ))}
           </View>
         </View>
@@ -307,3 +227,68 @@ export default function DiceRollerScreen() {
     </ScrollView>
   )
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  scroll: { padding: SPACING.xl, paddingBottom: SPACING.xxxl },
+  title: { fontSize: 26, fontWeight: '800', marginBottom: SPACING.xl },
+  sectionLabel: {
+    fontSize: 10,
+    letterSpacing: 1.6,
+    textTransform: 'uppercase',
+    marginBottom: SPACING.sm,
+    fontWeight: '600',
+  },
+  diceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginBottom: SPACING.xl },
+  dieButton: {
+    width: 56,
+    height: 56,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dieLabel: { fontSize: 16, fontWeight: '700' },
+  controlsRow: { flexDirection: 'row', gap: SPACING.md, marginBottom: SPACING.lg },
+  controlCol: { flex: 1 },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+  },
+  stepperAction: { fontSize: 22, fontWeight: '700', lineHeight: 24 },
+  stepperValue: { fontSize: 20, fontWeight: '700', width: 30, textAlign: 'center' },
+  modInput: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  summary: { textAlign: 'center', marginBottom: SPACING.md, fontSize: 13 },
+  rollButton: { paddingVertical: SPACING.md, alignItems: 'center', marginBottom: SPACING.lg },
+  rollContent: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  rollText: { fontSize: 18, fontWeight: '700', letterSpacing: 1 },
+  resultCard: { borderWidth: 1, padding: SPACING.xl, alignItems: 'center', marginBottom: SPACING.lg },
+  flagText: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 1.6, marginBottom: SPACING.xs, fontWeight: '700' },
+  resultTotal: { fontSize: 72, lineHeight: 82, fontWeight: '800' },
+  resultBreakdown: { fontSize: 13, textAlign: 'center' },
+  historyList: { gap: SPACING.sm },
+  historyCard: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  historyType: { fontSize: 12, width: 56, fontWeight: '500' },
+  historyBreakdown: { fontSize: 12, flex: 1 },
+  historyTotal: { fontSize: 16, fontWeight: '700' },
+})

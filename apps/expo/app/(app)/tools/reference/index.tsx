@@ -1,25 +1,18 @@
 import { useState } from 'react'
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  FlatList,
-  ActivityIndicator,
-} from 'react-native'
+import { View, Text, TextInput, TouchableOpacity, FlatList, ActivityIndicator, StyleSheet } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useSpells, useMonsters, useMagicItems } from '@runechronicle/api'
 import type { Open5eSpell, Open5eMonster, Open5eMagicItem } from '@runechronicle/types'
-
-// ─── Types ────────────────────────────────────────────────────────────────────
+import { useTheme } from '@/hooks/useTheme'
+import { SPACING } from '@/constants/designTokens'
 
 type ReferenceTab = 'spells' | 'monsters' | 'items'
 
 interface TabConfig {
   key: ReferenceTab
   label: string
-  icon: string
+  icon: keyof typeof Ionicons.glyphMap
 }
 
 const TABS: TabConfig[] = [
@@ -28,108 +21,60 @@ const TABS: TabConfig[] = [
   { key: 'items', label: 'Items', icon: 'diamond-outline' },
 ]
 
-// ─── Result row variants ───────────────────────────────────────────────────────
-
-function SpellRow({ item }: { item: Open5eSpell }) {
-  return (
-    <TouchableOpacity
-      className="bg-white/5 rounded-xl p-4 border border-parchment/10 flex-row items-center justify-between"
-      onPress={() => router.push(`/(app)/tools/reference/spells/${item.slug}` as any)}
-      activeOpacity={0.7}
-    >
-      <View className="flex-1 gap-0.5">
-        <Text className="text-parchment font-semibold text-base">{item.name}</Text>
-        <Text className="text-parchment/50 text-sm capitalize">
-          {item.level === '0' ? 'Cantrip' : `Level ${item.level}`} · {item.school}
-        </Text>
-      </View>
-      <Ionicons name="chevron-forward" size={16} color="rgba(245,230,200,0.3)" />
-    </TouchableOpacity>
-  )
-}
-
-function MonsterRow({ item }: { item: Open5eMonster }) {
-  return (
-    <TouchableOpacity
-      className="bg-white/5 rounded-xl p-4 border border-parchment/10 flex-row items-center justify-between"
-      onPress={() => router.push(`/(app)/tools/reference/monsters/${item.slug}` as any)}
-      activeOpacity={0.7}
-    >
-      <View className="flex-1 gap-0.5">
-        <Text className="text-parchment font-semibold text-base">{item.name}</Text>
-        <Text className="text-parchment/50 text-sm capitalize">
-          {[item.size, item.type, item.subtype ? `(${item.subtype})` : ''].filter(Boolean).join(' ')} · CR {item.challenge_rating}
-        </Text>
-      </View>
-      <Ionicons name="chevron-forward" size={16} color="rgba(245,230,200,0.3)" />
-    </TouchableOpacity>
-  )
-}
-
-function ItemRow({ item }: { item: Open5eMagicItem }) {
-  const RARITY_COLORS: Record<string, string> = {
-    common: '#9CA3AF',
-    uncommon: '#10B981',
-    rare: '#3B82F6',
-    'very rare': '#8B5CF6',
-    legendary: '#F59E0B',
-    artifact: '#EF4444',
-  }
-  const rarityColor = RARITY_COLORS[item.rarity?.toLowerCase()] ?? '#9CA3AF'
+function BaseRow({
+  title,
+  subtitle,
+  onPress,
+  accent,
+}: {
+  title: string
+  subtitle: string
+  onPress: () => void
+  accent: string
+}) {
+  const { theme } = useTheme()
+  const c = theme.colors
+  const b = theme.borders
 
   return (
     <TouchableOpacity
-      className="bg-white/5 rounded-xl p-4 border border-parchment/10 flex-row items-center justify-between"
-      onPress={() => router.push(`/(app)/tools/reference/items/${item.slug}` as any)}
-      activeOpacity={0.7}
+      style={[styles.resultRow, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.md }]}
+      onPress={onPress}
+      activeOpacity={0.75}
     >
-      <View className="flex-1 gap-0.5">
-        <Text className="text-parchment font-semibold text-base">{item.name}</Text>
-        <View className="flex-row items-center gap-2">
-          <Text className="text-parchment/50 text-sm capitalize">{item.type}</Text>
-          {item.rarity && (
-            <Text className="text-xs font-medium capitalize" style={{ color: rarityColor }}>
-              · {item.rarity}
-            </Text>
-          )}
-        </View>
+      <View style={styles.resultText}>
+        <Text style={[styles.resultTitle, { color: c.text, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>{title}</Text>
+        <Text style={[styles.resultSubtitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]} numberOfLines={1}>{subtitle}</Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color="rgba(245,230,200,0.3)" />
+      <Ionicons name="chevron-forward" size={16} color={accent} />
     </TouchableOpacity>
   )
 }
-
-// ─── Inner search panel ────────────────────────────────────────────────────────
 
 function SpellsPanel({ query }: { query: string }) {
   const { data, isLoading, isFetching } = useSpells(query)
   const results = data?.results ?? []
+  const { theme } = useTheme()
+  const c = theme.colors
 
-  if (query.length < 2) {
-    return (
-      <View className="py-10 items-center gap-2">
-        <Ionicons name="search-outline" size={32} color="rgba(245,230,200,0.2)" />
-        <Text className="text-parchment/40 text-sm">Type at least 2 characters to search spells.</Text>
-      </View>
-    )
-  }
-  if (isLoading || isFetching) {
-    return <ActivityIndicator color="#c9a84c" className="mt-6" />
-  }
-  if (!results.length) {
-    return (
-      <View className="py-10 items-center gap-2">
-        <Text className="text-parchment/40 text-sm">No spells found for "{query}".</Text>
-      </View>
-    )
-  }
+  if (query.length < 2) return <EmptySearch text="Type at least 2 characters to search spells." />
+  if (isLoading || isFetching) return <ActivityIndicator color={c.goldMid} style={styles.loader} />
+  if (!results.length) return <EmptySearch text={`No spells found for "${query}".`} />
+
   return (
     <FlatList
       data={results}
       keyExtractor={(item) => item.slug}
       scrollEnabled={false}
-      contentContainerClassName="gap-2"
-      renderItem={({ item }) => <SpellRow item={item} />}
+      contentContainerStyle={styles.resultsList}
+      renderItem={({ item }: { item: Open5eSpell }) => (
+        <BaseRow
+          title={item.name}
+          subtitle={`${item.level === '0' ? 'Cantrip' : `Level ${item.level}`} · ${item.school}`}
+          onPress={() => router.push(`/(app)/tools/reference/spells/${item.slug}` as any)}
+          accent={c.goldMid}
+        />
+      )}
     />
   )
 }
@@ -137,32 +82,27 @@ function SpellsPanel({ query }: { query: string }) {
 function MonstersPanel({ query }: { query: string }) {
   const { data, isLoading, isFetching } = useMonsters(query)
   const results = data?.results ?? []
+  const { theme } = useTheme()
+  const c = theme.colors
 
-  if (query.length < 2) {
-    return (
-      <View className="py-10 items-center gap-2">
-        <Ionicons name="search-outline" size={32} color="rgba(245,230,200,0.2)" />
-        <Text className="text-parchment/40 text-sm">Type at least 2 characters to search monsters.</Text>
-      </View>
-    )
-  }
-  if (isLoading || isFetching) {
-    return <ActivityIndicator color="#c9a84c" className="mt-6" />
-  }
-  if (!results.length) {
-    return (
-      <View className="py-10 items-center gap-2">
-        <Text className="text-parchment/40 text-sm">No monsters found for "{query}".</Text>
-      </View>
-    )
-  }
+  if (query.length < 2) return <EmptySearch text="Type at least 2 characters to search monsters." />
+  if (isLoading || isFetching) return <ActivityIndicator color={c.goldMid} style={styles.loader} />
+  if (!results.length) return <EmptySearch text={`No monsters found for "${query}".`} />
+
   return (
     <FlatList
       data={results}
       keyExtractor={(item) => item.slug}
       scrollEnabled={false}
-      contentContainerClassName="gap-2"
-      renderItem={({ item }) => <MonsterRow item={item} />}
+      contentContainerStyle={styles.resultsList}
+      renderItem={({ item }: { item: Open5eMonster }) => (
+        <BaseRow
+          title={item.name}
+          subtitle={`${[item.size, item.type, item.subtype ? `(${item.subtype})` : ''].filter(Boolean).join(' ')} · CR ${item.challenge_rating}`}
+          onPress={() => router.push(`/(app)/tools/reference/monsters/${item.slug}` as any)}
+          accent={c.accent}
+        />
+      )}
     />
   )
 }
@@ -170,70 +110,69 @@ function MonstersPanel({ query }: { query: string }) {
 function ItemsPanel({ query }: { query: string }) {
   const { data, isLoading, isFetching } = useMagicItems(query)
   const results = data?.results ?? []
+  const { theme } = useTheme()
+  const c = theme.colors
 
-  if (query.length < 2) {
-    return (
-      <View className="py-10 items-center gap-2">
-        <Ionicons name="search-outline" size={32} color="rgba(245,230,200,0.2)" />
-        <Text className="text-parchment/40 text-sm">Type at least 2 characters to search items.</Text>
-      </View>
-    )
-  }
-  if (isLoading || isFetching) {
-    return <ActivityIndicator color="#c9a84c" className="mt-6" />
-  }
-  if (!results.length) {
-    return (
-      <View className="py-10 items-center gap-2">
-        <Text className="text-parchment/40 text-sm">No magic items found for "{query}".</Text>
-      </View>
-    )
-  }
+  if (query.length < 2) return <EmptySearch text="Type at least 2 characters to search items." />
+  if (isLoading || isFetching) return <ActivityIndicator color={c.goldMid} style={styles.loader} />
+  if (!results.length) return <EmptySearch text={`No magic items found for "${query}".`} />
+
   return (
     <FlatList
       data={results}
       keyExtractor={(item) => item.slug}
       scrollEnabled={false}
-      contentContainerClassName="gap-2"
-      renderItem={({ item }) => <ItemRow item={item} />}
+      contentContainerStyle={styles.resultsList}
+      renderItem={({ item }: { item: Open5eMagicItem }) => (
+        <BaseRow
+          title={item.name}
+          subtitle={`${item.type}${item.rarity ? ` · ${item.rarity}` : ''}`}
+          onPress={() => router.push(`/(app)/tools/reference/items/${item.slug}` as any)}
+          accent={c.gem}
+        />
+      )}
     />
   )
 }
 
-// ─── Main screen ───────────────────────────────────────────────────────────────
+function EmptySearch({ text }: { text: string }) {
+  const { theme } = useTheme()
+  const c = theme.colors
+
+  return (
+    <View style={styles.emptySearch}>
+      <Ionicons name="search-outline" size={28} color={c.textFaint} />
+      <Text style={[styles.emptySearchText, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>{text}</Text>
+    </View>
+  )
+}
 
 export default function ReferenceIndexScreen() {
+  const { theme } = useTheme()
+  const c = theme.colors
+  const b = theme.borders
+
   const [query, setQuery] = useState('')
   const [activeTab, setActiveTab] = useState<ReferenceTab>('spells')
 
   return (
     <FlatList
-      className="flex-1"
-      contentContainerClassName="pb-12"
+      style={[styles.fill, { backgroundColor: c.bg }]}
+      contentContainerStyle={styles.scrollContent}
       keyboardShouldPersistTaps="handled"
       data={[]}
       renderItem={null}
       ListHeaderComponent={
-        <View className="px-5 pt-5">
-          <Text className="text-parchment text-2xl font-bold mb-2">SRD Reference</Text>
-          <Text className="text-parchment/50 text-sm mb-5">
-            Search the D&D 5e System Reference Document.
-          </Text>
+        <View>
+          <Text style={[styles.title, { color: c.gem, fontFamily: theme.fonts.heading.family }]}>SRD Reference</Text>
+          <Text style={[styles.subtitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Search the D&D 5e System Reference Document.</Text>
 
-          {/* Search bar */}
-          <View
-            className="flex-row items-center gap-3 rounded-xl px-4 py-3 mb-5"
-            style={{
-              backgroundColor: 'rgba(245,230,200,0.07)',
-              borderWidth: 1,
-              borderColor: 'rgba(245,230,200,0.15)',
-            }}
-          >
-            <Ionicons name="search-outline" size={18} color="rgba(245,230,200,0.4)" />
+          <View style={[styles.searchBar, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.md }]}>
+            <Ionicons name="search-outline" size={18} color={c.textFaint} />
             <TextInput
-              className="flex-1 text-parchment text-base"
-              placeholder={`Search ${activeTab}…`}
-              placeholderTextColor="rgba(245,230,200,0.3)"
+              style={[styles.searchInput, { color: c.text }]}
+              placeholder={`Search ${activeTab}...`}
+              placeholderTextColor={c.textFaint}
               value={query}
               onChangeText={setQuery}
               autoCorrect={false}
@@ -241,46 +180,35 @@ export default function ReferenceIndexScreen() {
               returnKeyType="search"
             />
             {query.length > 0 && (
-              <TouchableOpacity onPress={() => setQuery('')} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
-                <Ionicons name="close-circle" size={18} color="rgba(245,230,200,0.4)" />
+              <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
+                <Ionicons name="close-circle" size={18} color={c.textFaint} />
               </TouchableOpacity>
             )}
           </View>
 
-          {/* Tabs */}
-          <View
-            className="flex-row rounded-xl mb-5 p-0.5"
-            style={{ backgroundColor: 'rgba(245,230,200,0.06)' }}
-          >
-            {TABS.map((tab) => (
-              <TouchableOpacity
-                key={tab.key}
-                className="flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-lg"
-                style={
-                  activeTab === tab.key
-                    ? { backgroundColor: 'rgba(201,168,76,0.2)' }
-                    : undefined
-                }
-                onPress={() => setActiveTab(tab.key)}
-              >
-                <Ionicons
-                  name={tab.icon as any}
-                  size={14}
-                  color={activeTab === tab.key ? '#c9a84c' : 'rgba(245,230,200,0.4)'}
-                />
-                <Text
-                  className="text-sm font-medium"
-                  style={{
-                    color: activeTab === tab.key ? '#c9a84c' : 'rgba(245,230,200,0.4)',
-                  }}
+          <View style={[styles.tabRow, { backgroundColor: c.surface, borderRadius: b.md }]}>
+            {TABS.map((tab) => {
+              const active = activeTab === tab.key
+              return (
+                <TouchableOpacity
+                  key={tab.key}
+                  style={[
+                    styles.tabButton,
+                    {
+                      borderRadius: b.sm,
+                      backgroundColor: active ? `${c.goldMid}22` : 'transparent',
+                    },
+                  ]}
+                  onPress={() => setActiveTab(tab.key)}
+                  activeOpacity={0.8}
                 >
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Ionicons name={tab.icon} size={14} color={active ? c.goldMid : c.textMuted} />
+                  <Text style={[styles.tabText, { color: active ? c.goldMid : c.textMuted }]}>{tab.label}</Text>
+                </TouchableOpacity>
+              )
+            })}
           </View>
 
-          {/* Panel */}
           {activeTab === 'spells' && <SpellsPanel query={query} />}
           {activeTab === 'monsters' && <MonstersPanel query={query} />}
           {activeTab === 'items' && <ItemsPanel query={query} />}
@@ -289,3 +217,45 @@ export default function ReferenceIndexScreen() {
     />
   )
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  scrollContent: { padding: SPACING.xl, paddingBottom: SPACING.xxxl },
+  title: { fontSize: 26, fontWeight: '800', marginBottom: SPACING.xs },
+  subtitle: { fontSize: 12, marginBottom: SPACING.lg },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    borderWidth: 1,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    marginBottom: SPACING.md,
+  },
+  searchInput: { flex: 1, fontSize: 15 },
+  tabRow: { flexDirection: 'row', padding: 2, marginBottom: SPACING.lg },
+  tabButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: SPACING.sm,
+  },
+  tabText: { fontSize: 12, fontWeight: '600' },
+  loader: { marginTop: SPACING.lg },
+  emptySearch: { alignItems: 'center', paddingVertical: SPACING.xxl, gap: SPACING.sm },
+  emptySearchText: { fontSize: 12, textAlign: 'center' },
+  resultsList: { gap: SPACING.sm },
+  resultRow: {
+    borderWidth: 1,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  resultText: { flex: 1, gap: 2 },
+  resultTitle: { fontSize: 15, fontWeight: '700' },
+  resultSubtitle: { fontSize: 12 },
+})

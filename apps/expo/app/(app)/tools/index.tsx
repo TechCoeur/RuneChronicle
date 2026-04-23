@@ -1,6 +1,8 @@
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
+import { useTheme } from '@/hooks/useTheme'
+import { SPACING } from '@/constants/designTokens'
 
 interface ToolCard {
   title: string
@@ -28,60 +30,77 @@ const TOOLS: ToolCard[] = [
 ]
 
 export default function ToolsIndexScreen() {
-  return (
-    <ScrollView className="flex-1" contentContainerClassName="p-5">
-      <Text className="text-parchment text-2xl font-bold mb-2">Tools</Text>
-      <Text className="text-parchment/50 text-sm mb-8">
-        Utilities for every adventurer.
-      </Text>
+  const { theme } = useTheme()
+  const c = theme.colors
+  const b = theme.borders
 
-      <View className="gap-4">
+  return (
+    <ScrollView
+      style={[styles.fill, { backgroundColor: c.bg }]}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+    >
+      <Text style={[styles.title, { color: c.gem, fontFamily: theme.fonts.heading.family }]}>Tools</Text>
+      <Text style={[styles.subtitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Utilities for every adventurer.</Text>
+
+      <View style={styles.list}>
         {TOOLS.map((tool) => (
           <TouchableOpacity
             key={tool.route}
-            className="bg-white/5 rounded-xl border border-parchment/10 overflow-hidden"
+            style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}
             onPress={() => router.push(tool.route as any)}
             activeOpacity={0.75}
           >
-            <View className="p-5">
-              <View className="flex-row items-center gap-4">
-                {/* Icon block */}
+            <View style={styles.cardBody}>
+              <View style={styles.row}>
                 <View
-                  className="w-14 h-14 rounded-xl items-center justify-center"
-                  style={{
-                    backgroundColor: `${tool.accentColor}18`,
-                    borderWidth: 1,
-                    borderColor: `${tool.accentColor}40`,
-                  }}
+                  style={[
+                    styles.iconWrap,
+                    {
+                      backgroundColor: `${tool.accentColor}18`,
+                      borderColor: `${tool.accentColor}44`,
+                    },
+                  ]}
                 >
                   <Ionicons name={tool.icon} size={28} color={tool.accentColor} />
                 </View>
 
-                {/* Text */}
-                <View className="flex-1 gap-1">
-                  <Text
-                    className="text-parchment font-bold text-lg"
-                    style={{ color: tool.accentColor }}
-                  >
-                    {tool.title}
-                  </Text>
-                  <Text className="text-parchment/60 text-sm leading-snug">
-                    {tool.description}
-                  </Text>
+                <View style={styles.textWrap}>
+                  <Text style={[styles.cardTitle, { color: tool.accentColor, fontFamily: theme.fonts.body.family }]}>{tool.title}</Text>
+                  <Text style={[styles.cardDesc, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>{tool.description}</Text>
                 </View>
 
-                <Ionicons name="chevron-forward" size={20} color="rgba(245,230,200,0.3)" />
+                <Ionicons name="chevron-forward" size={20} color={c.textFaint} />
               </View>
             </View>
 
-            {/* Bottom accent line */}
-            <View
-              className="h-0.5 w-full"
-              style={{ backgroundColor: `${tool.accentColor}30` }}
-            />
+            <View style={[styles.bottomAccent, { backgroundColor: `${tool.accentColor}30` }]} />
           </TouchableOpacity>
         ))}
       </View>
     </ScrollView>
   )
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  scrollContent: { padding: SPACING.xl, paddingBottom: SPACING.xxxl },
+  title: { fontSize: 26, fontWeight: '800', marginBottom: SPACING.xs },
+  subtitle: { fontSize: 12, marginBottom: SPACING.xl },
+  list: { gap: SPACING.md },
+  card: { borderWidth: 1, overflow: 'hidden' },
+  cardBody: { padding: SPACING.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  iconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+  },
+  textWrap: { flex: 1, gap: 3 },
+  cardTitle: { fontSize: 18, fontWeight: '700' },
+  cardDesc: { fontSize: 12, lineHeight: 18 },
+  bottomAccent: { height: 2, width: '100%' },
+})
