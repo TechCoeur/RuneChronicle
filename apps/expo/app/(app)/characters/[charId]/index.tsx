@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   StyleSheet,
+  Platform,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -15,6 +16,8 @@ import type { CharacterItem, D6Stats } from '@runechronicle/types'
 import { StatBlock } from '@/components/StatBlock'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
+
+const isWeb = Platform.OS === 'web'
 
 // ─── D&D 5e Helpers ───────────────────────────────────────────────────────────
 
@@ -54,6 +57,26 @@ const SKILLS = [
   { name: 'Survival',        ability: 'wis' },
 ] as const
 
+// D&D 5e saving throw labels
+const SAVING_THROWS: { ability: keyof D6Stats; label: string }[] = [
+  { ability: 'str', label: 'Strength' },
+  { ability: 'dex', label: 'Dexterity' },
+  { ability: 'con', label: 'Constitution' },
+  { ability: 'int', label: 'Intelligence' },
+  { ability: 'wis', label: 'Wisdom' },
+  { ability: 'cha', label: 'Charisma' },
+]
+
+// Standard D&D 5e actions (no system hooks needed — just reference)
+const ACTIONS = [
+  { label: 'Attack',    icon: '⚔',  desc: 'Make a weapon attack',      color: '#EF4444' },
+  { label: 'Spell',     icon: '✨',  desc: 'Cast a spell',              color: '#A855F7' },
+  { label: 'Dash',      icon: '💨',  desc: 'Double movement speed',     color: '#22C55E' },
+  { label: 'Dodge',     icon: '🛡',  desc: 'Attacks vs you at disadv.', color: '#3B82F6' },
+  { label: 'Help',      icon: '🤝',  desc: 'Ally gains advantage',      color: '#F59E0B' },
+  { label: 'Disengage', icon: '🏃',  desc: 'Move without opp. attacks', color: '#14B8A6' },
+]
+
 const ABILITY_COLORS: Record<keyof D6Stats, string> = {
   str: '#EF4444',
   dex: '#22C55E',
@@ -65,7 +88,7 @@ const ABILITY_COLORS: Record<keyof D6Stats, string> = {
 
 // ─── Tab type ─────────────────────────────────────────────────────────────────
 
-type Tab = 'stats' | 'skills' | 'equipment' | 'notes'
+type Tab = 'stats' | 'saves' | 'skills' | 'equipment' | 'notes'
 
 // ─── HP bar color ─────────────────────────────────────────────────────────────
 
@@ -135,6 +158,7 @@ export default function CharacterSheetScreen() {
 
   const TABS: { key: Tab; label: string }[] = [
     { key: 'stats',     label: 'STATS' },
+    { key: 'saves',     label: 'SAVES' },
     { key: 'skills',    label: 'SKILLS' },
     { key: 'equipment', label: 'ITEMS' },
     { key: 'notes',     label: 'NOTES' },
@@ -340,8 +364,35 @@ export default function CharacterSheetScreen() {
         </View>
 
         {/* ── Tab Content ──────────────────────────────────────── */}
-        <View style={styles.tabContent}>
+        <View style={[styles.tabContent, isWeb && styles.tabContentWeb]}>
 
+          {/* ── WEB: always show all panels in 3-column grid ── */}
+          {isWeb ? (
+            <>
+              {/* Column 1: Ability Scores */}
+              <View style={styles.webCol}>
+                <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+                  <Text style={[styles.cardTitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+                    ABILITY SCORES
+                  </Text>
+                  <StatBlock stats={character.stats} level={character.level} />
+                </View>
+              </View>
+
+              {/* Column 2: Saving Throws + Actions */}
+              <View style={styles.webCol}>
+                <SavesPanel stats={character.stats} profBonus={profBonus} c={c} b={b} theme={theme} />
+                <View style={{ height: SPACING.md }} />
+                <ActionsPanel c={c} b={b} theme={theme} />
+              </View>
+
+              {/* Column 3: Skills */}
+              <View style={styles.webCol}>
+                <SkillsPanel stats={character.stats} c={c} b={b} theme={theme} />
+              </View>
+            </>
+          ) : (
+            <>
           {/* STATS TAB */}
           {activeTab === 'stats' && (
             <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
@@ -352,64 +403,14 @@ export default function CharacterSheetScreen() {
             </View>
           )}
 
+          {/* SAVES TAB */}
+          {activeTab === 'saves' && (
+            <SavesPanel stats={character.stats} profBonus={profBonus} c={c} b={b} theme={theme} />
+          )}
+
           {/* SKILLS TAB */}
           {activeTab === 'skills' && (
-            <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
-              <View style={styles.skillsHeader}>
-                <Text style={[styles.cardTitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
-                  SKILLS
-                </Text>
-                <Text style={[styles.skillsNote, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
-                  Base modifiers (no proficiency)
-                </Text>
-              </View>
-              <View style={styles.skillsGrid}>
-                {SKILLS.map((skill) => {
-                  const ability = skill.ability as keyof D6Stats
-                  const modNum = getModNum(character.stats[ability])
-                  const modStr = getMod(character.stats[ability])
-                  const isPositive = modNum >= 0
-                  return (
-                    <View key={skill.name} style={styles.skillRow}>
-                      <View
-                        style={[
-                          styles.abilityDot,
-                          { backgroundColor: ABILITY_COLORS[ability] },
-                        ]}
-                      />
-                      <Text
-                        style={[
-                          styles.skillName,
-                          { color: c.text, fontFamily: theme.fonts.body.family },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {skill.name}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.abilityAbbr,
-                          { color: c.textFaint, fontFamily: theme.fonts.caption.family },
-                        ]}
-                      >
-                        {ability.toUpperCase()}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.skillMod,
-                          {
-                            color: isPositive ? c.success : c.danger,
-                            fontFamily: theme.fonts.title.family,
-                          },
-                        ]}
-                      >
-                        {modStr}
-                      </Text>
-                    </View>
-                  )
-                })}
-              </View>
-            </View>
+            <SkillsPanel stats={character.stats} c={c} b={b} theme={theme} />
           )}
 
           {/* EQUIPMENT TAB */}
@@ -527,9 +528,113 @@ export default function CharacterSheetScreen() {
               )}
             </View>
           )}
+            </> /* end mobile tabs */
+          )}
 
         </View>
       </ScrollView>
+    </View>
+  )
+}
+
+// ─── Panel sub-components ─────────────────────────────────────────────────────
+
+type PanelProps = { stats: D6Stats; profBonus: number; c: any; b: any; theme: any }
+type NoProfPanelProps = Omit<PanelProps, 'profBonus'>
+
+function SavesPanel({ stats, profBonus, c, b, theme }: PanelProps) {
+  return (
+    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+      <Text style={[styles.cardTitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+        SAVING THROWS
+      </Text>
+      <Text style={[styles.savesNote, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
+        Base · add Prof +{profBonus} if proficient
+      </Text>
+      <View style={styles.savesGrid}>
+        {SAVING_THROWS.map(({ ability, label }) => {
+          const modNum = getModNum(stats[ability])
+          const modStr = getMod(stats[ability])
+          const color = ABILITY_COLORS[ability]
+          return (
+            <View key={ability} style={[styles.saveRow, { borderBottomColor: c.border + '44' }]}>
+              <View style={[styles.saveDot, { backgroundColor: color }]} />
+              <Text style={[styles.saveLabel, { color: c.text, fontFamily: theme.fonts.body.family }]}>
+                {label}
+              </Text>
+              <Text style={[styles.saveAbbrShort, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
+                {ability.toUpperCase()}
+              </Text>
+              <Text style={[styles.saveMod, { color: modNum >= 0 ? c.success : c.danger, fontFamily: theme.fonts.heading.family }]}>
+                {modStr}
+              </Text>
+            </View>
+          )
+        })}
+      </View>
+    </View>
+  )
+}
+
+function ActionsPanel({ c, b, theme }: { c: any; b: any; theme: any }) {
+  return (
+    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+      <Text style={[styles.cardTitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+        ACTIONS
+      </Text>
+      <View style={styles.actionsGrid}>
+        {ACTIONS.map((action) => (
+          <View
+            key={action.label}
+            style={[styles.actionCard, { backgroundColor: action.color + '12', borderColor: action.color + '35', borderRadius: b.md }]}
+          >
+            <Text style={styles.actionIcon}>{action.icon}</Text>
+            <Text style={[styles.actionLabel, { color: action.color, fontFamily: theme.fonts.body.family }]}>
+              {action.label}
+            </Text>
+            <Text style={[styles.actionDesc, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]} numberOfLines={2}>
+              {action.desc}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  )
+}
+
+function SkillsPanel({ stats, c, b, theme }: NoProfPanelProps) {
+  return (
+    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+      <View style={styles.skillsHeader}>
+        <Text style={[styles.cardTitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+          SKILLS
+        </Text>
+        <Text style={[styles.skillsNote, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
+          Base modifiers
+        </Text>
+      </View>
+      <View style={styles.skillsGrid}>
+        {SKILLS.map((skill) => {
+          const ability = skill.ability as keyof D6Stats
+          const modNum = getModNum(stats[ability])
+          const modStr = getMod(stats[ability])
+          const isPositive = modNum >= 0
+          return (
+            <View key={skill.name} style={styles.skillRow}>
+              <View style={[styles.abilityDot, { backgroundColor: ABILITY_COLORS[ability] }]} />
+              <Text style={[styles.skillName, { color: c.text, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>
+                {skill.name}
+              </Text>
+              <Text style={[styles.abilityAbbr, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
+                {ability.toUpperCase()}
+              </Text>
+              <Text style={[styles.skillMod, { color: isPositive ? c.success : c.danger, fontFamily: theme.fonts.heading.family }]}>
+                {modStr}
+              </Text>
+            </View>
+          )
+        })}
+      </View>
     </View>
   )
 }
@@ -663,9 +768,25 @@ const styles = StyleSheet.create({
 
   // Tab content
   tabContent:     { padding: SPACING.lg },
+  tabContentWeb:  { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.md },
+  webCol:         { flex: 1, minWidth: 240 },
   card:           { borderWidth: 1, padding: SPACING.md },
   cardTitle:      { fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', marginBottom: SPACING.sm },
 
+  // Saving throws
+  savesNote:      { fontSize: 9, letterSpacing: 0.5, marginBottom: SPACING.sm },
+  savesGrid:      { gap: 0 },
+  saveRow:        { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, gap: SPACING.xs },
+  saveDot:        { width: 8, height: 8, borderRadius: 4 },
+  saveLabel:      { flex: 1, fontSize: 13 },
+  saveAbbrShort:  { fontSize: 9, letterSpacing: 1.5, width: 28 },
+  saveMod:        { fontSize: 15, fontWeight: '700', width: 34, textAlign: 'right' },
+  // Actions
+  actionsGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginTop: SPACING.xs },
+  actionCard:     { width: '30%', flexGrow: 1, borderWidth: 1, padding: SPACING.sm, gap: 3, alignItems: 'flex-start' },
+  actionIcon:     { fontSize: 18 },
+  actionLabel:    { fontSize: 12, fontWeight: '700' },
+  actionDesc:     { fontSize: 10, lineHeight: 14 },
   // Skills
   skillsHeader:   { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACING.sm },
   skillsNote:     { fontSize: 9, letterSpacing: 0.5 },
