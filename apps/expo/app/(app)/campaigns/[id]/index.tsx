@@ -84,8 +84,12 @@ export default function CampaignDetailScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
-            await deleteCampaign.mutateAsync(id)
-            router.replace('/(app)/campaigns')
+            try {
+              await deleteCampaign.mutateAsync(id)
+              router.replace('/(app)/campaigns')
+            } catch (err) {
+              Alert.alert('Delete failed', (err as Error).message)
+            }
           },
         },
       ]

@@ -124,10 +124,28 @@ export async function updateCampaignStatus(
 }
 
 export async function deleteCampaign(id: string): Promise<void> {
-  const { error } = await supabase
+  const { error: rpcError } = await supabase.rpc('soft_delete_campaign', {
+    p_campaign_id: id,
+  })
+
+  if (!rpcError) return
+
+  // Backward-compatible fallback for environments where the RPC
+  // hasn't been deployed yet.
+  const rpcMissing =
+    rpcError.message?.includes('Could not find the function') ||
+    rpcError.message?.includes('soft_delete_campaign')
+
+  if (!rpcMissing) throw rpcError
+
+  const { data, error: updateError } = await supabase
     .from('campaigns')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', id)
+    .is('deleted_at', null)
+    .select('id')
+    .maybeSingle()
 
-  if (error) throw error
+  if (updateError) throw updateError
+  if (!data) throw new Error('Unable to delete campaign')
 }
