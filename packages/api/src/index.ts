@@ -94,6 +94,9 @@ export {
 // Reference (Open5e)
 export { searchSpells, getSpell, searchMonsters, getMonster, searchMagicItems, getMagicItem } from './reference'
 
+// Character Spells
+export { getCharacterSpells, addCharacterSpell, toggleSpellPrepared, deleteCharacterSpell } from './character_spells'
+
 // Hooks
 export { useAuth } from './hooks/useAuth'
 export type { AuthState } from './hooks/useAuth'
@@ -232,3 +235,11 @@ export {
   useMagicItem,
   referenceKeys,
 } from './hooks/useReference'
+
+export {
+  useCharacterSpells,
+  useAddCharacterSpell,
+  useToggleSpellPrepared,
+  useDeleteCharacterSpell,
+  spellKeys,
+} from './hooks/useSpells'

@@ -4,18 +4,29 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
+  TextInput,
   ActivityIndicator,
+  Alert,
   StyleSheet,
   Platform,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Ionicons } from '@expo/vector-icons'
-import { useCharacter, useCharacterItems, useUpdateCharacter } from '@runechronicle/api'
-import type { CharacterItem, D6Stats } from '@runechronicle/types'
-import { StatBlock } from '@/components/StatBlock'
+import {
+  useCharacter,
+  useCharacterItems,
+  useUpdateCharacter,
+  useCharacterSpells,
+  useAddCharacterSpell,
+  useToggleSpellPrepared,
+  useDeleteCharacterSpell,
+} from '@runechronicle/api'
+import type { CharacterItem, CharacterSpell, SpellSlot, D6Stats } from '@runechronicle/types'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
+import { DiceRollToast } from '@/components/DiceRollToast'
+import type { RollToastData } from '@/components/DiceRollToast'
 
 const isWeb = Platform.OS === 'web'
 
@@ -32,6 +43,10 @@ function getModNum(score: number): number {
 
 function getProfBonus(level: number): number {
   return Math.ceil(level / 4) + 1
+}
+
+function toggle(arr: string[], value: string): string[] {
+  return arr.includes(value) ? arr.filter((v) => v !== value) : [...arr, value]
 }
 
 // ─── Skills ───────────────────────────────────────────────────────────────────
@@ -86,9 +101,20 @@ const ABILITY_COLORS: Record<keyof D6Stats, string> = {
   cha: '#A855F7',
 }
 
+const ABILITY_LABELS: { key: keyof D6Stats; label: string; abbr: string }[] = [
+  { key: 'str', label: 'Strength',     abbr: 'STR' },
+  { key: 'dex', label: 'Dexterity',    abbr: 'DEX' },
+  { key: 'con', label: 'Constitution', abbr: 'CON' },
+  { key: 'int', label: 'Intelligence', abbr: 'INT' },
+  { key: 'wis', label: 'Wisdom',       abbr: 'WIS' },
+  { key: 'cha', label: 'Charisma',     abbr: 'CHA' },
+]
+
+const SPELL_SCHOOLS = ['Abjuration','Conjuration','Divination','Enchantment','Evocation','Illusion','Necromancy','Transmutation']
+
 // ─── Tab type ─────────────────────────────────────────────────────────────────
 
-type Tab = 'stats' | 'saves' | 'skills' | 'equipment' | 'notes'
+type Tab = 'stats' | 'saves' | 'skills' | 'equipment' | 'notes' | 'spells'
 
 // ─── HP bar color ─────────────────────────────────────────────────────────────
 
@@ -111,6 +137,19 @@ export default function CharacterSheetScreen() {
 
   const [localHp, setLocalHp] = useState<number | null>(null)
   const [activeTab, setActiveTab] = useState<Tab>('stats')
+  const [rollToast, setRollToast] = useState<RollToastData | null>(null)
+
+  function doRoll(label: string, modifier: number) {
+    const die = Math.floor(Math.random() * 20) + 1
+    setRollToast({
+      label,
+      die,
+      modifier,
+      total: die + modifier,
+      isCrit: die === 20,
+      isFumble: die === 1,
+    })
+  }
 
   function handleHpChange(newHp: number) {
     setLocalHp(newHp)
@@ -156,10 +195,15 @@ export default function CharacterSheetScreen() {
   const initiativeStr = initiative >= 0 ? `+${initiative}` : `${initiative}`
   const profBonus = getProfBonus(character.level)
 
+  const proficiencies: string[] = character.skill_proficiencies ?? []
+  const expertises: string[] = character.expertise ?? []
+  const saveProficiencies: string[] = character.save_proficiencies ?? []
+
   const TABS: { key: Tab; label: string }[] = [
     { key: 'stats',     label: 'STATS' },
     { key: 'saves',     label: 'SAVES' },
     { key: 'skills',    label: 'SKILLS' },
+    { key: 'spells',    label: 'SPELLS' },
     { key: 'equipment', label: 'ITEMS' },
     { key: 'notes',     label: 'NOTES' },
   ]
@@ -332,7 +376,11 @@ export default function CharacterSheetScreen() {
         </ScrollView>
 
         {/* ── Tab Bar ──────────────────────────────────────────── */}
-        <View style={[styles.tabBar, { backgroundColor: c.panel, borderColor: c.border }]}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={[styles.tabBar, { backgroundColor: c.panel, borderColor: c.border }]}
+        >
           {TABS.map((tab) => {
             const active = activeTab === tab.key
             return (
@@ -361,7 +409,7 @@ export default function CharacterSheetScreen() {
               </TouchableOpacity>
             )
           })}
-        </View>
+        </ScrollView>
 
         {/* ── Tab Content ──────────────────────────────────────── */}
         <View style={[styles.tabContent, isWeb && styles.tabContentWeb]}>
@@ -369,48 +417,89 @@ export default function CharacterSheetScreen() {
           {/* ── WEB: always show all panels in 3-column grid ── */}
           {isWeb ? (
             <>
-              {/* Column 1: Ability Scores */}
+              {/* Column 1: Ability Scores + Spells */}
               <View style={styles.webCol}>
-                <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
-                  <Text style={[styles.cardTitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
-                    ABILITY SCORES
-                  </Text>
-                  <StatBlock stats={character.stats} level={character.level} />
-                </View>
+                <AbilityGrid stats={character.stats} c={c} b={b} theme={theme} doRoll={doRoll} />
+                <View style={{ height: SPACING.md }} />
+                <SpellsPanel
+                  charId={charId}
+                  character={character}
+                  updateCharacter={updateCharacter}
+                  c={c} b={b} theme={theme}
+                />
               </View>
 
               {/* Column 2: Saving Throws + Actions */}
               <View style={styles.webCol}>
-                <SavesPanel stats={character.stats} profBonus={profBonus} c={c} b={b} theme={theme} />
+                <SavesPanel
+                  stats={character.stats}
+                  profBonus={profBonus}
+                  saveProficiencies={saveProficiencies}
+                  charId={charId}
+                  updateCharacter={updateCharacter}
+                  doRoll={doRoll}
+                  c={c} b={b} theme={theme}
+                />
                 <View style={{ height: SPACING.md }} />
                 <ActionsPanel c={c} b={b} theme={theme} />
               </View>
 
               {/* Column 3: Skills */}
               <View style={styles.webCol}>
-                <SkillsPanel stats={character.stats} c={c} b={b} theme={theme} />
+                <SkillsPanel
+                  stats={character.stats}
+                  profBonus={profBonus}
+                  proficiencies={proficiencies}
+                  expertises={expertises}
+                  charId={charId}
+                  updateCharacter={updateCharacter}
+                  doRoll={doRoll}
+                  c={c} b={b} theme={theme}
+                />
               </View>
             </>
           ) : (
             <>
           {/* STATS TAB */}
           {activeTab === 'stats' && (
-            <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
-              <Text style={[styles.cardTitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
-                ABILITY SCORES
-              </Text>
-              <StatBlock stats={character.stats} level={character.level} />
-            </View>
+            <AbilityGrid stats={character.stats} c={c} b={b} theme={theme} doRoll={doRoll} />
           )}
 
           {/* SAVES TAB */}
           {activeTab === 'saves' && (
-            <SavesPanel stats={character.stats} profBonus={profBonus} c={c} b={b} theme={theme} />
+            <SavesPanel
+              stats={character.stats}
+              profBonus={profBonus}
+              saveProficiencies={saveProficiencies}
+              charId={charId}
+              updateCharacter={updateCharacter}
+              doRoll={doRoll}
+              c={c} b={b} theme={theme}
+            />
           )}
 
           {/* SKILLS TAB */}
           {activeTab === 'skills' && (
-            <SkillsPanel stats={character.stats} c={c} b={b} theme={theme} />
+            <SkillsPanel
+              stats={character.stats}
+              profBonus={profBonus}
+              proficiencies={proficiencies}
+              expertises={expertises}
+              charId={charId}
+              updateCharacter={updateCharacter}
+              doRoll={doRoll}
+              c={c} b={b} theme={theme}
+            />
+          )}
+
+          {/* SPELLS TAB */}
+          {activeTab === 'spells' && (
+            <SpellsPanel
+              charId={charId}
+              character={character}
+              updateCharacter={updateCharacter}
+              c={c} b={b} theme={theme}
+            />
           )}
 
           {/* EQUIPMENT TAB */}
@@ -533,31 +622,114 @@ export default function CharacterSheetScreen() {
 
         </View>
       </ScrollView>
+
+      {/* ── Dice Roll Toast (floats above everything) ──────── */}
+      <View style={styles.toastLayer} pointerEvents="none">
+        <DiceRollToast roll={rollToast} />
+      </View>
+    </View>
+  )
+}
+
+// ─── AbilityGrid ─────────────────────────────────────────────────────────────
+// Replaces StatBlock — tappable 2×3 grid of ability score cells.
+
+type AbilityGridProps = { stats: D6Stats; c: any; b: any; theme: any; doRoll: (label: string, mod: number) => void }
+
+function AbilityGrid({ stats, c, b, theme, doRoll }: AbilityGridProps) {
+  return (
+    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+      <Text style={[styles.cardTitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+        ABILITY SCORES
+      </Text>
+      <View style={styles.abilityGrid}>
+        {ABILITY_LABELS.map(({ key, label, abbr }) => {
+          const score = stats[key]
+          const modNum = getModNum(score)
+          const modStr = getMod(score)
+          const color = ABILITY_COLORS[key]
+          return (
+            <TouchableOpacity
+              key={key}
+              style={[
+                styles.abilityCell,
+                {
+                  backgroundColor: `${color}12`,
+                  borderColor: `${color}40`,
+                  borderRadius: b.md,
+                },
+              ]}
+              onPress={() => doRoll(`${abbr} Check`, modNum)}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.abilityCellAbbr, { color, fontFamily: theme.fonts.caption.family }]}>
+                {abbr}
+              </Text>
+              <Text style={[styles.abilityCellScore, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+                {score}
+              </Text>
+              <Text style={[styles.abilityCellMod, { color, fontFamily: theme.fonts.heading.family }]}>
+                {modStr}
+              </Text>
+              <Text style={[styles.abilityCellLabel, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]} numberOfLines={1}>
+                {label}
+              </Text>
+            </TouchableOpacity>
+          )
+        })}
+      </View>
     </View>
   )
 }
 
 // ─── Panel sub-components ─────────────────────────────────────────────────────
 
-type PanelProps = { stats: D6Stats; profBonus: number; c: any; b: any; theme: any }
-type NoProfPanelProps = Omit<PanelProps, 'profBonus'>
+type SavesPanelProps = {
+  stats: D6Stats
+  profBonus: number
+  saveProficiencies: string[]
+  charId: string
+  updateCharacter: any
+  doRoll: (label: string, mod: number) => void
+  c: any
+  b: any
+  theme: any
+}
 
-function SavesPanel({ stats, profBonus, c, b, theme }: PanelProps) {
+function SavesPanel({ stats, profBonus, saveProficiencies, charId, updateCharacter, doRoll, c, b, theme }: SavesPanelProps) {
   return (
     <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
       <Text style={[styles.cardTitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
         SAVING THROWS
       </Text>
-      <Text style={[styles.savesNote, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
-        Base · add Prof +{profBonus} if proficient
-      </Text>
       <View style={styles.savesGrid}>
         {SAVING_THROWS.map(({ ability, label }) => {
-          const modNum = getModNum(stats[ability])
-          const modStr = getMod(stats[ability])
+          const abilityMod = getModNum(stats[ability])
+          const isProficient = saveProficiencies.includes(ability)
+          const computedMod = abilityMod + (isProficient ? profBonus : 0)
+          const modStr = computedMod >= 0 ? `+${computedMod}` : `${computedMod}`
           const color = ABILITY_COLORS[ability]
           return (
-            <View key={ability} style={[styles.saveRow, { borderBottomColor: c.border + '44' }]}>
+            <TouchableOpacity
+              key={ability}
+              style={[styles.saveRow, { borderBottomColor: c.border + '44' }]}
+              onPress={() => doRoll(`${label} Save`, computedMod)}
+              activeOpacity={0.7}
+            >
+              <TouchableOpacity
+                style={styles.profToggle}
+                onPress={() =>
+                  updateCharacter.mutate({
+                    id: charId,
+                    input: { save_proficiencies: toggle(saveProficiencies, ability) },
+                  })
+                }
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              >
+                <Text style={[styles.profToggleText, { color: isProficient ? color : c.textFaint }]}>
+                  {isProficient ? '●' : '○'}
+                </Text>
+              </TouchableOpacity>
               <View style={[styles.saveDot, { backgroundColor: color }]} />
               <Text style={[styles.saveLabel, { color: c.text, fontFamily: theme.fonts.body.family }]}>
                 {label}
@@ -565,10 +737,10 @@ function SavesPanel({ stats, profBonus, c, b, theme }: PanelProps) {
               <Text style={[styles.saveAbbrShort, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
                 {ability.toUpperCase()}
               </Text>
-              <Text style={[styles.saveMod, { color: modNum >= 0 ? c.success : c.danger, fontFamily: theme.fonts.heading.family }]}>
+              <Text style={[styles.saveMod, { color: computedMod >= 0 ? c.success : c.danger, fontFamily: theme.fonts.heading.family }]}>
                 {modStr}
               </Text>
-            </View>
+            </TouchableOpacity>
           )
         })}
       </View>
@@ -602,7 +774,20 @@ function ActionsPanel({ c, b, theme }: { c: any; b: any; theme: any }) {
   )
 }
 
-function SkillsPanel({ stats, c, b, theme }: NoProfPanelProps) {
+type SkillsPanelProps = {
+  stats: D6Stats
+  profBonus: number
+  proficiencies: string[]
+  expertises: string[]
+  charId: string
+  updateCharacter: any
+  doRoll: (label: string, mod: number) => void
+  c: any
+  b: any
+  theme: any
+}
+
+function SkillsPanel({ stats, profBonus, proficiencies, expertises, charId, updateCharacter, doRoll, c, b, theme }: SkillsPanelProps) {
   return (
     <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
       <View style={styles.skillsHeader}>
@@ -610,30 +795,313 @@ function SkillsPanel({ stats, c, b, theme }: NoProfPanelProps) {
           SKILLS
         </Text>
         <Text style={[styles.skillsNote, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
-          Base modifiers
+          ● prof  ★ expertise
         </Text>
       </View>
       <View style={styles.skillsGrid}>
         {SKILLS.map((skill) => {
           const ability = skill.ability as keyof D6Stats
-          const modNum = getModNum(stats[ability])
-          const modStr = getMod(stats[ability])
-          const isPositive = modNum >= 0
+          const abilityMod = getModNum(stats[ability])
+          const isProficient = proficiencies.includes(skill.name)
+          const isExpert = expertises.includes(skill.name)
+          const computedMod = abilityMod + (isProficient ? profBonus : 0) + (isExpert ? profBonus : 0)
+          const modStr = computedMod >= 0 ? `+${computedMod}` : `${computedMod}`
+          const color = ABILITY_COLORS[ability]
           return (
-            <View key={skill.name} style={styles.skillRow}>
-              <View style={[styles.abilityDot, { backgroundColor: ABILITY_COLORS[ability] }]} />
+            <TouchableOpacity
+              key={skill.name}
+              style={styles.skillRow}
+              onPress={() => doRoll(skill.name, computedMod)}
+              activeOpacity={0.7}
+            >
+              {/* Proficiency toggle */}
+              <TouchableOpacity
+                style={styles.profToggle}
+                onPress={() =>
+                  updateCharacter.mutate({
+                    id: charId,
+                    input: { skill_proficiencies: toggle(proficiencies, skill.name) },
+                  })
+                }
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              >
+                <Text style={[styles.profToggleText, { color: isProficient ? color : c.textFaint }]}>
+                  {isProficient ? '●' : '○'}
+                </Text>
+              </TouchableOpacity>
+              {/* Expertise toggle */}
+              <TouchableOpacity
+                style={styles.profToggle}
+                onPress={() => {
+                  if (!isProficient) return
+                  updateCharacter.mutate({
+                    id: charId,
+                    input: { expertise: toggle(expertises, skill.name) },
+                  })
+                }}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              >
+                <Text style={[styles.profToggleText, { color: isExpert ? '#F59E0B' : isProficient ? c.textFaint : c.border }]}>
+                  {isExpert ? '★' : '☆'}
+                </Text>
+              </TouchableOpacity>
+              <View style={[styles.abilityDot, { backgroundColor: color }]} />
               <Text style={[styles.skillName, { color: c.text, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>
                 {skill.name}
               </Text>
               <Text style={[styles.abilityAbbr, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
                 {ability.toUpperCase()}
               </Text>
-              <Text style={[styles.skillMod, { color: isPositive ? c.success : c.danger, fontFamily: theme.fonts.heading.family }]}>
+              <Text style={[styles.skillMod, { color: computedMod >= 0 ? c.success : c.danger, fontFamily: theme.fonts.heading.family }]}>
                 {modStr}
               </Text>
-            </View>
+            </TouchableOpacity>
           )
         })}
+      </View>
+    </View>
+  )
+}
+
+// ─── SpellsPanel ──────────────────────────────────────────────────────────────
+
+type SpellsPanelProps = {
+  charId: string
+  character: any
+  updateCharacter: any
+  c: any
+  b: any
+  theme: any
+}
+
+function SpellsPanel({ charId, character, updateCharacter, c, b, theme }: SpellsPanelProps) {
+  const { data: spells = [] } = useCharacterSpells(charId)
+  const addSpell = useAddCharacterSpell()
+  const togglePrepared = useToggleSpellPrepared()
+  const deleteSpell = useDeleteCharacterSpell()
+
+  const [showAddForm, setShowAddForm] = useState(false)
+  const [newSpellName, setNewSpellName] = useState('')
+  const [newSpellLevel, setNewSpellLevel] = useState(0)
+  const [newSpellSchool, setNewSpellSchool] = useState('')
+
+  const spellSlots: SpellSlot[] = character.spell_slots ?? []
+
+  function handleTogglePip(slot: SpellSlot, pipIndex: number) {
+    // pipIndex is 0-based. If pip < used, it's currently "used".
+    // Tapping a used pip marks it unused (reduce used), tapping unused marks it used (increase used).
+    const isUsed = pipIndex < slot.used
+    const newUsed = isUsed ? pipIndex : pipIndex + 1
+    const updatedSlots = spellSlots.map((s) =>
+      s.level === slot.level ? { ...s, used: Math.max(0, Math.min(s.max, newUsed)) } : s
+    )
+    updateCharacter.mutate({ id: charId, input: { spell_slots: updatedSlots } })
+  }
+
+  function handleAddSpell() {
+    if (!newSpellName.trim()) return
+    addSpell.mutate({
+      character_id: charId,
+      name: newSpellName.trim(),
+      level: newSpellLevel,
+      school: newSpellSchool.trim() || undefined,
+      is_prepared: newSpellLevel === 0, // cantrips always prepared
+    })
+    setNewSpellName('')
+    setNewSpellLevel(0)
+    setNewSpellSchool('')
+    setShowAddForm(false)
+  }
+
+  function handleDeleteSpell(spell: CharacterSpell) {
+    Alert.alert(
+      'Delete Spell',
+      `Remove "${spell.name}" from spell list?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => deleteSpell.mutate({ id: spell.id, characterId: charId }),
+        },
+      ]
+    )
+  }
+
+  // Group spells by level
+  const grouped: Record<number, CharacterSpell[]> = {}
+  for (const spell of spells as CharacterSpell[]) {
+    if (!grouped[spell.level]) grouped[spell.level] = []
+    grouped[spell.level].push(spell)
+  }
+  const levels = Object.keys(grouped).map(Number).sort((a, b) => a - b)
+
+  return (
+    <View style={{ gap: SPACING.md }}>
+      {/* ── Spell Slots ───────────────────────────── */}
+      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+        <Text style={[styles.cardTitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+          SPELL SLOTS
+        </Text>
+        {spellSlots.length === 0 ? (
+          <Text style={[styles.emptyText, { color: c.textFaint, fontFamily: theme.fonts.body.family }]}>
+            No spell slots configured. Add them via Edit.
+          </Text>
+        ) : (
+          <View style={styles.slotLevels}>
+            {spellSlots.map((slot) => (
+              <View key={slot.level} style={styles.slotGroup}>
+                <Text style={[styles.slotLevelLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+                  {slot.level}
+                </Text>
+                <View style={styles.slotPips}>
+                  {Array.from({ length: slot.max }).map((_, i) => {
+                    const used = i < slot.used
+                    return (
+                      <TouchableOpacity
+                        key={i}
+                        onPress={() => handleTogglePip(slot, i)}
+                        hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                      >
+                        <View
+                          style={[
+                            styles.slotPip,
+                            {
+                              backgroundColor: used ? c.goldMid : 'transparent',
+                              borderColor: used ? c.goldMid : c.border,
+                              borderRadius: b.full,
+                            },
+                          ]}
+                        />
+                      </TouchableOpacity>
+                    )
+                  })}
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+
+      {/* ── Spell List ────────────────────────────── */}
+      <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+        <View style={styles.spellsHeader}>
+          <Text style={[styles.cardTitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+            SPELLS {spells.length > 0 ? `(${spells.length})` : ''}
+          </Text>
+          <TouchableOpacity onPress={() => setShowAddForm((v) => !v)}>
+            <Text style={[styles.manageLink, { color: c.goldMid, fontFamily: theme.fonts.btn.family }]}>
+              {showAddForm ? 'Cancel' : '+ Add Spell'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Add Spell Form */}
+        {showAddForm && (
+          <View style={[styles.addSpellForm, { backgroundColor: c.panel, borderColor: c.border, borderRadius: b.md }]}>
+            <TextInput
+              style={[styles.spellInput, { color: c.text, borderColor: c.border, borderRadius: b.sm, fontFamily: theme.fonts.body.family, backgroundColor: c.surface }]}
+              placeholder="Spell name"
+              placeholderTextColor={c.textFaint}
+              value={newSpellName}
+              onChangeText={setNewSpellName}
+            />
+            <View style={styles.spellFormRow}>
+              <View style={styles.spellFormHalf}>
+                <Text style={[styles.spellFormLabel, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
+                  LEVEL
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levelPicker}>
+                  {Array.from({ length: 10 }, (_, i) => i).map((lvl) => (
+                    <TouchableOpacity
+                      key={lvl}
+                      style={[
+                        styles.levelBtn,
+                        {
+                          backgroundColor: newSpellLevel === lvl ? `${c.goldMid}30` : c.surface,
+                          borderColor: newSpellLevel === lvl ? c.goldMid : c.border,
+                          borderRadius: b.sm,
+                        },
+                      ]}
+                      onPress={() => setNewSpellLevel(lvl)}
+                    >
+                      <Text style={[styles.levelBtnText, { color: newSpellLevel === lvl ? c.goldMid : c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+                        {lvl === 0 ? 'C' : lvl}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+            </View>
+            <TextInput
+              style={[styles.spellInput, { color: c.text, borderColor: c.border, borderRadius: b.sm, fontFamily: theme.fonts.body.family, backgroundColor: c.surface }]}
+              placeholder="School (optional)"
+              placeholderTextColor={c.textFaint}
+              value={newSpellSchool}
+              onChangeText={setNewSpellSchool}
+            />
+            <TouchableOpacity
+              style={[styles.addSpellBtn, { backgroundColor: `${c.goldMid}20`, borderColor: c.goldMid, borderRadius: b.sm }]}
+              onPress={handleAddSpell}
+            >
+              <Text style={[styles.addSpellBtnText, { color: c.goldMid, fontFamily: theme.fonts.btn.family }]}>
+                Add Spell
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {spells.length === 0 && !showAddForm ? (
+          <Text style={[styles.emptyText, { color: c.textFaint, fontFamily: theme.fonts.body.family }]}>
+            No spells yet. Tap + Add Spell to begin.
+          </Text>
+        ) : (
+          <View style={{ gap: SPACING.md }}>
+            {levels.map((lvl) => (
+              <View key={lvl}>
+                <Text style={[styles.spellLevelHeading, { color: c.textMuted, borderBottomColor: c.border, fontFamily: theme.fonts.caption.family }]}>
+                  {lvl === 0 ? 'CANTRIPS' : `LEVEL ${lvl}`}
+                </Text>
+                {grouped[lvl].map((spell) => (
+                  <View
+                    key={spell.id}
+                    style={[styles.spellRow, { borderBottomColor: `${c.border}55` }]}
+                  >
+                    {/* Prepared toggle (cantrips are always prepared) */}
+                    <TouchableOpacity
+                      style={styles.spellPrepToggle}
+                      disabled={spell.level === 0}
+                      onPress={() =>
+                        togglePrepared.mutate({ id: spell.id, characterId: charId, current: spell.is_prepared })
+                      }
+                      hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                    >
+                      <Text style={[styles.prepIcon, { color: spell.is_prepared ? '#22C55E' : c.textFaint }]}>
+                        {spell.is_prepared ? '◆' : '◇'}
+                      </Text>
+                    </TouchableOpacity>
+                    <View style={styles.spellInfo}>
+                      <Text style={[styles.spellName, { color: c.text, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>
+                        {spell.name}
+                      </Text>
+                      {spell.school ? (
+                        <Text style={[styles.spellSchool, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
+                          {spell.school}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => handleDeleteSpell(spell)}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    >
+                      <Ionicons name="trash-outline" size={14} color={c.danger} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
+        )}
       </View>
     </View>
   )
@@ -725,6 +1193,9 @@ const styles = StyleSheet.create({
   center:         { flex: 1, alignItems: 'center', justifyContent: 'center' },
   notFound:       { fontSize: 14 },
 
+  // Toast layer — covers the whole screen, pointer events blocked so it doesn't steal taps
+  toastLayer:     { position: 'absolute', left: 0, right: 0, bottom: 0, top: 0, pointerEvents: 'none' } as any,
+
   // Hero
   heroGradient:   { paddingTop: 56, paddingHorizontal: SPACING.lg, paddingBottom: SPACING.xl },
   navRow:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACING.xl },
@@ -762,7 +1233,7 @@ const styles = StyleSheet.create({
 
   // Tabs
   tabBar:         { flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, paddingHorizontal: SPACING.md, paddingVertical: SPACING.xs, gap: SPACING.xs },
-  tabBtn:         { flex: 1, paddingVertical: SPACING.sm, alignItems: 'center', borderWidth: 1, borderColor: 'transparent' },
+  tabBtn:         { paddingVertical: SPACING.sm, paddingHorizontal: SPACING.sm, alignItems: 'center', borderWidth: 1, borderColor: 'transparent' },
   tabBtnActive:   { borderWidth: 1 },
   tabText:        { fontSize: 10, letterSpacing: 1 },
 
@@ -773,20 +1244,33 @@ const styles = StyleSheet.create({
   card:           { borderWidth: 1, padding: SPACING.md },
   cardTitle:      { fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', marginBottom: SPACING.sm },
 
+  // Ability grid
+  abilityGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  abilityCell:    { width: '30%', flexGrow: 1, borderWidth: 1, padding: SPACING.sm, alignItems: 'center', gap: 2 },
+  abilityCellAbbr:  { fontSize: 9, letterSpacing: 2, fontWeight: '700' },
+  abilityCellScore: { fontSize: 26, fontWeight: '900', lineHeight: 30 },
+  abilityCellMod:   { fontSize: 15, fontWeight: '700' },
+  abilityCellLabel: { fontSize: 8, letterSpacing: 0.5, textAlign: 'center' },
+
   // Saving throws
-  savesNote:      { fontSize: 9, letterSpacing: 0.5, marginBottom: SPACING.sm },
   savesGrid:      { gap: 0 },
   saveRow:        { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, gap: SPACING.xs },
   saveDot:        { width: 8, height: 8, borderRadius: 4 },
   saveLabel:      { flex: 1, fontSize: 13 },
   saveAbbrShort:  { fontSize: 9, letterSpacing: 1.5, width: 28 },
   saveMod:        { fontSize: 15, fontWeight: '700', width: 34, textAlign: 'right' },
+
+  // Proficiency toggle
+  profToggle:     { width: 18, alignItems: 'center' },
+  profToggleText: { fontSize: 14, lineHeight: 18 },
+
   // Actions
   actionsGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginTop: SPACING.xs },
   actionCard:     { width: '30%', flexGrow: 1, borderWidth: 1, padding: SPACING.sm, gap: 3, alignItems: 'flex-start' },
   actionIcon:     { fontSize: 18 },
   actionLabel:    { fontSize: 12, fontWeight: '700' },
   actionDesc:     { fontSize: 10, lineHeight: 14 },
+
   // Skills
   skillsHeader:   { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACING.sm },
   skillsNote:     { fontSize: 9, letterSpacing: 0.5 },
@@ -796,6 +1280,33 @@ const styles = StyleSheet.create({
   skillName:      { flex: 1, fontSize: 13 },
   abilityAbbr:    { fontSize: 9, letterSpacing: 1.5, width: 28 },
   skillMod:       { fontSize: 13, fontWeight: '700', width: 34, textAlign: 'right' },
+
+  // Spells
+  slotLevels:       { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.md, marginTop: SPACING.xs },
+  slotGroup:        { alignItems: 'center', gap: 4 },
+  slotLevelLabel:   { fontSize: 9, letterSpacing: 1.5, textTransform: 'uppercase' },
+  slotPips:         { flexDirection: 'row', gap: 4 },
+  slotPip:          { width: 12, height: 12, borderWidth: 1.5 },
+
+  spellsHeader:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACING.sm },
+  spellLevelHeading:{ fontSize: 9, letterSpacing: 2, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, marginBottom: SPACING.xs },
+  spellRow:         { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, gap: SPACING.sm },
+  spellPrepToggle:  { width: 20, alignItems: 'center' },
+  prepIcon:         { fontSize: 14 },
+  spellInfo:        { flex: 1, gap: 1 },
+  spellName:        { fontSize: 13 },
+  spellSchool:      { fontSize: 9, letterSpacing: 1 },
+
+  addSpellForm:     { borderWidth: 1, padding: SPACING.md, marginBottom: SPACING.md, gap: SPACING.sm },
+  spellInput:       { borderWidth: 1, paddingHorizontal: SPACING.sm, paddingVertical: 8, fontSize: 14 },
+  spellFormRow:     { gap: SPACING.sm },
+  spellFormHalf:    { flex: 1, gap: 4 },
+  spellFormLabel:   { fontSize: 9, letterSpacing: 1.5 },
+  levelPicker:      { flexDirection: 'row', gap: SPACING.xs },
+  levelBtn:         { width: 28, height: 28, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  levelBtnText:     { fontSize: 11, fontWeight: '700' },
+  addSpellBtn:      { borderWidth: 1, paddingVertical: SPACING.sm, alignItems: 'center' },
+  addSpellBtnText:  { fontSize: 12, letterSpacing: 1, fontWeight: '700' },
 
   // Equipment
   equipHeader:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACING.sm },

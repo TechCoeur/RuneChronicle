@@ -149,6 +149,44 @@ export interface D6Stats {
   cha: number
 }
 
+// ─── Spell system ─────────────────────────────────────────────────────────────
+
+export interface SpellSlot {
+  level: number   // 1–9
+  max:   number
+  used:  number
+}
+
+export interface CharacterSpell {
+  id:           string
+  character_id: string
+  name:         string
+  level:        number          // 0 = cantrip
+  school:       string | null
+  casting_time: string | null
+  range:        string | null
+  duration:     string | null
+  description:  string | null
+  is_prepared:  boolean
+  is_known:     boolean
+  created_at:   string
+}
+
+export interface CreateCharacterSpellInput {
+  character_id: string
+  name:         string
+  level:        number
+  school?:      string
+  casting_time?: string
+  range?:       string
+  duration?:    string
+  description?: string
+  is_prepared?: boolean
+  is_known?:    boolean
+}
+
+// ─── Character ────────────────────────────────────────────────────────────────
+
 export interface Character {
   id: string
   campaign_id: string | null
@@ -169,6 +207,12 @@ export interface Character {
   image_url: string | null
   is_alive: boolean
   is_revealed: boolean
+  // Proficiency & expertise
+  skill_proficiencies: string[]
+  save_proficiencies:  string[]
+  expertise:           string[]
+  // Spell slots
+  spell_slots: SpellSlot[]
   created_by: string | null
   created_at: string
   updated_at: string
@@ -235,6 +279,10 @@ export interface UpdateCharacterInput {
   description?: string
   background?: string
   notes?: string
+  skill_proficiencies?: string[]
+  save_proficiencies?: string[]
+  expertise?: string[]
+  spell_slots?: SpellSlot[]
   image_url?: string
   is_alive?: boolean
   is_revealed?: boolean
