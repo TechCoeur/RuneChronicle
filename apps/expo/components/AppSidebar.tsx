@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Switch } from 'react-native'
 import { router, useSegments } from 'expo-router'
 import { useAuth, signOut } from '@runechronicle/api'
 import { AppLogo } from '@/components/AppLogo'
@@ -13,8 +13,11 @@ const NAV_ITEMS = [
   { key: 'profile',    label: 'Profile',      icon: '🪄' },
 ]
 
+const DARK_THEMES  = ['arcane', 'gothic']
+const LIGHT_THEMES = ['parchment', 'heroic']
+
 export function AppSidebar() {
-  const { theme } = useTheme()
+  const { theme, themeKey, setThemeKey } = useTheme()
   const c = theme.colors, b = theme.borders
   const { profile } = useAuth()
   const segments = useSegments()
@@ -25,25 +28,36 @@ export function AppSidebar() {
   const displayName = profile?.display_name ?? profile?.username ?? 'Adventurer'
   const initials = displayName.slice(0, 2).toUpperCase()
 
+  const isDark = DARK_THEMES.includes(themeKey)
+
+  function toggleDarkMode(value: boolean) {
+    if (value) {
+      // Switch to a dark theme — keep arcane by default unless already on gothic
+      setThemeKey(DARK_THEMES.includes(themeKey) ? themeKey : 'arcane')
+    } else {
+      setThemeKey(LIGHT_THEMES.includes(themeKey) ? themeKey : 'parchment')
+    }
+  }
+
   async function handleSignOut() {
     await signOut()
   }
 
   return (
     <View style={[styles.sidebar, { backgroundColor: c.surface, borderRightColor: c.border + '55' }]}>
-      {/* Logo + name */}
+      {/* ── Logo + name ── */}
       <View style={styles.logoRow}>
-        <AppLogo size={36} showTitle={false} animate={false} />
+        <AppLogo size={32} showTitle={false} animate={false} />
         <Text style={[styles.appName, { color: c.gem, fontFamily: theme.fonts.display.family }]}>
           RuneChronicle
         </Text>
       </View>
 
-      {/* Divider */}
+      {/* ── Divider ── */}
       <View style={[styles.divider, { backgroundColor: c.border }]} />
 
-      {/* Nav items */}
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+      {/* ── Nav items ── */}
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.navList}>
         {NAV_ITEMS.map((item) => {
           const isActive = activeKey === item.key
           return (
@@ -51,39 +65,39 @@ export function AppSidebar() {
               key={item.key}
               style={[
                 styles.navItem,
-                isActive && { backgroundColor: c.goldMid + '18', borderRadius: b.md },
+                isActive && {
+                  backgroundColor: c.primary + '28',
+                  borderRadius: b.md,
+                },
               ]}
               onPress={() => router.push(`/(app)/${item.key}` as any)}
               activeOpacity={0.7}
             >
-              <Text style={[styles.navIcon, { opacity: isActive ? 1 : 0.55 }]}>
+              <Text style={[styles.navIcon, { opacity: isActive ? 1 : 0.5 }]}>
                 {item.icon}
               </Text>
               <Text style={[
                 styles.navLabel,
                 {
-                  color: isActive ? c.goldMid : c.textMuted,
+                  color: isActive ? c.gem : c.textMuted,
                   fontFamily: theme.fonts.body.family,
                   fontWeight: isActive ? '700' : '400',
                 },
               ]}>
                 {item.label}
               </Text>
-              {isActive && (
-                <View style={[styles.activeBar, { backgroundColor: c.goldMid, borderRadius: b.full }]} />
-              )}
             </TouchableOpacity>
           )
         })}
       </ScrollView>
 
-      {/* Divider */}
+      {/* ── Divider ── */}
       <View style={[styles.divider, { backgroundColor: c.border }]} />
 
-      {/* User footer */}
+      {/* ── User footer ── */}
       <View style={styles.footer}>
-        <View style={[styles.avatarCircle, { backgroundColor: c.goldMid + '22', borderColor: c.goldMid + '55' }]}>
-          <Text style={[styles.avatarText, { color: c.goldMid, fontFamily: theme.fonts.heading.family }]}>
+        <View style={[styles.avatarCircle, { backgroundColor: c.primary + '30', borderColor: c.primary + '60' }]}>
+          <Text style={[styles.avatarText, { color: c.gem, fontFamily: theme.fonts.heading.family }]}>
             {initials}
           </Text>
         </View>
@@ -91,29 +105,53 @@ export function AppSidebar() {
           <Text style={[styles.footerName, { color: c.text, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>
             {displayName}
           </Text>
-          <TouchableOpacity onPress={handleSignOut} activeOpacity={0.7}>
-            <Text style={[styles.signOut, { color: c.danger, fontFamily: theme.fonts.caption.family }]}>
-              Sign out
+          <TouchableOpacity
+            onPress={() => router.push('/(app)/profile')}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.viewProfile, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>
+              View Profile →
             </Text>
           </TouchableOpacity>
         </View>
+        <TouchableOpacity onPress={handleSignOut} activeOpacity={0.7} style={styles.signOutBtn}>
+          <Text style={[styles.signOutIcon, { color: c.textFaint }]}>⏻</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* ── Dark mode toggle ── */}
+      <View style={[styles.themeRow, { borderTopColor: c.border + '55' }]}>
+        <Text style={[styles.themeLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+          ☀  Dark Mode
+        </Text>
+        <Switch
+          value={isDark}
+          onValueChange={toggleDarkMode}
+          trackColor={{ false: c.border, true: c.primary + 'aa' }}
+          thumbColor={isDark ? c.gem : c.textMuted}
+          ios_backgroundColor={c.border}
+        />
       </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  sidebar:      { width: 220, borderRightWidth: 1, paddingVertical: SPACING.lg },
+  sidebar:      { width: 220, borderRightWidth: 1, paddingTop: SPACING.lg },
   logoRow:      { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingHorizontal: SPACING.lg, marginBottom: SPACING.md },
-  appName:      { fontSize: 15, fontWeight: '900', letterSpacing: 1.5 },
+  appName:      { fontSize: 14, fontWeight: '900', letterSpacing: 1.2 },
   divider:      { height: 1, marginHorizontal: SPACING.lg, marginVertical: SPACING.sm, opacity: 0.4 },
-  navItem:      { flexDirection: 'row', alignItems: 'center', paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm + 2, gap: SPACING.sm, marginHorizontal: SPACING.sm, position: 'relative' },
-  navIcon:      { fontSize: 18, width: 24, textAlign: 'center' },
+  navList:      { paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs, gap: 2 },
+  navItem:      { flexDirection: 'row', alignItems: 'center', paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm + 2, gap: SPACING.sm },
+  navIcon:      { fontSize: 17, width: 22, textAlign: 'center' },
   navLabel:     { fontSize: 14, flex: 1 },
-  activeBar:    { position: 'absolute', left: 0, top: '20%', bottom: '20%', width: 3 },
-  footer:       { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingHorizontal: SPACING.lg, paddingTop: SPACING.sm },
-  avatarCircle: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  avatarText:   { fontSize: 13, fontWeight: '700' },
+  footer:       { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm },
+  avatarCircle: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  avatarText:   { fontSize: 12, fontWeight: '700' },
   footerName:   { fontSize: 13, fontWeight: '600' },
-  signOut:      { fontSize: 11, marginTop: 2 },
+  viewProfile:  { fontSize: 11, marginTop: 2 },
+  signOutBtn:   { padding: SPACING.xs },
+  signOutIcon:  { fontSize: 16 },
+  themeRow:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md, borderTopWidth: 1 },
+  themeLabel:   { fontSize: 12, letterSpacing: 0.5 },
 })

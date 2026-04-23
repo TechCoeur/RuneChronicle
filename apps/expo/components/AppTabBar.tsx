@@ -77,7 +77,10 @@ export function AppTabBar({ state, navigation }: BottomTabBarProps) {
               onPress={onPress}
               activeOpacity={0.7}
             >
-              <View style={styles.tabInner}>
+              <View style={[
+                styles.tabInner,
+                isFocused && { backgroundColor: c.primary + '22', borderRadius: 10, paddingHorizontal: SPACING.sm },
+              ]}>
                 <Text style={[styles.tabIcon, { opacity: isFocused ? 1 : 0.45 }]}>
                   {TAB_ICONS[tabKey] ?? '●'}
                 </Text>
@@ -85,7 +88,7 @@ export function AppTabBar({ state, navigation }: BottomTabBarProps) {
                   style={[
                     styles.tabLabel,
                     {
-                      color: isFocused ? c.goldMid : c.textMuted,
+                      color: isFocused ? c.gem : c.textMuted,
                       fontFamily: theme.fonts.caption.family,
                     },
                   ]}
@@ -93,9 +96,6 @@ export function AppTabBar({ state, navigation }: BottomTabBarProps) {
                 >
                   {TAB_LABELS[tabKey] ?? tabKey}
                 </Text>
-                {isFocused && (
-                  <View style={[styles.activeDot, { backgroundColor: c.goldMid }]} />
-                )}
               </View>
             </TouchableOpacity>
           )
@@ -117,10 +117,9 @@ const styles = StyleSheet.create({
   glowLine:    { height: 1, opacity: 0.25, width: '100%' },
   row:         { flexDirection: 'row', alignItems: 'flex-end', height: 64, paddingHorizontal: SPACING.sm },
   tab:         { flex: 1, alignItems: 'center', justifyContent: 'center', height: 64 },
-  tabInner:    { alignItems: 'center', gap: 3, position: 'relative', paddingTop: 8 },
+  tabInner:    { alignItems: 'center', gap: 3, paddingTop: 8, paddingBottom: 4 },
   tabIcon:     { fontSize: 22 },
   tabLabel:    { fontSize: 9, letterSpacing: 1.5, textTransform: 'uppercase' },
-  activeDot:   { width: 4, height: 4, borderRadius: 2, marginTop: 1 },
   diceWrap:    { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 6 },
   diceTouchable: { marginBottom: 2 },
   diceBtn:     {
