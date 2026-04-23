@@ -4,18 +4,11 @@ import {
 } from 'react-native'
 import { router } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
-import { useCampaigns, useAuth, useMyCharacters } from '@runechronicle/api'
-import type { CampaignWithDM } from '@runechronicle/types'
+import { useCampaigns, useAuth, useMyCharacters, useSessions } from '@runechronicle/api'
+import type { CampaignWithDM, Session } from '@runechronicle/types'
 import { CAMPAIGN_STATUS_COLORS } from '@runechronicle/types'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
-
-const QUICK_ACTIONS = [
-  { icon: '🧙', label: 'Create Character', onPress: () => router.push('/(app)/characters/new') },
-  { icon: '⚔',  label: 'New Campaign',     onPress: () => router.push('/(app)/campaigns/new') },
-  { icon: '🎲', label: 'Roll Dice',         onPress: () => router.push('/(app)/tools/dice') },
-  { icon: '📖', label: 'My Characters',     onPress: () => router.push('/(app)/characters') },
-]
 
 export default function DashboardScreen() {
   const { theme } = useTheme()
@@ -27,6 +20,21 @@ export default function DashboardScreen() {
 
   const activeCampaign = (campaigns ?? []).find((cp: CampaignWithDM) => cp.status === 'active')
   const recentCampaigns = (campaigns ?? []).slice(0, 4)
+
+  // Upcoming session for the active campaign
+  const { data: activeSessions } = useSessions(activeCampaign?.id ?? '')
+  const upcomingSession = (activeSessions ?? [])
+    .filter((s: Session) => s.status === 'planned')
+    .sort((a: Session, b: Session) =>
+      (a.scheduled_at ?? '').localeCompare(b.scheduled_at ?? '')
+    )[0] ?? null
+
+  const QUICK_ACTIONS = [
+    { icon: '⚡', label: 'Start Combat',    onPress: () => router.push('/(app)/combat' as any) },
+    { icon: '🎲', label: 'Roll Dice',       onPress: () => router.push('/(app)/tools/dice') },
+    { icon: '🧙', label: 'New Character',   onPress: () => router.push('/(app)/characters/new') },
+    { icon: '📝', label: 'Add Note',        onPress: () => router.push('/(app)/notes' as any) },
+  ]
 
   const displayName = profile?.display_name ?? profile?.username ?? 'Adventurer'
   const charCount = (myCharacters ?? []).length
@@ -115,6 +123,45 @@ export default function DashboardScreen() {
           <Text style={[styles.noCampaignTitle, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>No active campaigns</Text>
           <Text style={[styles.noCampaignSub, { color: c.goldMid, fontFamily: theme.fonts.caption.family }]}>Tap to create one →</Text>
         </TouchableOpacity>
+      )}
+
+      {/* ── Upcoming Session ── */}
+      {upcomingSession && (
+        <>
+          <Text style={[styles.sectionLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+            NEXT SESSION
+          </Text>
+          <TouchableOpacity
+            style={[styles.sessionCard, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.md }]}
+            onPress={() => activeCampaign && router.push(`/(app)/campaigns/${activeCampaign.id}/sessions/${upcomingSession.id}`)}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.sessionIconWrap, { backgroundColor: c.accent + '18' }]}>
+              <Text style={styles.sessionIcon}>📅</Text>
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[styles.sessionTitle, { color: c.text, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>
+                {upcomingSession.title ?? `Session #${upcomingSession.session_number ?? ''}`}
+              </Text>
+              {upcomingSession.scheduled_at ? (
+                <Text style={[styles.sessionDate, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+                  {new Date(upcomingSession.scheduled_at).toLocaleDateString(undefined, {
+                    weekday: 'short', month: 'short', day: 'numeric',
+                  })}
+                </Text>
+              ) : (
+                <Text style={[styles.sessionDate, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+                  Date TBD
+                </Text>
+              )}
+            </View>
+            <View style={[styles.sessionBadge, { backgroundColor: '#F59E0B22', borderColor: '#F59E0B55', borderRadius: b.full }]}>
+              <Text style={[styles.sessionBadgeText, { color: '#F59E0B', fontFamily: theme.fonts.caption.family }]}>
+                PLANNED
+              </Text>
+            </View>
+          </TouchableOpacity>
+        </>
       )}
 
       {/* ── Quick Actions ── */}
@@ -221,6 +268,14 @@ const styles = StyleSheet.create({
   noCampaignIcon:   { fontSize: 32 },
   noCampaignTitle:  { fontSize: 15 },
   noCampaignSub:    { fontSize: 12, letterSpacing: 0.5 },
+  // Upcoming session
+  sessionCard:      { flexDirection: 'row', alignItems: 'center', borderWidth: 1, padding: SPACING.md, gap: SPACING.md, marginBottom: SPACING.lg },
+  sessionIconWrap:  { width: 40, height: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  sessionIcon:      { fontSize: 20 },
+  sessionTitle:     { fontSize: 14, fontWeight: '600' },
+  sessionDate:      { fontSize: 11, letterSpacing: 0.3 },
+  sessionBadge:     { borderWidth: 1, paddingHorizontal: SPACING.sm, paddingVertical: 3 },
+  sessionBadgeText: { fontSize: 9, fontWeight: '700', letterSpacing: 1 },
   // Quick actions
   quickGrid:        { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginBottom: SPACING.lg },
   quickCard:        { width: '47%', borderWidth: 1, padding: SPACING.lg, gap: SPACING.sm, alignItems: 'flex-start' },

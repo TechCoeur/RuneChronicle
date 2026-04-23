@@ -29,10 +29,13 @@ export default function AppLayout() {
             screenOptions={{ headerShown: false }}
           >
             <Tabs.Screen name="dashboard" />
-            <Tabs.Screen name="campaigns" />
             <Tabs.Screen name="characters" />
-            <Tabs.Screen name="tools" />
-            <Tabs.Screen name="profile" />
+            <Tabs.Screen name="campaigns" />
+            <Tabs.Screen name="combat" />
+            <Tabs.Screen name="notes" />
+            {/* Keep tools + profile accessible as non-tab routes */}
+            <Tabs.Screen name="tools" options={{ href: null }} />
+            <Tabs.Screen name="profile" options={{ href: null }} />
           </Tabs>
         </View>
       </View>

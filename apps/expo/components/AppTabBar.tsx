@@ -6,18 +6,18 @@ import { SPACING } from '@/constants/designTokens'
 
 const TAB_ICONS: Record<string, string> = {
   dashboard:  '◈',
-  campaigns:  '⚔',
   characters: '🧙',
-  tools:      '🎲',
-  profile:    '🪄',
+  campaigns:  '⚔',
+  combat:     '🛡',
+  notes:      '📝',
 }
 
 const TAB_LABELS: Record<string, string> = {
   dashboard:  'Home',
-  campaigns:  'Campaigns',
   characters: 'Characters',
-  tools:      'Dice',
-  profile:    'Profile',
+  campaigns:  'Campaigns',
+  combat:     'Combat',
+  notes:      'Notes',
 }
 
 export function AppTabBar({ state, navigation }: BottomTabBarProps) {
@@ -35,7 +35,7 @@ export function AppTabBar({ state, navigation }: BottomTabBarProps) {
           // Normalize "profile/index" → "profile", "campaigns/index" → "campaigns", etc.
           const tabKey = route.name.split('/')[0]
           const isFocused = state.index === index
-          const isDice = tabKey === 'tools'
+          const isDice = tabKey === 'combat'
 
           const onPress = () => {
             const event = navigation.emit({
@@ -60,11 +60,11 @@ export function AppTabBar({ state, navigation }: BottomTabBarProps) {
                       isFocused && { shadowColor: c.goldMid, shadowOpacity: 0.7, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 12 },
                     ]}
                   >
-                    <Text style={styles.diceIcon}>{TAB_ICONS.tools}</Text>
+                    <Text style={styles.diceIcon}>{TAB_ICONS.combat}</Text>
                   </LinearGradient>
                 </TouchableOpacity>
                 <Text style={[styles.diceLabel, { color: isFocused ? c.goldMid : c.textMuted, fontFamily: theme.fonts.caption.family }]}>
-                  {TAB_LABELS.tools}
+                  {TAB_LABELS.combat}
                 </Text>
               </View>
             )

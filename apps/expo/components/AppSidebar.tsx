@@ -6,11 +6,17 @@ import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
 
 const NAV_ITEMS = [
-  { key: 'dashboard',  label: 'Dashboard',    icon: '◈' },
-  { key: 'characters', label: 'Characters',   icon: '🧙' },
-  { key: 'campaigns',  label: 'Campaigns',    icon: '⚔' },
-  { key: 'tools',      label: 'Dice & Tools', icon: '🎲' },
-  { key: 'profile',    label: 'Profile',      icon: '🪄' },
+  { key: 'dashboard',  label: 'Dashboard',    icon: '◈',  route: '/(app)/dashboard' },
+  { key: 'characters', label: 'Characters',   icon: '🧙', route: '/(app)/characters' },
+  { key: 'campaigns',  label: 'Campaigns',    icon: '⚔',  route: '/(app)/campaigns' },
+  { key: 'combat',     label: 'Combat',       icon: '🛡', route: '/(app)/combat' },
+  { key: 'notes',      label: 'Notes',        icon: '📝', route: '/(app)/notes' },
+]
+
+const TOOL_ITEMS = [
+  { key: 'tools',             label: 'Dice Roller',  icon: '🎲', route: '/(app)/tools/dice' },
+  { key: 'tools/reference',   label: 'SRD Reference',icon: '📚', route: '/(app)/tools/reference' },
+  { key: 'profile',           label: 'Profile',      icon: '🪄', route: '/(app)/profile' },
 ]
 
 const DARK_THEMES  = ['arcane', 'gothic']
@@ -65,30 +71,41 @@ export function AppSidebar() {
               key={item.key}
               style={[
                 styles.navItem,
-                isActive && {
-                  backgroundColor: c.primary + '28',
-                  borderRadius: b.md,
-                },
+                isActive && { backgroundColor: c.primary + '28', borderRadius: b.md },
               ]}
-              onPress={() => router.push(`/(app)/${item.key}` as any)}
+              onPress={() => router.push(item.route as any)}
               activeOpacity={0.7}
             >
-              <Text style={[styles.navIcon, { opacity: isActive ? 1 : 0.5 }]}>
-                {item.icon}
-              </Text>
-              <Text style={[
-                styles.navLabel,
-                {
-                  color: isActive ? c.gem : c.textMuted,
-                  fontFamily: theme.fonts.body.family,
-                  fontWeight: isActive ? '700' : '400',
-                },
-              ]}>
+              <Text style={[styles.navIcon, { opacity: isActive ? 1 : 0.5 }]}>{item.icon}</Text>
+              <Text style={[styles.navLabel, {
+                color: isActive ? c.gem : c.textMuted,
+                fontFamily: theme.fonts.body.family,
+                fontWeight: isActive ? '700' : '400',
+              }]}>
                 {item.label}
               </Text>
             </TouchableOpacity>
           )
         })}
+
+        {/* ── Tools section ── */}
+        <View style={[styles.toolsDivider, { backgroundColor: c.border }]} />
+        <Text style={[styles.toolsLabel, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
+          TOOLS
+        </Text>
+        {TOOL_ITEMS.map((item) => (
+          <TouchableOpacity
+            key={item.key}
+            style={styles.navItem}
+            onPress={() => router.push(item.route as any)}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.navIcon, { opacity: 0.45 }]}>{item.icon}</Text>
+            <Text style={[styles.navLabel, { color: c.textFaint, fontFamily: theme.fonts.body.family }]}>
+              {item.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
       </ScrollView>
 
       {/* ── Divider ── */}
@@ -141,7 +158,9 @@ const styles = StyleSheet.create({
   logoRow:      { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingHorizontal: SPACING.lg, marginBottom: SPACING.md },
   appName:      { fontSize: 14, fontWeight: '900', letterSpacing: 1.2 },
   divider:      { height: 1, marginHorizontal: SPACING.lg, marginVertical: SPACING.sm, opacity: 0.4 },
-  navList:      { paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs, gap: 2 },
+  navList:      { paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs, gap: 2, paddingBottom: SPACING.md },
+  toolsDivider: { height: 1, marginHorizontal: SPACING.md, marginVertical: SPACING.sm, opacity: 0.3 },
+  toolsLabel:   { fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', paddingHorizontal: SPACING.md, paddingBottom: 4, marginBottom: 2 },
   navItem:      { flexDirection: 'row', alignItems: 'center', paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm + 2, gap: SPACING.sm },
   navIcon:      { fontSize: 17, width: 22, textAlign: 'center' },
   navLabel:     { fontSize: 14, flex: 1 },
