@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   View,
   Text,
@@ -23,6 +23,7 @@ import {
   useToggleCondition,
   useAddCombatant,
   useRemoveCombatant,
+  useReorderCombatants,
   useCharacters,
 } from '@runechronicle/api'
 import type { Combatant, EncounterStatus, Character } from '@runechronicle/types'
@@ -153,7 +154,6 @@ function AddCombatantModal({
 }: AddCombatantModalProps) {
   const [tab, setTab] = useState<'campaign' | 'custom'>('campaign')
 
-  // Custom form state
   const [customName, setCustomName] = useState('')
   const [customInitiative, setCustomInitiative] = useState('')
   const [customHpMax, setCustomHpMax] = useState('')
@@ -234,12 +234,10 @@ function AddCombatantModal({
             maxHeight: '80%',
           }}
         >
-          {/* Handle */}
           <View className="w-10 h-1 rounded-full self-center mb-4" style={{ backgroundColor: 'rgba(245,230,200,0.2)' }} />
 
           <Text className="text-parchment font-bold text-lg mb-4">Add Combatant</Text>
 
-          {/* Tabs */}
           <View
             className="flex-row rounded-lg mb-4 p-0.5"
             style={{ backgroundColor: 'rgba(245,230,200,0.08)' }}
@@ -307,7 +305,6 @@ function AddCombatantModal({
           ) : (
             <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 360 }}>
               <View className="gap-3">
-                {/* Name */}
                 <View>
                   <Text className="text-parchment/70 text-xs mb-1 font-medium">Name *</Text>
                   <TextInput
@@ -320,7 +317,6 @@ function AddCombatantModal({
                   />
                 </View>
 
-                {/* Initiative */}
                 <View>
                   <Text className="text-parchment/70 text-xs mb-1 font-medium">Initiative *</Text>
                   <View className="flex-row gap-2">
@@ -343,7 +339,6 @@ function AddCombatantModal({
                   </View>
                 </View>
 
-                {/* HP Max & AC */}
                 <View className="flex-row gap-3">
                   <View className="flex-1">
                     <Text className="text-parchment/70 text-xs mb-1 font-medium">HP Max</Text>
@@ -397,14 +392,24 @@ interface CombatantRowProps {
   combatant: Combatant
   encounterId: string
   isReadOnly: boolean
+  isActiveTurn: boolean
+  isFirst: boolean
+  isLast: boolean
   onConditionPick: (combatant: Combatant) => void
+  onMoveUp: () => void
+  onMoveDown: () => void
 }
 
 function CombatantRow({
   combatant,
   encounterId,
   isReadOnly,
+  isActiveTurn,
+  isFirst,
+  isLast,
   onConditionPick,
+  onMoveUp,
+  onMoveDown,
 }: CombatantRowProps) {
   const updateHP = useUpdateHP()
   const toggleCondition = useToggleCondition()
@@ -442,9 +447,24 @@ function CombatantRow({
   const hpColor = hpPct > 0.5 ? '#10B981' : hpPct > 0.25 ? '#F59E0B' : '#EF4444'
 
   return (
-    <View className="bg-white/5 rounded-xl border border-parchment/10 overflow-hidden mb-3">
-      {/* Top row: initiative + name + AC + remove */}
-      <View className="flex-row items-center px-3 pt-3 pb-2 gap-3">
+    <View
+      className="rounded-xl overflow-hidden mb-3"
+      style={{
+        borderWidth: isActiveTurn ? 1.5 : 1,
+        borderColor: isActiveTurn ? 'rgba(201,168,76,0.7)' : 'rgba(245,230,200,0.1)',
+        backgroundColor: isActiveTurn ? 'rgba(201,168,76,0.06)' : 'rgba(255,255,255,0.05)',
+      }}
+    >
+      {/* Active turn indicator stripe */}
+      {isActiveTurn && (
+        <View
+          className="absolute left-0 top-0 bottom-0 w-1"
+          style={{ backgroundColor: '#c9a84c' }}
+        />
+      )}
+
+      {/* Top row: initiative + name + AC + reorder + remove */}
+      <View className={`flex-row items-center px-3 pt-3 pb-2 gap-3 ${isActiveTurn ? 'pl-4' : ''}`}>
         {/* Initiative */}
         <View className="items-center justify-center w-10">
           <Text className="text-gold text-xl font-bold leading-none">{combatant.initiative}</Text>
@@ -480,6 +500,34 @@ function CombatantRow({
           <Text className="text-gold text-xs font-bold">{combatant.ac}</Text>
           <Text className="text-parchment/30 text-[8px] uppercase">AC</Text>
         </View>
+
+        {/* Reorder arrows */}
+        {!isReadOnly && (
+          <View className="gap-0.5">
+            <TouchableOpacity
+              onPress={onMoveUp}
+              disabled={isFirst}
+              hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
+            >
+              <Ionicons
+                name="chevron-up"
+                size={16}
+                color={isFirst ? 'rgba(245,230,200,0.15)' : 'rgba(245,230,200,0.5)'}
+              />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={onMoveDown}
+              disabled={isLast}
+              hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
+            >
+              <Ionicons
+                name="chevron-down"
+                size={16}
+                color={isLast ? 'rgba(245,230,200,0.15)' : 'rgba(245,230,200,0.5)'}
+              />
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* Remove */}
         {!isReadOnly && (
@@ -557,11 +605,24 @@ export default function CombatTrackerScreen() {
   const updateEncounter = useUpdateEncounter()
   const nextRound = useNextRound()
   const addCombatant = useAddCombatant()
+  const reorderCombatants = useReorderCombatants()
 
   const [addModalVisible, setAddModalVisible] = useState(false)
   const [conditionTarget, setConditionTarget] = useState<Combatant | null>(null)
+  const [activeTurnIndex, setActiveTurnIndex] = useState(0)
 
   const toggleCondition = useToggleCondition()
+
+  const sortedCombatants = [...(combatants ?? [])].sort(
+    (a, b) => a.sort_order - b.sort_order || b.initiative - a.initiative
+  )
+
+  // Clamp activeTurnIndex when combatants are removed mid-combat
+  useEffect(() => {
+    if (sortedCombatants.length > 0 && activeTurnIndex >= sortedCombatants.length) {
+      setActiveTurnIndex(sortedCombatants.length - 1)
+    }
+  }, [sortedCombatants.length])
 
   if (loadingEncounter || loadingCombatants) {
     return (
@@ -587,15 +648,14 @@ export default function CombatTrackerScreen() {
   const isActive = status === 'active'
   const isPlanned = status === 'planned'
 
-  const sortedCombatants = [...(combatants ?? [])].sort(
-    (a, b) => a.sort_order - b.sort_order || b.initiative - a.initiative
-  )
-
   const existingCharacterIds = new Set(
     sortedCombatants.map((c) => c.character_id).filter(Boolean) as string[]
   )
 
+  const activeCombatant = isActive ? sortedCombatants[activeTurnIndex] : null
+
   function handleStartCombat() {
+    setActiveTurnIndex(0)
     updateEncounter.mutate({ id: encId, input: { status: 'active' } })
   }
 
@@ -610,8 +670,34 @@ export default function CombatTrackerScreen() {
     ])
   }
 
-  function handleNextRound() {
-    nextRound.mutate({ id: encId, currentRound: encounter?.round ?? 0 })
+  function handleNextTurn() {
+    const next = activeTurnIndex + 1
+    if (next >= sortedCombatants.length) {
+      setActiveTurnIndex(0)
+      nextRound.mutate({ id: encId, currentRound: encounter?.round ?? 0 })
+    } else {
+      setActiveTurnIndex(next)
+    }
+  }
+
+  function handleMoveUp(index: number) {
+    if (index === 0) return
+    const updated = [...sortedCombatants]
+    ;[updated[index - 1], updated[index]] = [updated[index], updated[index - 1]]
+    reorderCombatants.mutate({
+      encounterId: encId,
+      updates: updated.map((c, i) => ({ id: c.id, sort_order: i, initiative: c.initiative })),
+    })
+  }
+
+  function handleMoveDown(index: number) {
+    if (index >= sortedCombatants.length - 1) return
+    const updated = [...sortedCombatants]
+    ;[updated[index], updated[index + 1]] = [updated[index + 1], updated[index]]
+    reorderCombatants.mutate({
+      encounterId: encId,
+      updates: updated.map((c, i) => ({ id: c.id, sort_order: i, initiative: c.initiative })),
+    })
   }
 
   async function handleAddCombatant(input: {
@@ -668,7 +754,6 @@ export default function CombatTrackerScreen() {
           )}
         </View>
 
-        {/* Encounter name + badges */}
         <Text className="text-parchment text-2xl font-bold" numberOfLines={1}>
           {encounter.name}
         </Text>
@@ -731,27 +816,47 @@ export default function CombatTrackerScreen() {
       )}
 
       {isActive && (
-        <View className="px-5 mb-3 flex-row gap-3">
-          <TouchableOpacity
-            className="flex-1 rounded-xl py-3 items-center"
-            style={{ backgroundColor: 'rgba(201,168,76,0.15)', borderWidth: 1, borderColor: 'rgba(201,168,76,0.4)' }}
-            onPress={handleNextRound}
-            disabled={nextRound.isPending}
-          >
-            {nextRound.isPending ? (
-              <ActivityIndicator color="#c9a84c" size="small" />
-            ) : (
-              <Text className="text-gold font-bold text-base">Next Round</Text>
-            )}
-          </TouchableOpacity>
-          <TouchableOpacity
-            className="rounded-xl py-3 px-4 items-center"
-            style={{ backgroundColor: 'rgba(239,68,68,0.12)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)' }}
-            onPress={handleEndCombat}
-            disabled={updateEncounter.isPending}
-          >
-            <Text className="text-red-400 font-bold text-base">End Combat</Text>
-          </TouchableOpacity>
+        <View className="px-5 mb-3 gap-2">
+          {/* Active turn label */}
+          {activeCombatant && (
+            <View
+              className="flex-row items-center gap-2 rounded-lg px-3 py-2"
+              style={{ backgroundColor: 'rgba(201,168,76,0.08)', borderWidth: 1, borderColor: 'rgba(201,168,76,0.2)' }}
+            >
+              <Ionicons name="flash" size={14} color="#c9a84c" />
+              <Text className="text-gold text-xs font-semibold flex-1" numberOfLines={1}>
+                {activeCombatant.name}'s turn
+              </Text>
+              <Text className="text-parchment/40 text-xs">
+                {activeTurnIndex + 1} / {sortedCombatants.length}
+              </Text>
+            </View>
+          )}
+
+          <View className="flex-row gap-3">
+            <TouchableOpacity
+              className="flex-1 rounded-xl py-3 items-center"
+              style={{ backgroundColor: 'rgba(201,168,76,0.15)', borderWidth: 1, borderColor: 'rgba(201,168,76,0.4)' }}
+              onPress={handleNextTurn}
+              disabled={nextRound.isPending || sortedCombatants.length === 0}
+            >
+              {nextRound.isPending ? (
+                <ActivityIndicator color="#c9a84c" size="small" />
+              ) : (
+                <Text className="text-gold font-bold text-base">
+                  {activeTurnIndex + 1 >= sortedCombatants.length ? 'Next Round →' : 'Next Turn →'}
+                </Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              className="rounded-xl py-3 px-4 items-center"
+              style={{ backgroundColor: 'rgba(239,68,68,0.12)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)' }}
+              onPress={handleEndCombat}
+              disabled={updateEncounter.isPending}
+            >
+              <Text className="text-red-400 font-bold text-base">End Combat</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       )}
 
@@ -768,12 +873,17 @@ export default function CombatTrackerScreen() {
             </Text>
           </View>
         }
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <CombatantRow
             combatant={item}
             encounterId={encId}
             isReadOnly={isCompleted}
+            isActiveTurn={isActive && index === activeTurnIndex}
+            isFirst={index === 0}
+            isLast={index === sortedCombatants.length - 1}
             onConditionPick={handleConditionPick}
+            onMoveUp={() => handleMoveUp(index)}
+            onMoveDown={() => handleMoveDown(index)}
           />
         )}
       />

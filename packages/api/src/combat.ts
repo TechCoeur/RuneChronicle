@@ -129,10 +129,12 @@ export async function toggleCondition(
 export async function reorderCombatants(
   updates: Array<{ id: string; sort_order: number; initiative: number }>
 ): Promise<void> {
-  for (const update of updates) {
-    await supabase
-      .from('combatants')
-      .update({ sort_order: update.sort_order, initiative: update.initiative })
-      .eq('id', update.id)
-  }
+  await Promise.all(
+    updates.map((update) =>
+      supabase
+        .from('combatants')
+        .update({ sort_order: update.sort_order, initiative: update.initiative })
+        .eq('id', update.id)
+    )
+  )
 }

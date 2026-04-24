@@ -1,4 +1,4 @@
-import { View, Platform, StyleSheet } from 'react-native'
+import { View, Platform, StyleSheet, useWindowDimensions } from 'react-native'
 import { Tabs, Redirect } from 'expo-router'
 import { StatusBar } from 'react-native'
 import { useAuth } from '@runechronicle/api'
@@ -8,24 +8,27 @@ import { AppTabBar } from '@/components/AppTabBar'
 import { AppHeader } from '@/components/AppHeader'
 import { AppSidebar } from '@/components/AppSidebar'
 
-const isWeb = Platform.OS === 'web'
+const SIDEBAR_BREAKPOINT = 768
 
 export default function AppLayout() {
   const { session } = useAuth()
   const { theme } = useTheme()
   const c = theme.colors
+  const { width } = useWindowDimensions()
+
+  // Show sidebar only on web at tablet/desktop widths
+  const showSidebar = Platform.OS === 'web' && width >= SIDEBAR_BREAKPOINT
 
   if (!session) return <Redirect href="/(auth)/sign-in" />
 
   return (
     <ThemeBackground>
       <StatusBar barStyle="light-content" backgroundColor={c.bg} />
-      {!isWeb && <AppHeader />}
-      <View style={[styles.root, isWeb && styles.rootWeb]}>
-        {isWeb && <AppSidebar />}
+      <View style={[styles.root, showSidebar && styles.rootWide]}>
+        {showSidebar && <AppSidebar />}
         <View style={styles.content}>
           <Tabs
-            tabBar={isWeb ? () => null : (props) => <AppTabBar {...props} />}
+            tabBar={showSidebar ? () => null : (props) => <AppTabBar {...props} />}
             screenOptions={{ headerShown: false }}
           >
             <Tabs.Screen name="dashboard" />
@@ -44,7 +47,7 @@ export default function AppLayout() {
 }
 
 const styles = StyleSheet.create({
-  root:    { flex: 1 },
-  rootWeb: { flexDirection: 'row' },
-  content: { flex: 1 },
+  root:     { flex: 1 },
+  rootWide: { flexDirection: 'row' },
+  content:  { flex: 1 },
 })

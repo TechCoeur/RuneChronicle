@@ -1,11 +1,10 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import type { CharacterWithPlayer } from '@runechronicle/types'
+import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native'
+import type { Character } from '@runechronicle/types'
 import { useTheme } from '@/hooks/useTheme'
-import { HPTracker } from './HPTracker'
 import { SPACING } from '@/constants/designTokens'
 
 interface Props {
-  character: CharacterWithPlayer
+  character: Character
   onPress: () => void
 }
 
@@ -13,10 +12,15 @@ export function CharacterCard({ character, onPress }: Props) {
   const { theme } = useTheme()
   const c = theme.colors, b = theme.borders
 
-  const isPC = character.type === 'pc'
-  const typeBadgeColor = isPC ? '#3B82F6' : '#F97316'
-  const typeLabel = isPC ? 'PC' : 'NPC'
-  const raceLine = [character.race, character.class].filter(Boolean).join(' · ')
+  const hpPct = character.hp_max > 0 ? Math.min(character.hp_current / character.hp_max, 1) : 0
+  const subtitle = [
+    character.class && character.race
+      ? `${character.class} (${character.race})`
+      : character.class ?? character.race,
+    character.level ? `Level ${character.level}` : null,
+  ].filter(Boolean).join(' • ')
+
+  const initials = character.name.slice(0, 2).toUpperCase()
 
   return (
     <TouchableOpacity
@@ -24,45 +28,53 @@ export function CharacterCard({ character, onPress }: Props) {
       onPress={onPress}
       activeOpacity={0.82}
     >
-      <View style={styles.top}>
-        <View style={styles.nameRow}>
+      {/* Avatar */}
+      {character.image_url ? (
+        <Image source={{ uri: character.image_url }} style={styles.avatar} />
+      ) : (
+        <View style={[styles.avatarPlaceholder, { backgroundColor: c.primary + '33' }]}>
+          <Text style={[styles.avatarInitials, { color: c.primary, fontFamily: theme.fonts.heading.family }]}>
+            {initials}
+          </Text>
+        </View>
+      )}
+
+      {/* Info */}
+      <View style={styles.info}>
+        <View style={styles.topRow}>
           <Text style={[styles.name, { color: c.text, fontFamily: theme.fonts.title.family }]} numberOfLines={1}>
             {character.name}
           </Text>
-          <View style={[styles.typeBadge, { backgroundColor: typeBadgeColor + '22', borderColor: typeBadgeColor + '66' }]}>
-            <Text style={[styles.typeBadgeText, { color: typeBadgeColor }]}>{typeLabel}</Text>
-          </View>
+          <Text style={[styles.hp, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+            HP{' '}
+            <Text style={{ color: '#22c55e' }}>{character.hp_current}</Text>
+            <Text style={{ color: c.textMuted }}> / {character.hp_max}</Text>
+          </Text>
         </View>
-        {raceLine ? (
-          <Text style={[styles.raceLine, { color: c.textMuted }]}>{raceLine}</Text>
+        {subtitle ? (
+          <Text style={[styles.subtitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]} numberOfLines={1}>
+            {subtitle}
+          </Text>
         ) : null}
-
-        <View style={styles.levelBadge}>
-          <View style={[styles.levelPill, { backgroundColor: c.goldMid + '22', borderColor: c.goldMid + '66' }]}>
-            <Text style={[styles.levelText, { color: c.goldMid }]}>Lv {character.level}</Text>
-          </View>
+        {/* HP bar */}
+        <View style={[styles.hpBarBg, { backgroundColor: c.border }]}>
+          <View style={[styles.hpBarFill, { width: `${hpPct * 100}%` as any, backgroundColor: '#22c55e' }]} />
         </View>
       </View>
-
-      <HPTracker
-        current={character.hp_current}
-        max={character.hp_max}
-        onHpChange={() => {}}
-        size="sm"
-      />
     </TouchableOpacity>
   )
 }
 
 const styles = StyleSheet.create({
-  card:        { borderWidth: 1, padding: SPACING.lg, marginBottom: SPACING.sm },
-  top:         { marginBottom: SPACING.sm },
-  nameRow:     { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginBottom: 2 },
-  name:        { fontSize: 15, fontWeight: '700', flex: 1 },
-  typeBadge:   { borderWidth: 1, borderRadius: 20, paddingHorizontal: 6, paddingVertical: 2 },
-  typeBadgeText: { fontSize: 10, fontWeight: '700' },
-  raceLine:    { fontSize: 12, marginBottom: SPACING.sm },
-  levelBadge:  { position: 'absolute', top: 0, right: 0 },
-  levelPill:   { borderWidth: 1, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3 },
-  levelText:   { fontSize: 11, fontWeight: '700' },
+  card:             { flexDirection: 'row', alignItems: 'center', borderWidth: 1, padding: SPACING.md, marginBottom: SPACING.sm, gap: SPACING.md },
+  avatar:           { width: 52, height: 52, borderRadius: 26, flexShrink: 0 },
+  avatarPlaceholder:{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  avatarInitials:   { fontSize: 18, fontWeight: '700' },
+  info:             { flex: 1, gap: 3 },
+  topRow:           { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  name:             { fontSize: 16, fontWeight: '700', flex: 1, marginRight: SPACING.sm },
+  hp:               { fontSize: 13, fontWeight: '600', flexShrink: 0 },
+  subtitle:         { fontSize: 12 },
+  hpBarBg:          { height: 4, borderRadius: 2, marginTop: 4, overflow: 'hidden' },
+  hpBarFill:        { height: '100%', borderRadius: 2 },
 })

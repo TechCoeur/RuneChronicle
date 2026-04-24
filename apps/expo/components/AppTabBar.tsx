@@ -1,134 +1,62 @@
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native'
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs'
-import { LinearGradient } from 'expo-linear-gradient'
+import { Ionicons } from '@expo/vector-icons'
 import { useTheme } from '@/hooks/useTheme'
-import { SPACING } from '@/constants/designTokens'
 
-const TAB_ICONS: Record<string, string> = {
-  dashboard:  '◈',
-  characters: '🧙',
-  campaigns:  '⚔',
-  combat:     '🛡',
-  notes:      '📝',
-}
+type IoniconName = React.ComponentProps<typeof Ionicons>['name']
 
-const TAB_LABELS: Record<string, string> = {
-  dashboard:  'Home',
-  characters: 'Characters',
-  campaigns:  'Campaigns',
-  combat:     'Combat',
-  notes:      'Notes',
+const TAB_CONFIG: Record<string, { label: string; icon: IoniconName; iconActive: IoniconName }> = {
+  dashboard:  { label: 'Dashboard',  icon: 'home-outline',          iconActive: 'home' },
+  characters: { label: 'Characters', icon: 'person-outline',         iconActive: 'person' },
+  campaigns:  { label: 'Campaigns',  icon: 'book-outline',           iconActive: 'book' },
+  combat:     { label: 'Combat',     icon: 'flash-outline',          iconActive: 'flash' },
+  notes:      { label: 'Notes',      icon: 'document-text-outline',  iconActive: 'document-text' },
 }
 
 export function AppTabBar({ state, navigation }: BottomTabBarProps) {
   const { theme } = useTheme()
   const c = theme.colors
-  const btn = theme.buttons.gold
 
   return (
-    <View style={[styles.wrapper, { backgroundColor: c.surface, borderTopColor: c.border + '88' }]}>
-      {/* Glow line */}
-      <View style={[styles.glowLine, { backgroundColor: c.goldMid }]} />
-
+    <View style={[styles.wrapper, { backgroundColor: c.surface, borderTopColor: c.border + '44' }]}>
       <View style={styles.row}>
         {state.routes.map((route, index) => {
-          // Normalize "profile/index" → "profile", "campaigns/index" → "campaigns", etc.
           const tabKey = route.name.split('/')[0]
+          const config = TAB_CONFIG[tabKey]
+          if (!config) return null
           const isFocused = state.index === index
-          const isDice = tabKey === 'combat'
 
           const onPress = () => {
-            const event = navigation.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            })
-            if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(route.name)
-            }
-          }
-
-          if (isDice) {
-            return (
-              <View key={route.key} style={styles.diceWrap}>
-                <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={styles.diceTouchable}>
-                  <LinearGradient
-                    colors={btn.bg as [string, string]}
-                    start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                    style={[
-                      styles.diceBtn,
-                      isFocused && { shadowColor: c.goldMid, shadowOpacity: 0.7, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 12 },
-                    ]}
-                  >
-                    <Text style={styles.diceIcon}>{TAB_ICONS.combat}</Text>
-                  </LinearGradient>
-                </TouchableOpacity>
-                <Text style={[styles.diceLabel, { color: isFocused ? c.goldMid : c.textMuted, fontFamily: theme.fonts.caption.family }]}>
-                  {TAB_LABELS.combat}
-                </Text>
-              </View>
-            )
+            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
+            if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name)
           }
 
           return (
-            <TouchableOpacity
-              key={route.key}
-              style={styles.tab}
-              onPress={onPress}
-              activeOpacity={0.7}
-            >
-              <View style={[
-                styles.tabInner,
-                isFocused && { backgroundColor: c.primary + '22', borderRadius: 10, paddingHorizontal: SPACING.sm },
-              ]}>
-                <Text style={[styles.tabIcon, { opacity: isFocused ? 1 : 0.45 }]}>
-                  {TAB_ICONS[tabKey] ?? '●'}
-                </Text>
-                <Text
-                  style={[
-                    styles.tabLabel,
-                    {
-                      color: isFocused ? c.gem : c.textMuted,
-                      fontFamily: theme.fonts.caption.family,
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {TAB_LABELS[tabKey] ?? tabKey}
-                </Text>
-              </View>
+            <TouchableOpacity key={route.key} style={styles.tab} onPress={onPress} activeOpacity={0.7}>
+              <Ionicons
+                name={isFocused ? config.iconActive : config.icon}
+                size={22}
+                color={isFocused ? c.primary : c.textMuted}
+              />
+              <Text
+                style={[styles.label, { color: isFocused ? c.primary : c.textMuted, fontFamily: theme.fonts.caption.family }]}
+                numberOfLines={1}
+              >
+                {config.label}
+              </Text>
             </TouchableOpacity>
           )
         })}
       </View>
-
-      {/* Bottom safe area fill */}
-      {Platform.OS === 'ios' && (
-        <View style={[styles.safeArea, { backgroundColor: c.surface }]} />
-      )}
+      {Platform.OS === 'ios' && <View style={[styles.safeArea, { backgroundColor: c.surface }]} />}
     </View>
   )
 }
 
-const DICE_SIZE = 60
-
 const styles = StyleSheet.create({
-  wrapper:     { borderTopWidth: 1, position: 'relative' },
-  glowLine:    { height: 1, opacity: 0.25, width: '100%' },
-  row:         { flexDirection: 'row', alignItems: 'flex-end', height: 64, paddingHorizontal: SPACING.sm },
-  tab:         { flex: 1, alignItems: 'center', justifyContent: 'center', height: 64 },
-  tabInner:    { alignItems: 'center', gap: 3, paddingTop: 8, paddingBottom: 4 },
-  tabIcon:     { fontSize: 22 },
-  tabLabel:    { fontSize: 9, letterSpacing: 1.5, textTransform: 'uppercase' },
-  diceWrap:    { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 6 },
-  diceTouchable: { marginBottom: 2 },
-  diceBtn:     {
-    width: DICE_SIZE, height: DICE_SIZE, borderRadius: DICE_SIZE / 2,
-    alignItems: 'center', justifyContent: 'center',
-    marginBottom: -16,
-    ...Platform.select({ ios: { shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: -2 } }, android: { elevation: 10 } }),
-  },
-  diceIcon:    { fontSize: 26 },
-  diceLabel:   { fontSize: 9, letterSpacing: 1.5, textTransform: 'uppercase', marginTop: 20 },
-  safeArea:    { height: 20 },
+  wrapper:  { borderTopWidth: 1 },
+  row:      { flexDirection: 'row', height: 60 },
+  tab:      { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  label:    { fontSize: 10, letterSpacing: 0.3 },
+  safeArea: { height: 20 },
 })
