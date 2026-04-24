@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router'
+import { useTheme } from '@/hooks/useTheme'
 
 export default function CombatLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />
+  const { theme } = useTheme()
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.bg } }} />
 }
