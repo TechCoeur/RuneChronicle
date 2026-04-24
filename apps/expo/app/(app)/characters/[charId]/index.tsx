@@ -26,6 +26,7 @@ import {
 import type { CharacterItem, CharacterSpell, SpellSlot, D6Stats } from '@runechronicle/types'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
+import { getDefaultActions } from '@/constants/dnd5e'
 import { DiceRollToast } from '@/components/DiceRollToast'
 import type { RollToastData } from '@/components/DiceRollToast'
 import { rollDice, formatRollEntry, d20Formula } from '@/utils/diceRoller'
@@ -74,7 +75,7 @@ const SAVING_THROWS: { ability: keyof D6Stats; label: string }[] = [
   { ability: 'cha', label: 'CHA' },
 ]
 
-const ACTIONS = [
+const CORE_ACTIONS = [
   { label: 'Attack',    desc: 'Make a weapon attack' },
   { label: 'Dash',      desc: 'Double movement speed' },
   { label: 'Dodge',     desc: 'Attacks at disadvantage' },
@@ -169,6 +170,11 @@ export default function CharacterSheetScreen() {
   const proficiencies: string[] = character.skill_proficiencies ?? []
   const expertises: string[] = character.expertise ?? []
   const saveProficiencies: string[] = character.save_proficiencies ?? []
+  const classRaceActions = getDefaultActions(character.class ?? undefined, character.race ?? undefined, character.level)
+  const actionsToShow = [
+    ...CORE_ACTIONS,
+    ...classRaceActions.map((action) => ({ label: action.name, desc: action.desc })),
+  ]
 
   return (
     <View style={[styles.fill, { backgroundColor: c.bg }]}>
@@ -396,7 +402,7 @@ export default function CharacterSheetScreen() {
               <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
                 <Text style={[styles.cardTitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>ACTIONS</Text>
                 <View style={styles.actionPills}>
-                  {ACTIONS.map((a) => (
+                  {actionsToShow.map((a) => (
                     <View key={a.label} style={[styles.actionPill, { borderColor: c.border }]}>
                       <Text style={[styles.actionPillText, { color: c.text, fontFamily: theme.fonts.body.family }]}>{a.label}</Text>
                     </View>

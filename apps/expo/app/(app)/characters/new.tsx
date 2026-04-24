@@ -5,14 +5,15 @@ import {
 } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import { useCreateCharacter, useAddCharacterItem } from '@runechronicle/api'
+import { useCreateCharacter, useAddCharacterItem, useAddCharacterSpell } from '@runechronicle/api'
 import type { CharacterType } from '@runechronicle/types'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
 import {
   RACES, CLASSES, computeStats,
   getClassSaveProficiencies, getClassSkillChoices, getInitialSkillProficiencies,
-  getDefaultSpellSlots, getSuggestedMaxHp,
+  getDefaultSpellSlots, getDefaultStarterSpells, getSuggestedMaxHp,
+  getRaceSkillProficiencies, getStartingItemsForClassAndRace,
   type StatKey, type StartingItem,
 } from '@/constants/dnd5e'
 import { OptionPickerModal, type PickerOption } from '@/components/OptionPickerModal'
@@ -46,6 +47,7 @@ export default function NewCharacterScreen() {
   const c = theme.colors, b = theme.borders
   const createCharacter = useCreateCharacter()
   const addItem = useAddCharacterItem()
+  const addSpell = useAddCharacterSpell()
 
   const [type, setType] = useState<CharacterType>('pc')
   const [name, setName] = useState('')
@@ -67,20 +69,21 @@ export default function NewCharacterScreen() {
   const [skillProficiencies, setSkillProficiencies] = useState<string[]>([])
   const [skillChoiceOptions, setSkillChoiceOptions] = useState<string[]>([])
   const [skillChoiceLimit, setSkillChoiceLimit] = useState(0)
+  const [raceSkillProficiencies, setRaceSkillProficiencies] = useState<string[]>([])
   // Starting equipment — keyed by item name; true = will be added
   const [itemsChecked, setItemsChecked] = useState<Record<string, boolean>>({})
 
-  // Reset starting items whenever the class changes
+  // Reset starting items whenever class/race changes
   useEffect(() => {
-    const cls = CLASSES.find((c) => c.name === charClass)
-    if (cls) {
-      const defaults: Record<string, boolean> = {}
-      cls.startingItems.forEach((item) => { defaults[item.name] = true })
-      setItemsChecked(defaults)
+    const startingItems = getStartingItemsForClassAndRace(charClass || undefined, race || undefined)
+    if (startingItems.length > 0) {
+      const defaultsChecked: Record<string, boolean> = {}
+      startingItems.forEach((item) => { defaultsChecked[item.name] = true })
+      setItemsChecked(defaultsChecked)
     } else {
       setItemsChecked({})
     }
-  }, [charClass])
+  }, [charClass, race])
 
   // Auto-compute stats whenever class, race, or level changes
   const autoCompute = useCallback(() => {
@@ -112,11 +115,14 @@ export default function NewCharacterScreen() {
     }
     const saves = getClassSaveProficiencies(charClass)
     const choices = getClassSkillChoices(charClass)
+    const raceSkills = getRaceSkillProficiencies(race)
+    const defaultClassSkills = getInitialSkillProficiencies(charClass)
     setSaveProficiencies(saves)
     setSkillChoiceOptions(choices.options)
     setSkillChoiceLimit(choices.choose)
-    setSkillProficiencies(getInitialSkillProficiencies(charClass))
-  }, [type, charClass])
+    setRaceSkillProficiencies(raceSkills)
+    setSkillProficiencies([...new Set([...defaultClassSkills, ...raceSkills])])
+  }, [type, charClass, race])
 
   // Auto-suggest HP from class hit die, level, and CON modifier.
   useEffect(() => {
@@ -136,12 +142,16 @@ export default function NewCharacterScreen() {
   function parseNum(v: string, fb: number) { const n = parseInt(v, 10); return isNaN(n) ? fb : Math.max(0, n) }
 
   function toggleSkillProficiency(skill: string) {
+    if (raceSkillProficiencies.includes(skill)) {
+      Alert.alert('Racial Proficiency', `${skill} is granted by your selected race.`)
+      return
+    }
     const isSelected = skillProficiencies.includes(skill)
     if (isSelected) {
       setSkillProficiencies((prev) => prev.filter((s) => s !== skill))
       return
     }
-    const selectedClassSkills = skillProficiencies.filter((s) => skillChoiceOptions.includes(s)).length
+    const selectedClassSkills = skillProficiencies.filter((s) => skillChoiceOptions.includes(s) && !raceSkillProficiencies.includes(s)).length
     if (selectedClassSkills >= skillChoiceLimit) {
       Alert.alert('Skill Limit', `You can select up to ${skillChoiceLimit} class skills.`)
       return
@@ -171,20 +181,32 @@ export default function NewCharacterScreen() {
         is_alive: true,
       })
 
-      // Seed starting inventory for the chosen class
-      const cls = CLASSES.find((cl) => cl.name === charClass)
-      if (cls && type === 'pc') {
-        const toAdd = cls.startingItems.filter((item) => itemsChecked[item.name] !== false)
-        await Promise.all(
-          toAdd.map((item: StartingItem) =>
+      // Seed class/race-appropriate inventory and starter spells
+      if (type === 'pc') {
+        const startingItems = getStartingItemsForClassAndRace(charClass || undefined, race || undefined)
+        const toAdd = startingItems.filter((item) => itemsChecked[item.name] !== false)
+        const starterSpells = getDefaultStarterSpells(charClass || undefined, parseLevel(level))
+        await Promise.all([
+          ...toAdd.map((item: StartingItem) =>
             addItem.mutateAsync({
               character_id: character.id,
               name: item.name,
               quantity: item.quantity,
               description: item.description,
             })
-          )
-        )
+          ),
+          ...starterSpells.map((spell) =>
+            addSpell.mutateAsync({
+              character_id: character.id,
+              name: spell.name,
+              level: spell.level,
+              school: spell.school,
+              description: spell.description,
+              is_prepared: spell.is_prepared ?? spell.level === 0,
+              is_known: spell.is_known ?? true,
+            })
+          ),
+        ])
       }
 
       router.back()
@@ -412,9 +434,9 @@ export default function NewCharacterScreen() {
 
         {/* ── Starting Equipment ── */}
         {type === 'pc' && charClass !== '' && (() => {
-          const cls = CLASSES.find((cl) => cl.name === charClass)
-          if (!cls) return null
-          const checkedCount = cls.startingItems.filter((i) => itemsChecked[i.name] !== false).length
+          const startingItems = getStartingItemsForClassAndRace(charClass || undefined, race || undefined)
+          if (startingItems.length === 0) return null
+          const checkedCount = startingItems.filter((i) => itemsChecked[i.name] !== false).length
           return (
             <View style={sectionStyle}>
               <View style={styles.sectionHeaderRow}>
@@ -423,25 +445,25 @@ export default function NewCharacterScreen() {
                     Starting Equipment
                   </Text>
                   <Text style={[styles.computedNote, { color: c.textFaint }]}>
-                    {checkedCount} of {cls.startingItems.length} items selected
+                    {checkedCount} of {startingItems.length} items selected (class + race defaults)
                   </Text>
                 </View>
                 <TouchableOpacity
                   onPress={() => {
-                    const allChecked = cls.startingItems.every((i) => itemsChecked[i.name] !== false)
+                    const allChecked = startingItems.every((i) => itemsChecked[i.name] !== false)
                     const next: Record<string, boolean> = {}
-                    cls.startingItems.forEach((i) => { next[i.name] = !allChecked })
+                    startingItems.forEach((i) => { next[i.name] = !allChecked })
                     setItemsChecked(next)
                   }}
                   style={[styles.recalcBtn, { borderColor: c.goldMid + '66', borderRadius: b.full }]}
                 >
                   <Text style={[styles.recalcText, { color: c.goldMid, fontFamily: theme.fonts.caption.family }]}>
-                    {cls.startingItems.every((i) => itemsChecked[i.name] !== false) ? 'Deselect All' : 'Select All'}
+                    {startingItems.every((i) => itemsChecked[i.name] !== false) ? 'Deselect All' : 'Select All'}
                   </Text>
                 </TouchableOpacity>
               </View>
 
-              {cls.startingItems.map((item) => {
+              {startingItems.map((item) => {
                 const checked = itemsChecked[item.name] !== false
                 return (
                   <TouchableOpacity
@@ -488,10 +510,10 @@ export default function NewCharacterScreen() {
 
         {/* Submit */}
         <TouchableOpacity
-          style={[styles.submitBtn, { backgroundColor: (createCharacter.isPending || addItem.isPending) ? c.goldMid + '66' : c.goldMid, borderRadius: b.lg }]}
-          onPress={handleSubmit} disabled={createCharacter.isPending || addItem.isPending} activeOpacity={0.85}
+          style={[styles.submitBtn, { backgroundColor: (createCharacter.isPending || addItem.isPending || addSpell.isPending) ? c.goldMid + '66' : c.goldMid, borderRadius: b.lg }]}
+          onPress={handleSubmit} disabled={createCharacter.isPending || addItem.isPending || addSpell.isPending} activeOpacity={0.85}
         >
-          {(createCharacter.isPending || addItem.isPending)
+          {(createCharacter.isPending || addItem.isPending || addSpell.isPending)
             ? <ActivityIndicator color={c.bg} />
             : <Text style={[styles.submitText, { color: c.bg, fontFamily: theme.fonts.btn.family }]}>Create Character</Text>
           }

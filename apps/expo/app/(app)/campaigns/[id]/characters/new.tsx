@@ -11,12 +11,13 @@ import {
   ActivityIndicator,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useCreateCharacter, useAddCharacterItem } from '@runechronicle/api'
+import { useCreateCharacter, useAddCharacterItem, useAddCharacterSpell } from '@runechronicle/api'
 import type { CharacterType } from '@runechronicle/types'
 import {
-  CLASSES, RACES, computeStats,
+  RACES, computeStats,
   getClassSaveProficiencies, getInitialSkillProficiencies,
-  getDefaultSpellSlots, getSuggestedMaxHp,
+  getDefaultSpellSlots, getDefaultStarterSpells, getSuggestedMaxHp,
+  getRaceSkillProficiencies, getStartingItemsForClassAndRace,
   type StartingItem,
 } from '@/constants/dnd5e'
 
@@ -83,6 +84,7 @@ export default function NewCharacterScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const createCharacter = useCreateCharacter()
   const addItem = useAddCharacterItem()
+  const addSpell = useAddCharacterSpell()
 
   const [type, setType] = useState<CharacterType>('pc')
   const [name, setName] = useState('')
@@ -132,8 +134,13 @@ export default function NewCharacterScreen() {
       return
     }
     setSaveProficiencies(getClassSaveProficiencies(charClass))
-    setSkillProficiencies(getInitialSkillProficiencies(charClass))
-  }, [type, charClass])
+    setSkillProficiencies([
+      ...new Set([
+        ...getInitialSkillProficiencies(charClass),
+        ...getRaceSkillProficiencies(race),
+      ]),
+    ])
+  }, [type, charClass, race])
 
   useEffect(() => {
     if (type !== 'pc') return
@@ -194,17 +201,31 @@ export default function NewCharacterScreen() {
         is_alive: true,
       })
 
-      const cls = CLASSES.find((cl) => cl.name.toLowerCase() === charClass.trim().toLowerCase())
-      if (cls && type === 'pc') {
+      if (type === 'pc') {
+        const startingItems = getStartingItemsForClassAndRace(charClass || undefined, race || undefined)
+        const starterSpells = getDefaultStarterSpells(charClass || undefined, parseLevel(level))
         await Promise.all(
-          cls.startingItems.map((item: StartingItem) =>
-            addItem.mutateAsync({
-              character_id: character.id,
-              name: item.name,
-              quantity: item.quantity,
-              description: item.description,
-            })
-          )
+          [
+            ...startingItems.map((item: StartingItem) =>
+              addItem.mutateAsync({
+                character_id: character.id,
+                name: item.name,
+                quantity: item.quantity,
+                description: item.description,
+              })
+            ),
+            ...starterSpells.map((spell) =>
+              addSpell.mutateAsync({
+                character_id: character.id,
+                name: spell.name,
+                level: spell.level,
+                school: spell.school,
+                description: spell.description,
+                is_prepared: spell.is_prepared ?? spell.level === 0,
+                is_known: spell.is_known ?? true,
+              })
+            ),
+          ]
         )
       }
       router.back()
@@ -372,12 +393,12 @@ export default function NewCharacterScreen() {
         <View className="mx-5">
           <TouchableOpacity
             className={`rounded-lg py-4 items-center ${
-              createCharacter.isPending ? 'bg-gold/40' : 'bg-gold'
+              (createCharacter.isPending || addItem.isPending || addSpell.isPending) ? 'bg-gold/40' : 'bg-gold'
             }`}
             onPress={handleSubmit}
-            disabled={createCharacter.isPending}
+            disabled={createCharacter.isPending || addItem.isPending || addSpell.isPending}
           >
-            {createCharacter.isPending ? (
+            {(createCharacter.isPending || addItem.isPending || addSpell.isPending) ? (
               <ActivityIndicator color="#0f0520" />
             ) : (
               <Text className="text-ink font-bold text-base">Create Character</Text>

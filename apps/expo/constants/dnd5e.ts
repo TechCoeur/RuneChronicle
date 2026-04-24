@@ -69,6 +69,21 @@ export interface StartingItem {
   description?: string
 }
 
+export interface DefaultAction {
+  name: string
+  desc: string
+  minLevel?: number
+}
+
+export interface StarterSpell {
+  name: string
+  level: number
+  school?: string
+  description?: string
+  is_prepared?: boolean
+  is_known?: boolean
+}
+
 // ─── Classes ───────────────────────────────────────────────────────────────────
 export interface DnDClass {
   name:          string
@@ -268,6 +283,127 @@ const CLASS_DEFAULTS: Record<string, ClassDefaults> = {
   'blood hunter': { saveProficiencies: ['str', 'dex'], skillChoices: { choose: 3, options: ['Acrobatics', 'Arcana', 'Athletics', 'History', 'Insight', 'Investigation', 'Religion', 'Survival'] }, spellcasting: 'none' },
 }
 
+const RACE_SKILL_PROFICIENCIES: Record<string, string[]> = {
+  'high elf': ['Perception'],
+  'wood elf': ['Perception'],
+  'dark elf (drow)': ['Perception'],
+  'half-elf': ['Persuasion', 'Insight'],
+  'half-orc': ['Intimidation'],
+  tabaxi: ['Perception', 'Stealth'],
+  kenku: ['Stealth', 'Sleight of Hand'],
+  goliath: ['Athletics'],
+}
+
+const RACE_STARTING_ITEMS: Record<string, StartingItem[]> = {
+  'dragonborn': [{ name: 'Traveler Clothes', quantity: 1, description: 'Sturdy garments fitted for your draconic build' }],
+  tabaxi: [{ name: 'Climbing Claws Wraps', quantity: 1, description: 'Wrist wraps used to protect your claws while climbing' }],
+  tortle: [{ name: 'Shell Repair Kit', quantity: 1, description: 'Basic polish and resin for shell maintenance' }],
+}
+
+const CLASS_ACTIONS: Record<string, DefaultAction[]> = {
+  barbarian: [
+    { name: 'Rage', desc: 'Bonus action: enter rage for damage bonus and resistance.' },
+    { name: 'Reckless Attack', desc: 'Gain advantage on STR attacks; attacks against you gain advantage until your next turn.', minLevel: 2 },
+  ],
+  bard: [{ name: 'Bardic Inspiration', desc: 'Bonus action: grant an ally an inspiration die.' }],
+  cleric: [{ name: 'Turn Undead', desc: 'Present holy symbol to force undead to flee.', minLevel: 2 }],
+  druid: [{ name: 'Wild Shape', desc: 'Transform into a beast form.', minLevel: 2 }],
+  fighter: [
+    { name: 'Second Wind', desc: 'Bonus action: regain 1d10 + fighter level HP.' },
+    { name: 'Action Surge', desc: 'Take one additional action on your turn.', minLevel: 2 },
+  ],
+  monk: [
+    { name: 'Martial Arts', desc: 'Use DEX for monk weapons/unarmed strikes and make bonus unarmed attack.' },
+    { name: 'Flurry of Blows', desc: 'Spend 1 ki to make two unarmed strikes as a bonus action.', minLevel: 2 },
+    { name: 'Patient Defense', desc: 'Spend 1 ki to take the Dodge action as a bonus action.', minLevel: 2 },
+    { name: 'Step of the Wind', desc: 'Spend 1 ki to Dash/Disengage as a bonus action.', minLevel: 2 },
+  ],
+  paladin: [
+    { name: 'Lay on Hands', desc: 'Action: heal a creature from your healing pool.' },
+    { name: 'Divine Smite', desc: 'Spend a spell slot on hit to deal radiant damage.', minLevel: 2 },
+  ],
+  ranger: [{ name: 'Favored Enemy', desc: 'Gain bonuses when tracking and recalling lore about favored foes.' }],
+  rogue: [
+    { name: 'Sneak Attack', desc: 'Once per turn, deal extra damage when conditions are met.' },
+    { name: 'Cunning Action', desc: 'Bonus action: Dash, Disengage, or Hide.', minLevel: 2 },
+  ],
+  sorcerer: [{ name: 'Font of Magic', desc: 'Convert sorcery points and spell slots.', minLevel: 2 }],
+  warlock: [{ name: 'Eldritch Invocations', desc: 'Gain mystical invocations that modify your abilities.', minLevel: 2 }],
+  wizard: [{ name: 'Arcane Recovery', desc: 'Recover expended spell slots on a short rest once per day.' }],
+  artificer: [
+    { name: 'Magical Tinkering', desc: 'Imbue tiny objects with minor magical effects.' },
+    { name: 'Infuse Item', desc: 'Imbue nonmagical items with artificer infusions.', minLevel: 2 },
+  ],
+  'blood hunter': [{ name: 'Crimson Rite', desc: 'Imbue your weapon with elemental rite damage.', minLevel: 2 }],
+}
+
+const RACE_ACTIONS: Record<string, DefaultAction[]> = {
+  dragonborn: [{ name: 'Breath Weapon', desc: 'Exhale destructive energy in a cone or line.' }],
+  'dark elf (drow)': [{ name: 'Drow Magic', desc: 'Innate spellcasting from drow ancestry.' }],
+  aasimar: [{ name: 'Healing Hands', desc: 'Action: restore hit points equal to your level once per long rest.' }],
+  tabaxi: [{ name: 'Feline Agility', desc: 'Double your speed for a turn until you move 0 feet on one of your turns.' }],
+  goblin: [{ name: 'Nimble Escape', desc: 'Bonus action: Disengage or Hide each turn.' }],
+  tortle: [{ name: 'Shell Defense', desc: 'Action: retreat into your shell for defensive bonuses.' }],
+  lizardfolk: [{ name: 'Hungry Jaws', desc: 'Bonus action bite attack with temporary hit points on hit.' }],
+  goliath: [{ name: "Stone's Endurance", desc: 'Reaction: reduce damage taken by 1d12 + CON modifier.' }],
+  firbolg: [{ name: 'Hidden Step', desc: 'Bonus action: turn invisible briefly.' }],
+}
+
+const CLASS_STARTER_SPELLS: Record<string, StarterSpell[]> = {
+  bard: [
+    { name: 'Vicious Mockery', level: 0, school: 'Enchantment', is_known: true, is_prepared: true },
+    { name: 'Prestidigitation', level: 0, school: 'Transmutation', is_known: true, is_prepared: true },
+    { name: 'Healing Word', level: 1, school: 'Evocation', is_known: true, is_prepared: true },
+    { name: 'Dissonant Whispers', level: 1, school: 'Enchantment', is_known: true, is_prepared: true },
+  ],
+  cleric: [
+    { name: 'Sacred Flame', level: 0, school: 'Evocation', is_known: true, is_prepared: true },
+    { name: 'Thaumaturgy', level: 0, school: 'Transmutation', is_known: true, is_prepared: true },
+    { name: 'Guiding Bolt', level: 1, school: 'Evocation', is_known: true, is_prepared: true },
+    { name: 'Bless', level: 1, school: 'Enchantment', is_known: true, is_prepared: true },
+  ],
+  druid: [
+    { name: 'Guidance', level: 0, school: 'Divination', is_known: true, is_prepared: true },
+    { name: 'Produce Flame', level: 0, school: 'Conjuration', is_known: true, is_prepared: true },
+    { name: 'Cure Wounds', level: 1, school: 'Evocation', is_known: true, is_prepared: true },
+    { name: "Entangle", level: 1, school: 'Conjuration', is_known: true, is_prepared: true },
+  ],
+  sorcerer: [
+    { name: 'Fire Bolt', level: 0, school: 'Evocation', is_known: true, is_prepared: true },
+    { name: 'Ray of Frost', level: 0, school: 'Evocation', is_known: true, is_prepared: true },
+    { name: 'Magic Missile', level: 1, school: 'Evocation', is_known: true, is_prepared: true },
+    { name: 'Shield', level: 1, school: 'Abjuration', is_known: true, is_prepared: true },
+  ],
+  warlock: [
+    { name: 'Eldritch Blast', level: 0, school: 'Evocation', is_known: true, is_prepared: true },
+    { name: 'Mage Hand', level: 0, school: 'Conjuration', is_known: true, is_prepared: true },
+    { name: 'Hex', level: 1, school: 'Enchantment', is_known: true, is_prepared: true },
+    { name: 'Armor of Agathys', level: 1, school: 'Abjuration', is_known: true, is_prepared: true },
+  ],
+  wizard: [
+    { name: 'Fire Bolt', level: 0, school: 'Evocation', is_known: true, is_prepared: true },
+    { name: 'Mage Hand', level: 0, school: 'Conjuration', is_known: true, is_prepared: true },
+    { name: 'Magic Missile', level: 1, school: 'Evocation', is_known: true, is_prepared: true },
+    { name: 'Shield', level: 1, school: 'Abjuration', is_known: true, is_prepared: true },
+    { name: 'Detect Magic', level: 1, school: 'Divination', is_known: true, is_prepared: false },
+    { name: 'Sleep', level: 1, school: 'Enchantment', is_known: true, is_prepared: false },
+  ],
+  paladin: [
+    { name: 'Bless', level: 1, school: 'Enchantment', is_known: true, is_prepared: true },
+    { name: 'Shield of Faith', level: 1, school: 'Abjuration', is_known: true, is_prepared: true },
+  ],
+  ranger: [
+    { name: "Hunter's Mark", level: 1, school: 'Divination', is_known: true, is_prepared: true },
+    { name: 'Cure Wounds', level: 1, school: 'Evocation', is_known: true, is_prepared: true },
+  ],
+  artificer: [
+    { name: 'Mending', level: 0, school: 'Transmutation', is_known: true, is_prepared: true },
+    { name: 'Fire Bolt', level: 0, school: 'Evocation', is_known: true, is_prepared: true },
+    { name: 'Cure Wounds', level: 1, school: 'Evocation', is_known: true, is_prepared: true },
+    { name: 'Faerie Fire', level: 1, school: 'Evocation', is_known: true, is_prepared: true },
+  ],
+}
+
 const FULL_CASTER_SLOTS: number[][] = [
   [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2],
   [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1],
@@ -288,6 +424,10 @@ const WARLOCK_SLOTS: number[][] = [
 
 function normalizeClassName(className: string | undefined): string {
   return (className ?? '').trim().toLowerCase()
+}
+
+function normalizeRaceName(raceName: string | undefined): string {
+  return (raceName ?? '').trim().toLowerCase()
 }
 
 function toSpellSlots(levelConfig: number[]): SpellSlot[] {
@@ -311,6 +451,33 @@ export function getInitialSkillProficiencies(className: string | undefined): str
   return options.slice(0, choose)
 }
 
+export function getRaceSkillProficiencies(raceName: string | undefined): string[] {
+  return RACE_SKILL_PROFICIENCIES[normalizeRaceName(raceName)] ?? []
+}
+
+export function getRaceStartingItems(raceName: string | undefined): StartingItem[] {
+  return RACE_STARTING_ITEMS[normalizeRaceName(raceName)] ?? []
+}
+
+export function getStartingItemsForClassAndRace(
+  className: string | undefined,
+  raceName: string | undefined,
+): StartingItem[] {
+  const cls = getClassByName(className ?? '')
+  const merged: StartingItem[] = []
+  const seen = new Set<string>()
+  const allItems = [...(cls?.startingItems ?? []), ...getRaceStartingItems(raceName)]
+
+  for (const item of allItems) {
+    const key = item.name.trim().toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    merged.push(item)
+  }
+
+  return merged
+}
+
 export function getDefaultSpellSlots(className: string | undefined, level: number): SpellSlot[] {
   const defaults = CLASS_DEFAULTS[normalizeClassName(className)]
   if (!defaults || defaults.spellcasting === 'none') return []
@@ -321,6 +488,30 @@ export function getDefaultSpellSlots(className: string | undefined, level: numbe
   if (defaults.spellcasting === 'full') return toSpellSlots(FULL_CASTER_SLOTS[idx] ?? [])
   if (defaults.spellcasting === 'half') return toSpellSlots(HALF_CASTER_SLOTS[idx] ?? [])
   return toSpellSlots(WARLOCK_SLOTS[idx] ?? [])
+}
+
+export function getDefaultStarterSpells(
+  className: string | undefined,
+  level: number,
+): StarterSpell[] {
+  const key = normalizeClassName(className)
+  const defaults = CLASS_DEFAULTS[key]
+  if (!defaults || defaults.spellcasting === 'none') return []
+
+  const safeLevel = Math.max(1, Math.min(20, level))
+  if (defaults.spellcasting === 'half' && key !== 'artificer' && safeLevel < 2) return []
+  return CLASS_STARTER_SPELLS[key] ?? []
+}
+
+export function getDefaultActions(
+  className: string | undefined,
+  raceName: string | undefined,
+  level: number,
+): DefaultAction[] {
+  const safeLevel = Math.max(1, Math.min(20, level))
+  const classActions = (CLASS_ACTIONS[normalizeClassName(className)] ?? []).filter((a) => !a.minLevel || a.minLevel <= safeLevel)
+  const raceActions = (RACE_ACTIONS[normalizeRaceName(raceName)] ?? []).filter((a) => !a.minLevel || a.minLevel <= safeLevel)
+  return [...classActions, ...raceActions]
 }
 
 export function getSuggestedMaxHp(
