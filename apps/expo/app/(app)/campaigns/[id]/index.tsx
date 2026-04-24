@@ -416,26 +416,21 @@ export default function CampaignDetailScreen() {
   const deleteCampaign = useDeleteCampaign()
 
   const [activeTab, setActiveTab] = useState<Tab>('overview')
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const isOwner =
     campaign?.created_by === session?.user?.id ||
     campaign?.dungeon_master_id === session?.user?.id
 
-  function handleDelete() {
-    Alert.alert('Delete Campaign', `Delete "${campaign?.name}"? This cannot be undone.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete', style: 'destructive',
-        onPress: async () => {
-          try {
-            await deleteCampaign.mutateAsync(id)
-            router.replace('/(app)/campaigns')
-          } catch (err) {
-            Alert.alert('Delete failed', (err as Error).message)
-          }
-        },
-      },
-    ])
+  async function handleDelete() {
+    setDeleteError(null)
+    try {
+      await deleteCampaign.mutateAsync(id)
+      router.replace('/(app)/campaigns')
+    } catch (err) {
+      setDeleteError((err as Error).message)
+    }
   }
 
   if (isLoading) {
@@ -473,7 +468,7 @@ export default function CampaignDetailScreen() {
             </TouchableOpacity>
           )}
           {isOwner && (
-            <TouchableOpacity onPress={handleDelete} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity onPress={() => { setShowDeleteConfirm(true); setDeleteError(null) }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <Ionicons name="ellipsis-horizontal" size={22} color={c.textMuted} />
             </TouchableOpacity>
           )}
@@ -515,12 +510,56 @@ export default function CampaignDetailScreen() {
           loading={updateStatus.isPending}
         />
       )}
+
+      {/* Delete confirmation modal */}
+      {showDeleteConfirm && (
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.xl ?? 20 }]}>
+            <Text style={[styles.modalTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Delete Campaign</Text>
+            <Text style={[styles.modalBody, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+              Delete "{campaign.name}"? This cannot be undone.
+            </Text>
+            {deleteError && (
+              <Text style={[styles.modalError, { color: '#ef4444' }]}>{deleteError}</Text>
+            )}
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={[styles.modalBtn, { borderColor: c.border }]}
+                onPress={() => setShowDeleteConfirm(false)}
+                disabled={deleteCampaign.isPending}
+              >
+                <Text style={[styles.modalBtnText, { color: c.text }]}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalBtn, styles.modalBtnDestructive]}
+                onPress={handleDelete}
+                disabled={deleteCampaign.isPending}
+              >
+                {deleteCampaign.isPending
+                  ? <ActivityIndicator size="small" color="#fff" />
+                  : <Text style={[styles.modalBtnText, { color: '#fff' }]}>Delete</Text>
+                }
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      )}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   fill:              { flex: 1 },
+  // Delete modal
+  modalOverlay:      { position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', zIndex: 100 },
+  modalCard:         { width: '88%', maxWidth: 400, borderWidth: 1, padding: SPACING.lg, gap: SPACING.md },
+  modalTitle:        { fontSize: 18, fontWeight: '800' },
+  modalBody:         { fontSize: 14, lineHeight: 21 },
+  modalError:        { fontSize: 13 },
+  modalActions:      { flexDirection: 'row', gap: SPACING.md, marginTop: SPACING.sm },
+  modalBtn:          { flex: 1, borderWidth: 1, borderRadius: 10, paddingVertical: SPACING.md, alignItems: 'center', justifyContent: 'center' },
+  modalBtnDestructive: { backgroundColor: '#ef4444', borderColor: '#ef4444' },
+  modalBtnText:      { fontSize: 15, fontWeight: '700' },
   // Header
   header:            { flexDirection: 'row', alignItems: 'center', paddingHorizontal: SPACING.lg, paddingBottom: SPACING.md, borderBottomWidth: 1, gap: SPACING.sm },
   headerTitle:       { flex: 1, fontSize: 17, fontWeight: '700' },

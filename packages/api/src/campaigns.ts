@@ -138,14 +138,11 @@ export async function deleteCampaign(id: string): Promise<void> {
 
   if (!rpcMissing) throw rpcError
 
-  const { data, error: updateError } = await supabase
+  const { error: updateError } = await supabase
     .from('campaigns')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', id)
     .is('deleted_at', null)
-    .select('id')
-    .maybeSingle()
 
   if (updateError) throw updateError
-  if (!data) throw new Error('Unable to delete campaign')
 }
