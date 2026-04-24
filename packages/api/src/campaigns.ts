@@ -7,6 +7,14 @@ import type {
 } from '@runechronicle/types'
 import { supabase } from './client'
 
+function withResolvedImage<T extends CampaignWithDM | Campaign>(row: T): T {
+  const fallback = (row.settings?.cover_image_url as string | undefined) ?? null
+  return {
+    ...row,
+    image_url: row.image_url ?? fallback,
+  }
+}
+
 export async function getCampaigns(): Promise<CampaignWithDM[]> {
   const { data, error } = await supabase
     .from('campaigns')
@@ -18,7 +26,7 @@ export async function getCampaigns(): Promise<CampaignWithDM[]> {
     .order('updated_at', { ascending: false })
 
   if (error) throw error
-  return (data ?? []) as CampaignWithDM[]
+  return ((data ?? []) as CampaignWithDM[]).map((row) => withResolvedImage(row))
 }
 
 export async function getCampaign(id: string): Promise<CampaignWithDM> {
@@ -33,7 +41,7 @@ export async function getCampaign(id: string): Promise<CampaignWithDM> {
     .single()
 
   if (error) throw error
-  return data as CampaignWithDM
+  return withResolvedImage(data as CampaignWithDM)
 }
 
 export async function createCampaign(input: CreateCampaignInput): Promise<Campaign> {
@@ -42,15 +50,19 @@ export async function createCampaign(input: CreateCampaignInput): Promise<Campai
 
   const dungeonMasterId = input.dungeon_master_id ?? user.id
 
+  const mergedSettings = {
+    ...(input.settings ?? {}),
+    ...(input.image_url ? { cover_image_url: input.image_url } : {}),
+  }
+
   const { data, error } = await supabase
     .from('campaigns')
     .insert({
       name: input.name,
       description: input.description ?? null,
-      image_url: input.image_url ?? null,
       dungeon_master_id: dungeonMasterId,
       created_by: user.id,
-      settings: input.settings ?? {},
+      settings: mergedSettings,
     })
     .select()
     .single()
@@ -66,14 +78,36 @@ export async function createCampaign(input: CreateCampaignInput): Promise<Campai
     joined_at: new Date().toISOString(),
   })
 
-  return data as Campaign
+  return withResolvedImage(data as Campaign)
 }
 
 export async function updateCampaign(id: string, input: UpdateCampaignInput): Promise<Campaign> {
+  let payload: UpdateCampaignInput = { ...input }
+
+  // Backward-compatible cover persistence: keep using settings JSON so
+  // this works even if image_url column migration hasn't been applied yet.
+  if (input.image_url !== undefined) {
+    const { data: current } = await supabase
+      .from('campaigns')
+      .select('settings')
+      .eq('id', id)
+      .single()
+
+    payload = {
+      ...payload,
+      settings: {
+        ...((current?.settings as Record<string, unknown>) ?? {}),
+        ...(input.settings ?? {}),
+        cover_image_url: input.image_url,
+      },
+    }
+    delete (payload as Partial<Campaign>).image_url
+  }
+
   const { data, error } = await supabase
     .from('campaigns')
     .update({
-      ...input,
+      ...payload,
       updated_at: new Date().toISOString(),
     })
     .eq('id', id)
@@ -81,7 +115,7 @@ export async function updateCampaign(id: string, input: UpdateCampaignInput): Pr
     .single()
 
   if (error) throw error
-  return data as Campaign
+  return withResolvedImage(data as Campaign)
 }
 
 export async function uploadCampaignImage(
