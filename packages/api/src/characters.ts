@@ -106,12 +106,17 @@ export async function updateCharacter(id: string, input: UpdateCharacterInput): 
 }
 
 export async function deleteCharacter(id: string): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('characters')
-    .update({ deleted_at: new Date().toISOString() })
+    .delete()
     .eq('id', id)
+    .select('id')
+    .maybeSingle()
 
   if (error) throw error
+  if (!data) {
+    throw new Error('Unable to delete character. You may not have permission.')
+  }
 }
 
 // ─── Campaign Member Characters (multi-character) ─────────────────────────────
