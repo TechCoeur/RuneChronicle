@@ -186,22 +186,33 @@ export default function EditCharacterScreen() {
   }
 
   function handleDelete() {
+    const message = `Are you sure you want to delete "${character?.name}"? This cannot be undone.`
+    const runDelete = async () => {
+      try {
+        await deleteCharacter.mutateAsync({ id: charId, campaignId: id })
+        router.replace(`/(app)/campaigns/${id}/characters`)
+      } catch (err) {
+        Alert.alert('Error', (err as Error).message)
+      }
+    }
+
+    if (Platform.OS === 'web') {
+      const browserApi = globalThis as typeof globalThis & { confirm?: (msg: string) => boolean }
+      const confirmed = browserApi.confirm ? browserApi.confirm(message) : true
+      if (!confirmed) return
+      void runDelete()
+      return
+    }
+
     Alert.alert(
       'Delete Character',
-      `Are you sure you want to delete "${character?.name}"? This cannot be undone.`,
+      message,
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteCharacter.mutateAsync({ id: charId, campaignId: id })
-              router.replace(`/(app)/campaigns/${id}/characters`)
-            } catch (err) {
-              Alert.alert('Error', (err as Error).message)
-            }
-          },
+          onPress: () => { void runDelete() },
         },
       ]
     )

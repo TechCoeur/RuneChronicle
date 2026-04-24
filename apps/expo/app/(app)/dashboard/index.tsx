@@ -57,7 +57,7 @@ function hpPercent(combatant: Combatant): number {
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets()
   const { width } = useWindowDimensions()
-  const { theme } = useTheme()
+  const { theme, isDarkMode } = useTheme()
   const c = theme.colors
   const b = theme.borders
   const isDesktop = width >= 1180
@@ -122,6 +122,10 @@ export default function DashboardScreen() {
 
   const playersOnline = (myCharacters ?? []).filter((ch) => ch.type === 'pc')
   const onlineCount = playersOnline.length
+  const activeCampaignGradient = isDarkMode
+    ? [c.panelAlt, c.panel, c.bgDeep]
+    : [c.surface, c.panelAlt, c.surface]
+  const activeCampaignImageTint = isDarkMode ? c.overlay : c.panelAlt
 
   return (
     <View style={[styles.fill, { backgroundColor: c.bg }]}>
@@ -168,12 +172,12 @@ export default function DashboardScreen() {
 
             <View style={[styles.grid4, isDesktop ? styles.grid4Desktop : styles.grid4Mobile]}>
               <LinearGradient
-                colors={['#141233', '#0d1d34', '#0a1222']}
+                colors={activeCampaignGradient as [string, string, string]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={[styles.card, styles.featureCard, { borderColor: c.border, borderRadius: b.lg }]}
               >
-                <View style={styles.featureImage} />
+                <View style={[styles.featureImage, { backgroundColor: activeCampaignImageTint }]} />
                 <View style={styles.featureBody}>
                   <Text style={[styles.miniLabel, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>ACTIVE CAMPAIGN</Text>
                   <Text style={[styles.featureTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]} numberOfLines={1}>
@@ -508,7 +512,7 @@ const styles = StyleSheet.create({
   grid3Mobile: { flexDirection: 'column' },
   card: { borderWidth: 1, padding: SPACING.md, flex: 1, minWidth: 220 },
   featureCard: { padding: 0, overflow: 'hidden', minWidth: 300, flexDirection: 'row', minHeight: 220 },
-  featureImage: { width: 86, backgroundColor: 'rgba(255,255,255,0.07)' },
+  featureImage: { width: 86 },
   featureBody: { flex: 1, padding: SPACING.md, gap: 8 },
   miniLabel: { fontSize: 11, letterSpacing: 1.1 },
   featureTitle: { fontSize: 30, fontWeight: '700' },
