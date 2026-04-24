@@ -150,7 +150,10 @@ export default function EditCharacterScreen() {
       {
         text: 'Delete', style: 'destructive',
         onPress: async () => {
-          try { await deleteCharacter.mutateAsync({ id: charId, campaignId: '' }); router.dismiss(2) }
+          try {
+            await deleteCharacter.mutateAsync({ id: charId, campaignId: character?.campaign_id })
+            router.replace('/(app)/characters')
+          }
           catch (err) { Alert.alert('Error', (err as Error).message) }
         },
       },

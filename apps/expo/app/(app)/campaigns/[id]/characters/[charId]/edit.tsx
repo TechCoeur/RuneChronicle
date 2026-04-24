@@ -197,7 +197,7 @@ export default function EditCharacterScreen() {
           onPress: async () => {
             try {
               await deleteCharacter.mutateAsync({ id: charId, campaignId: id })
-              router.dismiss(2)
+              router.replace(`/(app)/campaigns/${id}/characters`)
             } catch (err) {
               Alert.alert('Error', (err as Error).message)
             }

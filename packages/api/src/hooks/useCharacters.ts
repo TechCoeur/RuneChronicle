@@ -208,9 +208,13 @@ export function useUpdateCharacter() {
 export function useDeleteCharacter() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, campaignId }: { id: string; campaignId: string }) => deleteCharacter(id),
-    onSuccess: (_data, { campaignId }) => {
-      queryClient.invalidateQueries({ queryKey: characterKeys.all(campaignId) })
+    mutationFn: ({ id }: { id: string; campaignId?: string | null }) => deleteCharacter(id),
+    onSuccess: (_data, { id, campaignId }) => {
+      queryClient.invalidateQueries({ queryKey: characterKeys.mine() })
+      queryClient.invalidateQueries({ queryKey: characterKeys.detail(id) })
+      if (campaignId) {
+        queryClient.invalidateQueries({ queryKey: characterKeys.all(campaignId) })
+      }
     },
   })
 }
