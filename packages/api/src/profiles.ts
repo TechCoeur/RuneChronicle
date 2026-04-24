@@ -15,7 +15,7 @@ export async function getProfile(userId: string): Promise<Profile | null> {
 
 export async function updateProfile(
   userId: string,
-  input: Partial<Pick<Profile, 'username' | 'display_name' | 'avatar_url'>>
+  input: Partial<Pick<Profile, 'username' | 'display_name' | 'avatar_url' | 'theme_key' | 'dark_mode'>>
 ): Promise<Profile> {
   const { data, error } = await supabase
     .from('profiles')

@@ -186,7 +186,7 @@ export default function NewCharacterScreen() {
         const startingItems = getStartingItemsForClassAndRace(charClass || undefined, race || undefined)
         const toAdd = startingItems.filter((item) => itemsChecked[item.name] !== false)
         const starterSpells = getDefaultStarterSpells(charClass || undefined, parseLevel(level))
-        await Promise.all([
+        const seedResults = await Promise.allSettled([
           ...toAdd.map((item: StartingItem) =>
             addItem.mutateAsync({
               character_id: character.id,
@@ -207,6 +207,13 @@ export default function NewCharacterScreen() {
             })
           ),
         ])
+        const seedFailures = seedResults.filter((result) => result.status === 'rejected')
+        if (seedFailures.length > 0) {
+          Alert.alert(
+            'Character Created',
+            'Character was created, but some default equipment/spells could not be added. You can edit them from the character sheet.'
+          )
+        }
       }
 
       router.back()

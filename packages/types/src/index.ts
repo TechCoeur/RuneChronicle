@@ -15,6 +15,8 @@ export interface Profile {
   username: string | null
   display_name: string | null
   avatar_url: string | null
+  theme_key: 'parchment' | 'arcane' | 'gothic' | 'heroic' | null
+  dark_mode: boolean | null
   created_at: string
   updated_at: string
 }

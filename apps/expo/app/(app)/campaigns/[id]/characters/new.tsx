@@ -204,29 +204,34 @@ export default function NewCharacterScreen() {
       if (type === 'pc') {
         const startingItems = getStartingItemsForClassAndRace(charClass || undefined, race || undefined)
         const starterSpells = getDefaultStarterSpells(charClass || undefined, parseLevel(level))
-        await Promise.all(
-          [
-            ...startingItems.map((item: StartingItem) =>
-              addItem.mutateAsync({
-                character_id: character.id,
-                name: item.name,
-                quantity: item.quantity,
-                description: item.description,
-              })
-            ),
-            ...starterSpells.map((spell) =>
-              addSpell.mutateAsync({
-                character_id: character.id,
-                name: spell.name,
-                level: spell.level,
-                school: spell.school,
-                description: spell.description,
-                is_prepared: spell.is_prepared ?? spell.level === 0,
-                is_known: spell.is_known ?? true,
-              })
-            ),
-          ]
-        )
+        const seedResults = await Promise.allSettled([
+          ...startingItems.map((item: StartingItem) =>
+            addItem.mutateAsync({
+              character_id: character.id,
+              name: item.name,
+              quantity: item.quantity,
+              description: item.description,
+            })
+          ),
+          ...starterSpells.map((spell) =>
+            addSpell.mutateAsync({
+              character_id: character.id,
+              name: spell.name,
+              level: spell.level,
+              school: spell.school,
+              description: spell.description,
+              is_prepared: spell.is_prepared ?? spell.level === 0,
+              is_known: spell.is_known ?? true,
+            })
+          ),
+        ])
+        const seedFailures = seedResults.filter((result) => result.status === 'rejected')
+        if (seedFailures.length > 0) {
+          Alert.alert(
+            'Character Created',
+            'Character was created, but some default equipment/spells could not be added. You can edit them from the character sheet.'
+          )
+        }
       }
       router.back()
     } catch (err) {
