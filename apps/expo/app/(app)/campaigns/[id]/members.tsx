@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
+  Platform,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import {
@@ -47,6 +48,41 @@ export default function MembersScreen() {
   const isOwner =
     campaign?.created_by === session?.user?.id ||
     campaign?.dungeon_master_id === session?.user?.id
+  const isPublicJoin = (campaign?.settings?.join_mode as string | undefined) === 'public'
+
+  function buildInviteLink(token: string) {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      return `${window.location.origin}/invite/${token}`
+    }
+    return `https://runechronicle.app/invite/${token}`
+  }
+
+  function buildPublicJoinLink() {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      return `${window.location.origin}/join/${campaignId}`
+    }
+    return `https://runechronicle.app/join/${campaignId}`
+  }
+
+  async function copyLink(link: string) {
+    if (Platform.OS !== 'web') {
+      Alert.alert('Share Link', link)
+      return
+    }
+    const webClipboard = globalThis as typeof globalThis & {
+      navigator?: { clipboard?: { writeText?: (text: string) => Promise<void> } }
+    }
+    try {
+      if (webClipboard.navigator?.clipboard?.writeText) {
+        await webClipboard.navigator.clipboard.writeText(link)
+        Alert.alert('Copied', 'Link copied to clipboard.')
+      } else {
+        Alert.alert('Share Link', link)
+      }
+    } catch {
+      Alert.alert('Share Link', link)
+    }
+  }
 
   async function handleToggle(characterId: string) {
     if (!pickerMember) return
@@ -136,33 +172,55 @@ export default function MembersScreen() {
           )}
           contentContainerClassName="p-4 gap-2"
           ListHeaderComponent={
-            invitations && invitations.length > 0 ? (
-              <View className="mb-4">
-                <Text className="text-parchment/50 text-xs uppercase tracking-wider font-medium mb-2">
-                  Pending Invitations ({invitations.length})
-                </Text>
-                {invitations.map((inv: CampaignInvitation) => (
-                  <View
-                    key={inv.id}
-                    className="bg-white/5 rounded-lg px-4 py-3 mb-2 flex-row items-center justify-between border border-parchment/10"
+            <View className="mb-4">
+              {isOwner && isPublicJoin && (
+                <View className="bg-white/5 rounded-lg px-4 py-3 mb-3 border border-gold/40">
+                  <Text className="text-gold text-xs uppercase tracking-wider font-medium mb-2">Public Join Link</Text>
+                  <TouchableOpacity
+                    className="bg-gold/20 rounded-md py-2 px-3"
+                    onPress={() => copyLink(buildPublicJoinLink())}
                   >
-                    <View>
-                      <Text className="text-parchment text-sm">{inv.email ?? 'Private Invite Link'}</Text>
-                      <Text className="text-parchment/50 text-xs">{MEMBER_ROLE_LABELS[inv.role]}</Text>
-                    </View>
-                    {isOwner && (
+                    <Text className="text-gold text-xs font-semibold">Copy Public URL</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {invitations && invitations.length > 0 ? (
+                <>
+                  <Text className="text-parchment/50 text-xs uppercase tracking-wider font-medium mb-2">
+                    Pending Invitations ({invitations.length})
+                  </Text>
+                  {invitations.map((inv: CampaignInvitation) => (
+                    <View
+                      key={inv.id}
+                      className="bg-white/5 rounded-lg px-4 py-3 mb-2 border border-parchment/10"
+                    >
+                      <View className="flex-row items-center justify-between">
+                        <View>
+                          <Text className="text-parchment text-sm">{inv.email ?? 'Private Invite Link'}</Text>
+                          <Text className="text-parchment/50 text-xs">{MEMBER_ROLE_LABELS[inv.role]}</Text>
+                        </View>
+                        {isOwner && (
+                          <TouchableOpacity
+                            onPress={() =>
+                              cancelInvitation.mutate({ invitationId: inv.id, campaignId })
+                            }
+                          >
+                            <Text className="text-red-400 text-xs">Cancel</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
                       <TouchableOpacity
-                        onPress={() =>
-                          cancelInvitation.mutate({ invitationId: inv.id, campaignId })
-                        }
+                        className="bg-gold/15 rounded-md py-2 px-3 mt-2"
+                        onPress={() => copyLink(buildInviteLink(inv.token))}
                       >
-                        <Text className="text-red-400 text-xs">Cancel</Text>
+                        <Text className="text-gold text-xs font-semibold">Copy Invite URL</Text>
                       </TouchableOpacity>
-                    )}
-                  </View>
-                ))}
-              </View>
-            ) : null
+                    </View>
+                  ))}
+                </>
+              ) : null}
+            </View>
           }
           ListFooterComponent={<View className="h-8" />}
         />

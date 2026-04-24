@@ -10,6 +10,7 @@ import {
   Platform,
   ActivityIndicator,
   Image,
+  Switch,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
@@ -24,12 +25,14 @@ export default function EditCampaignScreen() {
 
   const [name, setName] = useState<string | null>(null)
   const [description, setDescription] = useState<string | null>(null)
+  const [isPublicJoin, setIsPublicJoin] = useState<boolean | null>(null)
   const [imageUri, setImageUri] = useState<string | null>(null)
   const [imageFilename, setImageFilename] = useState<string | null>(null)
 
   // Use fetched values as defaults
   const currentName = name ?? campaign?.name ?? ''
   const currentDescription = description ?? campaign?.description ?? ''
+  const currentPublicJoin = isPublicJoin ?? ((campaign?.settings?.join_mode as string | undefined) === 'public')
 
   async function handlePickImage() {
     const permResult = await ImagePicker.requestMediaLibraryPermissionsAsync()
@@ -69,6 +72,10 @@ export default function EditCampaignScreen() {
           name: currentName.trim(),
           description: currentDescription.trim() || undefined,
           image_url: imageUrl,
+          settings: {
+            ...(campaign?.settings ?? {}),
+            join_mode: currentPublicJoin ? 'public' : 'private',
+          },
         },
       })
       router.back()
@@ -113,6 +120,22 @@ export default function EditCampaignScreen() {
             onChangeText={setName}
             maxLength={100}
           />
+        </View>
+
+        {/* Description */}
+        <View className="mb-5">
+          <View className="flex-row items-center justify-between bg-white/5 rounded-lg border border-parchment/20 px-4 py-3">
+            <View className="flex-1 pr-3">
+              <Text className="text-parchment/80 text-sm font-medium">Public Join Mode</Text>
+              <Text className="text-parchment/50 text-xs mt-1">Anyone with your public URL/QR can join as a Player.</Text>
+            </View>
+            <Switch
+              value={currentPublicJoin}
+              onValueChange={setIsPublicJoin}
+              trackColor={{ false: 'rgba(245,230,200,0.25)', true: 'rgba(201,168,76,0.7)' }}
+              thumbColor={currentPublicJoin ? '#f5e6c8' : '#ddd'}
+            />
+          </View>
         </View>
 
         {/* Description */}

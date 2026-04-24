@@ -9,6 +9,7 @@ import {
   updateMemberRole,
   getPendingInvitations,
   cancelInvitation,
+  joinPublicCampaign,
 } from '../members'
 
 export const memberKeys = {
@@ -110,6 +111,18 @@ export function useCancelInvitation() {
       queryClient.invalidateQueries({
         queryKey: memberKeys.invitations(variables.campaignId),
       })
+    },
+  })
+}
+
+export function useJoinPublicCampaign() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ campaignId }: { campaignId: string }) => joinPublicCampaign(campaignId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: memberKeys.members(variables.campaignId) })
+      queryClient.invalidateQueries({ queryKey: ['campaigns'] })
+      queryClient.invalidateQueries({ queryKey: ['campaigns', variables.campaignId] })
     },
   })
 }

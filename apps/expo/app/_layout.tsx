@@ -75,17 +75,19 @@ function RootStack() {
   useEffect(() => {
     if (isLoading) return
 
-    const inApp      = segments[0] === '(app)'
-    const inAuth     = segments[0] === '(auth)'
-    const inCallback = segments[0] === 'auth'   // /auth/callback
+    const segment0 = String(segments[0] ?? '')
+    const inApp      = segment0 === '(app)'
+    const inAuth     = segment0 === '(auth)'
+    const inCallback = segment0 === 'auth'   // /auth/callback
+    const inInvite   = segment0 === 'invite'
+    const inJoin     = segment0 === 'join'
 
     if (session) {
-      // Authenticated → go to app (unless already there)
-      if (!inApp) router.replace('/(app)/campaigns')
+      // Authenticated → go to app (unless already on app/invite/join/callback)
+      if (!inApp && !inInvite && !inJoin && !inCallback) router.replace('/(app)/campaigns')
     } else {
-      // Not authenticated → go to sign-in (skip while on callback page so
-      // it can finish exchanging the code before we redirect away)
-      if (!inAuth && !inCallback) router.replace('/(auth)/sign-in')
+      // Not authenticated → go to sign-in (skip callback/invite/join pages).
+      if (!inAuth && !inCallback && !inInvite && !inJoin) router.replace('/(auth)/sign-in')
     }
   }, [session, isLoading, segments])
 
@@ -96,6 +98,7 @@ function RootStack() {
       <Stack.Screen name="(app)" options={{ headerShown: false }} />
       <Stack.Screen name="auth/callback" />
       <Stack.Screen name="invite/[token]" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="join/[campaignId]" options={{ presentation: 'modal' }} />
     </Stack>
   )
 }

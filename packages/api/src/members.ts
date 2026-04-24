@@ -105,3 +105,12 @@ export async function cancelInvitation(invitationId: string): Promise<void> {
 
   if (error) throw error
 }
+
+export async function joinPublicCampaign(campaignId: string): Promise<void> {
+  const { data, error } = await supabase.rpc('join_public_campaign', {
+    p_campaign_id: campaignId,
+  })
+
+  if (error) throw error
+  if (data?.error) throw new Error(data.error)
+}

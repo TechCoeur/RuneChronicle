@@ -33,6 +33,7 @@ export {
   acceptInvitation,
   declineInvitation,
   cancelInvitation,
+  joinPublicCampaign,
 } from './members'
 
 // Profiles
@@ -120,6 +121,7 @@ export {
   useRemoveMember,
   useUpdateMemberRole,
   useCancelInvitation,
+  useJoinPublicCampaign,
   memberKeys,
 } from './hooks/useMembers'
 

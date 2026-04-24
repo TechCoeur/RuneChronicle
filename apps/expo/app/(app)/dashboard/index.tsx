@@ -7,6 +7,7 @@ import {
   StyleSheet,
   TextInput,
   useWindowDimensions,
+  Image,
 } from 'react-native'
 import { router } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -177,7 +178,14 @@ export default function DashboardScreen() {
                 end={{ x: 1, y: 1 }}
                 style={[styles.card, styles.featureCard, { borderColor: c.border, borderRadius: b.lg }]}
               >
-                <View style={[styles.featureImage, { backgroundColor: activeCampaignImageTint }]} />
+                {activeCampaign?.image_url ? (
+                  <Image
+                    source={{ uri: activeCampaign.image_url }}
+                    style={[styles.featureImage, { borderTopLeftRadius: b.lg, borderBottomLeftRadius: b.lg }]}
+                  />
+                ) : (
+                  <View style={[styles.featureImage, { backgroundColor: activeCampaignImageTint }]} />
+                )}
                 <View style={styles.featureBody}>
                   <Text style={[styles.miniLabel, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>ACTIVE CAMPAIGN</Text>
                   <Text style={[styles.featureTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]} numberOfLines={1}>
@@ -347,10 +355,17 @@ export default function DashboardScreen() {
                   onPress={() => router.push(`/(app)/campaigns/${campaign.id}`)}
                   activeOpacity={0.85}
                 >
-                  <LinearGradient
-                    colors={idx === 0 ? ['#2b1e46', '#161f3d'] : idx === 1 ? ['#213b36', '#1b2737'] : ['#3f1b24', '#1b202f']}
-                    style={[styles.tileArt, { borderTopLeftRadius: b.lg, borderTopRightRadius: b.lg }]}
-                  />
+                  {campaign.image_url ? (
+                    <Image
+                      source={{ uri: campaign.image_url }}
+                      style={[styles.tileArt, { borderTopLeftRadius: b.lg, borderTopRightRadius: b.lg }]}
+                    />
+                  ) : (
+                    <LinearGradient
+                      colors={idx === 0 ? ['#2b1e46', '#161f3d'] : idx === 1 ? ['#213b36', '#1b2737'] : ['#3f1b24', '#1b202f']}
+                      style={[styles.tileArt, { borderTopLeftRadius: b.lg, borderTopRightRadius: b.lg }]}
+                    />
+                  )}
                   <View style={styles.tileBody}>
                     <Text style={[styles.tileTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]} numberOfLines={1}>
                       {campaign.name}

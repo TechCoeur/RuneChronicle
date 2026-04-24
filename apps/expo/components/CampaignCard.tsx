@@ -1,4 +1,4 @@
-import { TouchableOpacity, View, Text, StyleSheet } from 'react-native'
+import { TouchableOpacity, View, Text, StyleSheet, Image } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { CampaignWithDM } from '@runechronicle/types'
 import { useTheme } from '@/hooks/useTheme'
@@ -52,9 +52,13 @@ export function CampaignCard({ campaign, onPress, nextSessionLabel, memberCount 
       activeOpacity={0.82}
     >
       {/* Left image/gradient area */}
-      <View style={[styles.imagePlaceholder, { backgroundColor: bannerBg, borderRadius: b.md }]}>
-        <Ionicons name={icon} size={24} color={dotColor + 'aa'} />
-      </View>
+      {campaign.image_url ? (
+        <Image source={{ uri: campaign.image_url }} style={[styles.imagePlaceholder, { borderRadius: b.md }]} />
+      ) : (
+        <View style={[styles.imagePlaceholder, { backgroundColor: bannerBg, borderRadius: b.md }]}>
+          <Ionicons name={icon} size={24} color={dotColor + 'aa'} />
+        </View>
+      )}
 
       {/* Right content */}
       <View style={styles.content}>

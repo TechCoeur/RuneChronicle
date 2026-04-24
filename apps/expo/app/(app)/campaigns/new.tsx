@@ -10,6 +10,7 @@ import {
   Platform,
   Image,
   ActivityIndicator,
+  Switch,
 } from 'react-native'
 import { router } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
@@ -19,6 +20,7 @@ import { Ionicons } from '@expo/vector-icons'
 export default function NewCampaignScreen() {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
+  const [isPublicJoin, setIsPublicJoin] = useState(false)
   const [imageUri, setImageUri] = useState<string | null>(null)
   const [imageFilename, setImageFilename] = useState<string | null>(null)
   const createCampaign = useCreateCampaign()
@@ -53,6 +55,7 @@ export default function NewCampaignScreen() {
       const campaign = await createCampaign.mutateAsync({
         name: name.trim(),
         description: description.trim() || undefined,
+        settings: { join_mode: isPublicJoin ? 'public' : 'private' },
       })
       if (imageUri && imageFilename) {
         const imageUrl = await uploadCampaignImage.mutateAsync({
@@ -105,6 +108,22 @@ export default function NewCampaignScreen() {
             onChangeText={setName}
             maxLength={100}
           />
+        </View>
+
+        {/* Description */}
+        <View className="mb-5">
+          <View className="flex-row items-center justify-between bg-white/5 rounded-lg border border-parchment/20 px-4 py-3">
+            <View className="flex-1 pr-3">
+              <Text className="text-parchment/80 text-sm font-medium">Public Join Mode</Text>
+              <Text className="text-parchment/50 text-xs mt-1">Anyone with your public URL/QR can join as a Player.</Text>
+            </View>
+            <Switch
+              value={isPublicJoin}
+              onValueChange={setIsPublicJoin}
+              trackColor={{ false: 'rgba(245,230,200,0.25)', true: 'rgba(201,168,76,0.7)' }}
+              thumbColor={isPublicJoin ? '#f5e6c8' : '#ddd'}
+            />
+          </View>
         </View>
 
         {/* Description */}

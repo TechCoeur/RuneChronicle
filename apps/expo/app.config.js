@@ -39,6 +39,11 @@ module.exports = {
               host: 'runechronicle.app',
               pathPrefix: '/invite',
             },
+            {
+              scheme: 'https',
+              host: 'runechronicle.app',
+              pathPrefix: '/join',
+            },
           ],
           category: ['BROWSABLE', 'DEFAULT'],
         },
