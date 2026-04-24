@@ -11,6 +11,8 @@ import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
 import {
   RACES, CLASSES, computeStats,
+  getClassSaveProficiencies, getClassSkillChoices, getInitialSkillProficiencies,
+  getDefaultSpellSlots, getSuggestedMaxHp,
   type StatKey, type StartingItem,
 } from '@/constants/dnd5e'
 import { OptionPickerModal, type PickerOption } from '@/components/OptionPickerModal'
@@ -51,6 +53,7 @@ export default function NewCharacterScreen() {
   const [charClass, setCharClass] = useState('')
   const [level, setLevel] = useState('1')
   const [hpMax, setHpMax] = useState('')
+  const [hpManuallyEdited, setHpManuallyEdited] = useState(false)
   const [ac, setAc] = useState('10')
   const [speed, setSpeed] = useState('30')
   const [description, setDescription] = useState('')
@@ -60,6 +63,10 @@ export default function NewCharacterScreen() {
   const [statsComputed, setStatsComputed] = useState(false)
   const [racePickerOpen, setRacePickerOpen] = useState(false)
   const [classPickerOpen, setClassPickerOpen] = useState(false)
+  const [saveProficiencies, setSaveProficiencies] = useState<StatKey[]>([])
+  const [skillProficiencies, setSkillProficiencies] = useState<string[]>([])
+  const [skillChoiceOptions, setSkillChoiceOptions] = useState<string[]>([])
+  const [skillChoiceLimit, setSkillChoiceLimit] = useState(0)
   // Starting equipment — keyed by item name; true = will be added
   const [itemsChecked, setItemsChecked] = useState<Record<string, boolean>>({})
 
@@ -94,6 +101,31 @@ export default function NewCharacterScreen() {
     if (charClass || race) autoCompute()
   }, [charClass, race, level])
 
+  // Auto-fill class proficiency defaults
+  useEffect(() => {
+    if (type !== 'pc') {
+      setSaveProficiencies([])
+      setSkillProficiencies([])
+      setSkillChoiceOptions([])
+      setSkillChoiceLimit(0)
+      return
+    }
+    const saves = getClassSaveProficiencies(charClass)
+    const choices = getClassSkillChoices(charClass)
+    setSaveProficiencies(saves)
+    setSkillChoiceOptions(choices.options)
+    setSkillChoiceLimit(choices.choose)
+    setSkillProficiencies(getInitialSkillProficiencies(charClass))
+  }, [type, charClass])
+
+  // Auto-suggest HP from class hit die, level, and CON modifier.
+  useEffect(() => {
+    if (type !== 'pc') return
+    if (hpManuallyEdited && hpMax !== '') return
+    const suggested = getSuggestedMaxHp(charClass || undefined, parseLevel(level), parseStat(stats.con))
+    if (suggested !== null) setHpMax(String(suggested))
+  }, [type, hpManuallyEdited, hpMax, charClass, level, stats.con])
+
   function setStat(key: StatKey, value: string) {
     setStats((prev) => ({ ...prev, [key]: value }))
     setStatsComputed(false)
@@ -102,6 +134,20 @@ export default function NewCharacterScreen() {
   function parseStat(v: string) { const n = parseInt(v, 10); return isNaN(n) ? 10 : Math.max(1, Math.min(30, n)) }
   function parseLevel(v: string) { const n = parseInt(v, 10); return isNaN(n) ? 1 : Math.max(1, Math.min(20, n)) }
   function parseNum(v: string, fb: number) { const n = parseInt(v, 10); return isNaN(n) ? fb : Math.max(0, n) }
+
+  function toggleSkillProficiency(skill: string) {
+    const isSelected = skillProficiencies.includes(skill)
+    if (isSelected) {
+      setSkillProficiencies((prev) => prev.filter((s) => s !== skill))
+      return
+    }
+    const selectedClassSkills = skillProficiencies.filter((s) => skillChoiceOptions.includes(s)).length
+    if (selectedClassSkills >= skillChoiceLimit) {
+      Alert.alert('Skill Limit', `You can select up to ${skillChoiceLimit} class skills.`)
+      return
+    }
+    setSkillProficiencies((prev) => [...prev, skill])
+  }
 
   async function handleSubmit() {
     if (!name.trim()) { Alert.alert('Validation', 'Character name is required.'); return }
@@ -114,6 +160,9 @@ export default function NewCharacterScreen() {
         hp_max: parseNum(hpMax, 10), hp_current: parseNum(hpMax, 10),
         ac: parseNum(ac, 10), speed: parseNum(speed, 30),
         description: description.trim() || undefined,
+        save_proficiencies: type === 'pc' ? saveProficiencies : [],
+        skill_proficiencies: type === 'pc' ? skillProficiencies : [],
+        spell_slots: type === 'pc' ? getDefaultSpellSlots(charClass || undefined, parseLevel(level)) : [],
         stats: {
           str: parseStat(stats.str), dex: parseStat(stats.dex),
           con: parseStat(stats.con), int: parseStat(stats.int),
@@ -235,7 +284,8 @@ export default function NewCharacterScreen() {
           <View style={styles.triRow}>
             <View style={styles.triCol}>
               <Text style={labelStyle}>HP Max</Text>
-              <TextInput style={inputStyle} value={hpMax} onChangeText={setHpMax}
+              <TextInput style={inputStyle} value={hpMax}
+                onChangeText={(v) => { setHpMax(v); setHpManuallyEdited(true) }}
                 placeholder="e.g. 28" placeholderTextColor={c.textFaint} keyboardType="numeric" />
             </View>
             <View style={styles.triCol}>
@@ -315,6 +365,50 @@ export default function NewCharacterScreen() {
             })}
           </View>
         </View>
+
+        {/* ── Starting Equipment ── */}
+        {type === 'pc' && charClass !== '' && (
+          <View style={sectionStyle}>
+            <Text style={[styles.sectionTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Proficiencies</Text>
+
+            <Text style={[styles.label, { color: c.textMuted, marginTop: 4 }]}>Saving Throws</Text>
+            <View style={styles.proficiencyWrap}>
+              {saveProficiencies.length === 0 ? (
+                <Text style={[styles.itemDesc, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>No class save proficiencies found.</Text>
+              ) : saveProficiencies.map((save) => (
+                <View key={save} style={[styles.profChip, { borderColor: c.primary + '55', backgroundColor: c.primary + '14', borderRadius: b.full }]}>
+                  <Text style={[styles.profChipText, { color: c.primary, fontFamily: theme.fonts.caption.family }]}>{save.toUpperCase()}</Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.sectionHeaderRow}>
+              <Text style={[styles.label, { color: c.textMuted, marginTop: 8 }]}>Skills ({skillProficiencies.filter((s) => skillChoiceOptions.includes(s)).length}/{skillChoiceLimit})</Text>
+            </View>
+            <View style={styles.proficiencyWrap}>
+              {skillChoiceOptions.length === 0 ? (
+                <Text style={[styles.itemDesc, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>No class skill choices found.</Text>
+              ) : skillChoiceOptions.map((skill) => {
+                const checked = skillProficiencies.includes(skill)
+                return (
+                  <TouchableOpacity
+                    key={skill}
+                    style={[styles.profChip, {
+                      borderColor: checked ? c.goldMid : c.border,
+                      backgroundColor: checked ? c.goldMid + '22' : c.bg,
+                      borderRadius: b.full,
+                    }]}
+                    onPress={() => toggleSkillProficiency(skill)}
+                  >
+                    <Text style={[styles.profChipText, { color: checked ? c.goldMid : c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+                      {checked ? '✓ ' : ''}{skill}
+                    </Text>
+                  </TouchableOpacity>
+                )
+              })}
+            </View>
+          </View>
+        )}
 
         {/* ── Starting Equipment ── */}
         {type === 'pc' && charClass !== '' && (() => {
@@ -461,6 +555,9 @@ const styles = StyleSheet.create({
   itemRow:          { flexDirection: 'row', alignItems: 'center', borderWidth: 1, paddingHorizontal: SPACING.sm, paddingVertical: SPACING.sm, marginTop: SPACING.xs },
   itemCheckbox:     { width: 20, height: 20, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginRight: SPACING.sm, flexShrink: 0 },
   itemCheckmark:    { fontSize: 12, color: '#fff', fontWeight: '700' },
+  proficiencyWrap:  { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs, marginBottom: SPACING.xs },
+  profChip:         { borderWidth: 1, paddingHorizontal: SPACING.sm, paddingVertical: 6 },
+  profChipText:     { fontSize: 11, letterSpacing: 0.3 },
   itemInfo:         { flex: 1 },
   itemName:         { fontSize: 13, fontWeight: '600' },
   itemDesc:         { fontSize: 10, marginTop: 1, letterSpacing: 0.2 },

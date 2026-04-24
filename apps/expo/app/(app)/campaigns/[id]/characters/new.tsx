@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
   View,
   Text,
@@ -11,8 +11,14 @@ import {
   ActivityIndicator,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useCreateCharacter } from '@runechronicle/api'
+import { useCreateCharacter, useAddCharacterItem } from '@runechronicle/api'
 import type { CharacterType } from '@runechronicle/types'
+import {
+  CLASSES, RACES, computeStats,
+  getClassSaveProficiencies, getInitialSkillProficiencies,
+  getDefaultSpellSlots, getSuggestedMaxHp,
+  type StartingItem,
+} from '@/constants/dnd5e'
 
 const TYPE_TABS: { key: CharacterType; label: string }[] = [
   { key: 'pc', label: 'Player Character' },
@@ -76,6 +82,7 @@ function StyledInput({
 export default function NewCharacterScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const createCharacter = useCreateCharacter()
+  const addItem = useAddCharacterItem()
 
   const [type, setType] = useState<CharacterType>('pc')
   const [name, setName] = useState('')
@@ -83,6 +90,7 @@ export default function NewCharacterScreen() {
   const [charClass, setCharClass] = useState('')
   const [level, setLevel] = useState('1')
   const [hpMax, setHpMax] = useState('')
+  const [hpManuallyEdited, setHpManuallyEdited] = useState(false)
   const [ac, setAc] = useState('10')
   const [speed, setSpeed] = useState('30')
   const [description, setDescription] = useState('')
@@ -94,6 +102,45 @@ export default function NewCharacterScreen() {
     wis: '10',
     cha: '10',
   })
+  const [saveProficiencies, setSaveProficiencies] = useState<StatKey[]>([])
+  const [skillProficiencies, setSkillProficiencies] = useState<string[]>([])
+
+  const autoCompute = useCallback(() => {
+    if (!charClass && !race) return
+    const lvl = Math.max(1, parseInt(level, 10) || 1)
+    const computed = computeStats(charClass || undefined, race || undefined, lvl)
+    setStats({
+      str: String(computed.str),
+      dex: String(computed.dex),
+      con: String(computed.con),
+      int: String(computed.int),
+      wis: String(computed.wis),
+      cha: String(computed.cha),
+    })
+    const raceData = RACES.find((r) => r.name.toLowerCase() === race.trim().toLowerCase())
+    if (raceData) setSpeed(String(raceData.speed))
+  }, [charClass, race, level])
+
+  useEffect(() => {
+    if (charClass || race) autoCompute()
+  }, [charClass, race, level])
+
+  useEffect(() => {
+    if (type !== 'pc') {
+      setSaveProficiencies([])
+      setSkillProficiencies([])
+      return
+    }
+    setSaveProficiencies(getClassSaveProficiencies(charClass))
+    setSkillProficiencies(getInitialSkillProficiencies(charClass))
+  }, [type, charClass])
+
+  useEffect(() => {
+    if (type !== 'pc') return
+    if (hpManuallyEdited && hpMax !== '') return
+    const suggested = getSuggestedMaxHp(charClass || undefined, parseLevel(level), parseStat(stats.con))
+    if (suggested !== null) setHpMax(String(suggested))
+  }, [type, hpManuallyEdited, hpMax, charClass, level, stats.con])
 
   function setStat(key: StatKey, value: string) {
     setStats((prev) => ({ ...prev, [key]: value }))
@@ -121,7 +168,7 @@ export default function NewCharacterScreen() {
     }
 
     try {
-      await createCharacter.mutateAsync({
+      const character = await createCharacter.mutateAsync({
         campaign_id: id,
         name: name.trim(),
         type,
@@ -133,6 +180,9 @@ export default function NewCharacterScreen() {
         ac: parseNumeric(ac, 10),
         speed: parseNumeric(speed, 30),
         description: description.trim() || undefined,
+        save_proficiencies: type === 'pc' ? saveProficiencies : [],
+        skill_proficiencies: type === 'pc' ? skillProficiencies : [],
+        spell_slots: type === 'pc' ? getDefaultSpellSlots(charClass || undefined, parseLevel(level)) : [],
         stats: {
           str: parseStat(stats.str),
           dex: parseStat(stats.dex),
@@ -143,6 +193,20 @@ export default function NewCharacterScreen() {
         },
         is_alive: true,
       })
+
+      const cls = CLASSES.find((cl) => cl.name.toLowerCase() === charClass.trim().toLowerCase())
+      if (cls && type === 'pc') {
+        await Promise.all(
+          cls.startingItems.map((item: StartingItem) =>
+            addItem.mutateAsync({
+              character_id: character.id,
+              name: item.name,
+              quantity: item.quantity,
+              description: item.description,
+            })
+          )
+        )
+      }
       router.back()
     } catch (err) {
       Alert.alert('Error', (err as Error).message)
@@ -242,7 +306,7 @@ export default function NewCharacterScreen() {
               <FieldLabel label="HP Max" />
               <StyledInput
                 value={hpMax}
-                onChangeText={setHpMax}
+                onChangeText={(v) => { setHpMax(v); setHpManuallyEdited(true) }}
                 placeholder="e.g. 28"
                 numeric
               />

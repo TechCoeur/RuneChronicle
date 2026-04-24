@@ -78,7 +78,30 @@
       "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(d.get\\('message', json.dumps\\(d, indent=2\\)[:500]\\)\\)\")",
       "Bash(unzip -o /Users/techcoeur/Downloads/dnd-design-system.zip -d /tmp/dnd-design-system)",
       "Bash(pnpm --filter expo add expo-linear-gradient react-native-svg)",
-      "Bash(xargs sed *)"
+      "Bash(xargs sed *)",
+      "WebSearch",
+      "WebFetch(domain:dndbeyond-support.wizards.com)",
+      "WebFetch(domain:www.dndbeyond.com)",
+      "Bash(unzip -o /Users/techcoeur/Downloads/dnd-design-system-final.zip -d /tmp/dnd-final)",
+      "Bash(npx expo *)",
+      "Bash(npm info *)",
+      "Bash(npm search *)",
+      "Bash(node -e \"console.log\\(Object.keys\\(require\\('@expo-google-fonts/cinzel-decorative'\\)\\)\\)\")",
+      "Bash(node -e \"console.log\\(Object.keys\\(require\\('@expo-google-fonts/cinzel'\\)\\)\\)\")",
+      "Bash(node -e \"console.log\\(Object.keys\\(require\\('@expo-google-fonts/im-fell-english'\\)\\)\\)\")",
+      "Bash(node -e \"console.log\\(Object.keys\\(require\\('@expo-google-fonts/medievalsharp'\\)\\)\\)\")",
+      "Bash(node -e \"console.log\\(Object.keys\\(require\\('@expo-google-fonts/sorts-mill-goudy'\\)\\)\\)\")",
+      "Bash(git -C /Users/techcoeur/Documents/TechCoeur/Projects/RuneChronicle status)",
+      "Bash(npx supabase *)",
+      "Bash(pnpm supabase *)",
+      "Bash(python3 -c \" import sys, json lines = sys.stdin.readlines\\(\\) for line in lines[-30:]: try: data = json.loads\\(line\\) msg = data.get\\('message', {}\\) role = msg.get\\('role', ''\\) content = msg.get\\('content', ''\\) if isinstance\\(content, list\\): for item in content: if isinstance\\(item, dict\\) and item.get\\('type'\\) == 'image': print\\('IMAGE FOUND:', item.get\\('source', {}\\).get\\('url', item.get\\('source', {}\\)\\)\\) elif isinstance\\(item, dict\\) and item.get\\('type'\\) == 'text': text = item.get\\('text', ''\\)[:100] if text.strip\\(\\): print\\(f'[{role}] TEXT:', text\\) elif isinstance\\(content, str\\) and content.strip\\(\\): print\\(f'[{role}]:', content[:100]\\) except: pass \")",
+      "Bash(npx tsc *)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); [print\\(k,v\\) for k,v in {**d.get\\('dependencies',{}\\), **d.get\\('devDependencies',{}\\)}.items\\(\\) if any\\(x in k.lower\\(\\) for x in ['reanimated','gesture','drag','sort']\\)]\")",
+      "Bash(git -C /Users/techcoeur/Documents/TechCoeur/Projects/RuneChronicle status --short)",
+      "Bash(git -C /Users/techcoeur/Documents/TechCoeur/Projects/RuneChronicle add apps/expo/utils/ apps/expo/components/DiceRollToast.tsx)",
+      "Bash(git -C /Users/techcoeur/Documents/TechCoeur/Projects/RuneChronicle commit -m ' *)",
+      "Bash(git -C /Users/techcoeur/Documents/TechCoeur/Projects/RuneChronicle push origin main)",
+      "Bash(git -C /Users/techcoeur/Documents/TechCoeur/Projects/RuneChronicle add 'apps/expo/app/\\(app\\)/campaigns/_layout.tsx' 'apps/expo/app/\\(app\\)/campaigns/[id]/_layout.tsx' 'apps/expo/app/\\(app\\)/characters/_layout.tsx' 'apps/expo/app/\\(app\\)/combat/_layout.tsx' 'apps/expo/app/\\(app\\)/notes/_layout.tsx')"
     ]
   }
 }

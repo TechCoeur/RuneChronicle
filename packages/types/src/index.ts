@@ -260,6 +260,10 @@ export interface CreateCharacterInput {
   description?: string
   background?: string
   notes?: string
+  skill_proficiencies?: string[]
+  save_proficiencies?: string[]
+  expertise?: string[]
+  spell_slots?: SpellSlot[]
   image_url?: string
   is_alive?: boolean
   is_revealed?: boolean

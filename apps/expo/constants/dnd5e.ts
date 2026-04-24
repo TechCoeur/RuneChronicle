@@ -1,6 +1,7 @@
 /**
  * D&D 5e Core Data — Races, Classes, Standard Array computation
  */
+import type { SpellSlot } from '@runechronicle/types'
 
 export type StatKey = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha'
 export type D6Stats = Record<StatKey, number>
@@ -76,6 +77,17 @@ export interface DnDClass {
   primaryLabel:  string
   description:   string
   startingItems: StartingItem[]
+}
+
+interface ClassSkillChoices {
+  choose: number
+  options: string[]
+}
+
+interface ClassDefaults {
+  saveProficiencies: StatKey[]
+  skillChoices: ClassSkillChoices
+  spellcasting: 'none' | 'full' | 'half' | 'warlock'
 }
 
 export const CLASSES: DnDClass[] = [
@@ -239,6 +251,92 @@ export const CLASSES: DnDClass[] = [
   },
 ]
 
+const CLASS_DEFAULTS: Record<string, ClassDefaults> = {
+  barbarian: { saveProficiencies: ['str', 'con'], skillChoices: { choose: 2, options: ['Animal Handling', 'Athletics', 'Intimidation', 'Nature', 'Perception', 'Survival'] }, spellcasting: 'none' },
+  bard:      { saveProficiencies: ['dex', 'cha'], skillChoices: { choose: 3, options: ['Acrobatics', 'Animal Handling', 'Arcana', 'Athletics', 'Deception', 'History', 'Insight', 'Intimidation', 'Investigation', 'Medicine', 'Nature', 'Perception', 'Performance', 'Persuasion', 'Religion', 'Sleight of Hand', 'Stealth', 'Survival'] }, spellcasting: 'full' },
+  cleric:    { saveProficiencies: ['wis', 'cha'], skillChoices: { choose: 2, options: ['History', 'Insight', 'Medicine', 'Persuasion', 'Religion'] }, spellcasting: 'full' },
+  druid:     { saveProficiencies: ['int', 'wis'], skillChoices: { choose: 2, options: ['Arcana', 'Animal Handling', 'Insight', 'Medicine', 'Nature', 'Perception', 'Religion', 'Survival'] }, spellcasting: 'full' },
+  fighter:   { saveProficiencies: ['str', 'con'], skillChoices: { choose: 2, options: ['Acrobatics', 'Animal Handling', 'Athletics', 'History', 'Insight', 'Intimidation', 'Perception', 'Survival'] }, spellcasting: 'none' },
+  monk:      { saveProficiencies: ['str', 'dex'], skillChoices: { choose: 2, options: ['Acrobatics', 'Athletics', 'History', 'Insight', 'Religion', 'Stealth'] }, spellcasting: 'none' },
+  paladin:   { saveProficiencies: ['wis', 'cha'], skillChoices: { choose: 2, options: ['Athletics', 'Insight', 'Intimidation', 'Medicine', 'Persuasion', 'Religion'] }, spellcasting: 'half' },
+  ranger:    { saveProficiencies: ['str', 'dex'], skillChoices: { choose: 3, options: ['Animal Handling', 'Athletics', 'Insight', 'Investigation', 'Nature', 'Perception', 'Stealth', 'Survival'] }, spellcasting: 'half' },
+  rogue:     { saveProficiencies: ['dex', 'int'], skillChoices: { choose: 4, options: ['Acrobatics', 'Athletics', 'Deception', 'Insight', 'Intimidation', 'Investigation', 'Perception', 'Performance', 'Persuasion', 'Sleight of Hand', 'Stealth'] }, spellcasting: 'none' },
+  sorcerer:  { saveProficiencies: ['con', 'cha'], skillChoices: { choose: 2, options: ['Arcana', 'Deception', 'Insight', 'Intimidation', 'Persuasion', 'Religion'] }, spellcasting: 'full' },
+  warlock:   { saveProficiencies: ['wis', 'cha'], skillChoices: { choose: 2, options: ['Arcana', 'Deception', 'History', 'Intimidation', 'Investigation', 'Nature', 'Religion'] }, spellcasting: 'warlock' },
+  wizard:    { saveProficiencies: ['int', 'wis'], skillChoices: { choose: 2, options: ['Arcana', 'History', 'Insight', 'Investigation', 'Medicine', 'Religion'] }, spellcasting: 'full' },
+  artificer: { saveProficiencies: ['con', 'int'], skillChoices: { choose: 2, options: ['Arcana', 'History', 'Investigation', 'Medicine', 'Nature', 'Perception', 'Sleight of Hand'] }, spellcasting: 'half' },
+  'blood hunter': { saveProficiencies: ['str', 'dex'], skillChoices: { choose: 3, options: ['Acrobatics', 'Arcana', 'Athletics', 'History', 'Insight', 'Investigation', 'Religion', 'Survival'] }, spellcasting: 'none' },
+}
+
+const FULL_CASTER_SLOTS: number[][] = [
+  [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2],
+  [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1],
+]
+
+const HALF_CASTER_SLOTS: number[][] = [
+  [], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2],
+  [4, 3, 3], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 2],
+  [4, 3, 3, 3, 1], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2], [4, 3, 3, 3, 2],
+]
+
+const WARLOCK_SLOTS: number[][] = [
+  [1], [2], [0, 2], [0, 2], [0, 0, 2], [0, 0, 2], [0, 0, 0, 2], [0, 0, 0, 2], [0, 0, 0, 0, 2], [0, 0, 0, 0, 2],
+  [0, 0, 0, 0, 3], [0, 0, 0, 0, 3], [0, 0, 0, 0, 3], [0, 0, 0, 0, 3], [0, 0, 0, 0, 3], [0, 0, 0, 0, 3],
+  [0, 0, 0, 0, 4], [0, 0, 0, 0, 4], [0, 0, 0, 0, 4], [0, 0, 0, 0, 4],
+]
+
+function normalizeClassName(className: string | undefined): string {
+  return (className ?? '').trim().toLowerCase()
+}
+
+function toSpellSlots(levelConfig: number[]): SpellSlot[] {
+  return levelConfig
+    .map((max, i) => ({ level: i + 1, max, used: 0 }))
+    .filter((slot) => slot.max > 0)
+}
+
+export function getClassSaveProficiencies(className: string | undefined): StatKey[] {
+  const defaults = CLASS_DEFAULTS[normalizeClassName(className)]
+  return defaults?.saveProficiencies ?? []
+}
+
+export function getClassSkillChoices(className: string | undefined): ClassSkillChoices {
+  const defaults = CLASS_DEFAULTS[normalizeClassName(className)]
+  return defaults?.skillChoices ?? { choose: 0, options: [] }
+}
+
+export function getInitialSkillProficiencies(className: string | undefined): string[] {
+  const { choose, options } = getClassSkillChoices(className)
+  return options.slice(0, choose)
+}
+
+export function getDefaultSpellSlots(className: string | undefined, level: number): SpellSlot[] {
+  const defaults = CLASS_DEFAULTS[normalizeClassName(className)]
+  if (!defaults || defaults.spellcasting === 'none') return []
+
+  const normalizedLevel = Math.max(1, Math.min(20, level))
+  const idx = normalizedLevel - 1
+
+  if (defaults.spellcasting === 'full') return toSpellSlots(FULL_CASTER_SLOTS[idx] ?? [])
+  if (defaults.spellcasting === 'half') return toSpellSlots(HALF_CASTER_SLOTS[idx] ?? [])
+  return toSpellSlots(WARLOCK_SLOTS[idx] ?? [])
+}
+
+export function getSuggestedMaxHp(
+  className: string | undefined,
+  level: number,
+  conScore: number,
+): number | null {
+  const cls = getClassByName(className ?? '')
+  if (!cls) return null
+  const safeLevel = Math.max(1, Math.min(20, level))
+  const conMod = Math.floor((conScore - 10) / 2)
+  const avgHitDie = Math.floor(cls.hitDie / 2) + 1
+  const hp = cls.hitDie + conMod + (safeLevel - 1) * (avgHitDie + conMod)
+  return Math.max(safeLevel, hp)
+}
+
 // ─── Computation ───────────────────────────────────────────────────────────────
 
 export function computeStats(
@@ -275,9 +373,11 @@ export function computeStats(
 }
 
 export function getRaceByName(name: string): Race | undefined {
-  return RACES.find((r) => r.name === name)
+  const key = name.trim().toLowerCase()
+  return RACES.find((r) => r.name.toLowerCase() === key)
 }
 
 export function getClassByName(name: string): DnDClass | undefined {
-  return CLASSES.find((c) => c.name === name)
+  const key = name.trim().toLowerCase()
+  return CLASSES.find((c) => c.name.toLowerCase() === key)
 }
