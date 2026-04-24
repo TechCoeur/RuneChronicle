@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(git -C \"C:\\\\Users\\\\jqboo\\\\Documents\\\\TechCoeur\\\\Repositories\\\\RC\\\\RuneChronicle\" worktree prune)",
-      "Bash(git -C \"C:\\\\Users\\\\jqboo\\\\Documents\\\\TechCoeur\\\\Repositories\\\\RC\\\\RuneChronicle\" worktree list)",
-      "Bash(powershell -Command \"Remove-Item -Path ''C:\\\\Users\\\\jqboo\\\\Documents\\\\TechCoeur\\\\Repositories\\\\RC\\\\RuneChronicle\\\\.claude\\\\worktrees\\\\hopeful-pasteur'' -Recurse -Force\")"
-    ]
-  }
-}
