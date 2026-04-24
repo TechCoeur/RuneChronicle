@@ -5,11 +5,18 @@ import { SPACING } from '@/constants/designTokens'
 
 export interface RollToastData {
   label:    string   // e.g. "STR Save" or "Stealth"
-  die:      number   // the raw d20 value
-  modifier: number   // signed modifier
-  total:    number   // die + modifier
+  /** All individual dice values (supports multi-die like 2d6) */
+  rolls:    number[]
+  /** Legacy single-die accessor — first roll */
+  die:      number
+  modifier: number
+  total:    number
   isCrit:   boolean
   isFumble: boolean
+  /** Raw dice total before modifier */
+  rawSum?:  number
+  /** Display formula e.g. "2d6+3" */
+  formula?: string
 }
 
 interface Props {
@@ -44,7 +51,14 @@ export function DiceRollToast({ roll }: Props) {
 
   if (!roll) return null
 
-  const modStr  = roll.modifier >= 0 ? `+${roll.modifier}` : `${roll.modifier}`
+  const allRolls = roll.rolls ?? [roll.die]
+  const modStr   = roll.modifier !== 0
+    ? (roll.modifier > 0 ? `+${roll.modifier}` : `${roll.modifier}`)
+    : ''
+  const rollsStr = allRolls.length === 1
+    ? `${allRolls[0]}`
+    : `[${allRolls.join(' + ')}]`
+  const formulaLabel = roll.formula ?? (allRolls.length === 1 ? 'd20' : `${allRolls.length}d?`)
   const accentColor = roll.isCrit
     ? '#22C55E'
     : roll.isFumble
@@ -75,14 +89,16 @@ export function DiceRollToast({ roll }: Props) {
         {/* Die face */}
         <View style={[styles.dieFace, { borderColor: accentColor + '66', backgroundColor: accentColor + '15' }]}>
           <Text style={[styles.dieValue, { color: accentColor, fontFamily: theme.fonts.heading.family }]}>
-            {roll.die}
+            {rollsStr}
           </Text>
           <Text style={[styles.dieSub, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
-            d20
+            {formulaLabel}
           </Text>
         </View>
 
-        <Text style={[styles.plus, { color: c.textFaint }]}>{modStr}</Text>
+        {modStr !== '' && (
+          <Text style={[styles.plus, { color: c.textFaint }]}>{modStr}</Text>
+        )}
 
         {/* Equals */}
         <Text style={[styles.equals, { color: c.textFaint }]}>=</Text>
