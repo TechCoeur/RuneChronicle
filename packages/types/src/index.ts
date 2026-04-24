@@ -51,7 +51,7 @@ export interface CampaignMember {
 export interface CampaignInvitation {
   id: string
   campaign_id: string
-  email: string
+  email: string | null
   role: MemberRole
   status: InvitationStatus
   invited_by: string | null
@@ -92,7 +92,7 @@ export interface UpdateCampaignInput {
 
 export interface InviteUserInput {
   campaign_id: string
-  email: string
+  email?: string
   role: MemberRole
 }
 

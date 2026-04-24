@@ -8,10 +8,6 @@ import type {
 import { supabase } from './client'
 
 export async function getCampaigns(): Promise<CampaignWithDM[]> {
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Not authenticated')
-
-  // Return campaigns where user is the creator OR a member
   const { data, error } = await supabase
     .from('campaigns')
     .select(`
@@ -19,21 +15,10 @@ export async function getCampaigns(): Promise<CampaignWithDM[]> {
       dungeon_master:profiles!campaigns_dungeon_master_id_fkey(*)
     `)
     .is('deleted_at', null)
-    .or(`created_by.eq.${user.id},id.in.(${await getMemberCampaignIds(user.id)})`)
     .order('updated_at', { ascending: false })
 
   if (error) throw error
   return (data ?? []) as CampaignWithDM[]
-}
-
-async function getMemberCampaignIds(userId: string): Promise<string> {
-  const { data } = await supabase
-    .from('campaign_members')
-    .select('campaign_id')
-    .eq('user_id', userId)
-    .eq('status', 'active')
-
-  return (data ?? []).map((r: { campaign_id: string }) => r.campaign_id).join(',') || 'null'
 }
 
 export async function getCampaign(id: string): Promise<CampaignWithDM> {

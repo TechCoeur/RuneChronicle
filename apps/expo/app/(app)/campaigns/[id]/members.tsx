@@ -147,7 +147,7 @@ export default function MembersScreen() {
                     className="bg-white/5 rounded-lg px-4 py-3 mb-2 flex-row items-center justify-between border border-parchment/10"
                   >
                     <View>
-                      <Text className="text-parchment text-sm">{inv.email}</Text>
+                      <Text className="text-parchment text-sm">{inv.email ?? 'Private Invite Link'}</Text>
                       <Text className="text-parchment/50 text-xs">{MEMBER_ROLE_LABELS[inv.role]}</Text>
                     </View>
                     {isOwner && (

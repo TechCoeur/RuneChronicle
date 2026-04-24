@@ -25,14 +25,45 @@ export function InviteModal({ campaignId, onClose }: Props) {
   const [role, setRole] = useState<MemberRole>('player')
   const inviteUser = useInviteUser()
 
-  async function handleInvite() {
-    if (!email.trim()) {
-      Alert.alert('Enter an email address.')
-      return
+  function buildInviteLink(token: string) {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      return `${window.location.origin}/invite/${token}`
+    }
+    return `https://runechronicle.app/invite/${token}`
+  }
+
+  async function copyLink(link: string) {
+    if (Platform.OS !== 'web') return false
+    const webClipboard = globalThis as typeof globalThis & {
+      navigator?: { clipboard?: { writeText?: (text: string) => Promise<void> } }
     }
     try {
-      await inviteUser.mutateAsync({ campaign_id: campaignId, email: email.trim(), role })
-      Alert.alert('Invitation sent!', `An invite has been sent to ${email.trim()}.`)
+      if (webClipboard.navigator?.clipboard?.writeText) {
+        await webClipboard.navigator.clipboard.writeText(link)
+        return true
+      }
+    } catch {
+      return false
+    }
+    return false
+  }
+
+  async function handleCreateInvite() {
+    try {
+      const invitation = await inviteUser.mutateAsync({
+        campaign_id: campaignId,
+        role,
+        email: email.trim() || undefined,
+      })
+      const inviteLink = buildInviteLink(invitation.token)
+      const copied = await copyLink(inviteLink)
+
+      Alert.alert(
+        copied ? 'Invite link copied!' : 'Invite link created',
+        copied
+          ? 'Share this link with your player to join the private campaign.'
+          : `Share this link:\n${inviteLink}`
+      )
       onClose()
     } catch (err) {
       Alert.alert('Error', (err as Error).message)
@@ -55,12 +86,12 @@ export function InviteModal({ campaignId, onClose }: Props) {
 
           <Text className="text-parchment text-xl font-bold mb-1">Invite to Campaign</Text>
           <Text className="text-parchment/50 text-sm mb-6">
-            Send an invitation email with a magic link.
+            Create a private invite link. Optional email locks the invite to that address.
           </Text>
 
           {/* Email */}
           <View className="mb-4">
-            <Text className="text-parchment/70 text-sm mb-2 font-medium">Email Address</Text>
+            <Text className="text-parchment/70 text-sm mb-2 font-medium">Email Address (Optional)</Text>
             <TextInput
               className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
               placeholder="adventurer@example.com"
@@ -101,13 +132,13 @@ export function InviteModal({ campaignId, onClose }: Props) {
 
           <TouchableOpacity
             className={`rounded-lg py-4 items-center ${
-              inviteUser.isPending || !email.trim() ? 'bg-gold/40' : 'bg-gold'
+              inviteUser.isPending ? 'bg-gold/40' : 'bg-gold'
             }`}
-            onPress={handleInvite}
-            disabled={inviteUser.isPending || !email.trim()}
+            onPress={handleCreateInvite}
+            disabled={inviteUser.isPending}
           >
             <Text className="text-ink font-bold text-base">
-              {inviteUser.isPending ? 'Sending…' : 'Send Invitation'}
+              {inviteUser.isPending ? 'Creating…' : 'Create Invite Link'}
             </Text>
           </TouchableOpacity>
         </View>

@@ -25,11 +25,13 @@ export async function inviteUser(input: InviteUserInput): Promise<CampaignInvita
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('Not authenticated')
 
+  const normalizedEmail = input.email?.toLowerCase().trim()
+
   const { data, error } = await supabase
     .from('campaign_invitations')
     .insert({
       campaign_id: input.campaign_id,
-      email: input.email.toLowerCase().trim(),
+      email: normalizedEmail || null,
       role: input.role,
       invited_by: user.id,
     })
@@ -77,49 +79,21 @@ export async function getPendingInvitations(campaignId: string): Promise<Campaig
 }
 
 export async function acceptInvitation(token: string): Promise<void> {
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Not authenticated')
+  const { data, error } = await supabase.rpc('accept_invitation', {
+    p_token: token,
+  })
 
-  // Find the invitation
-  const { data: invitation, error: findError } = await supabase
-    .from('campaign_invitations')
-    .select('*')
-    .eq('token', token)
-    .eq('status', 'pending')
-    .gt('expires_at', new Date().toISOString())
-    .single()
-
-  if (findError || !invitation) throw new Error('Invitation not found or expired')
-
-  // Add user as member
-  const { error: memberError } = await supabase
-    .from('campaign_members')
-    .upsert({
-      campaign_id: invitation.campaign_id,
-      user_id: user.id,
-      role: invitation.role,
-      status: 'active',
-      invited_at: invitation.created_at,
-      joined_at: new Date().toISOString(),
-    })
-
-  if (memberError) throw memberError
-
-  // Mark invitation as accepted
-  await supabase
-    .from('campaign_invitations')
-    .update({ status: 'accepted' })
-    .eq('id', invitation.id)
+  if (error) throw error
+  if (data?.error) throw new Error(data.error)
 }
 
 export async function declineInvitation(token: string): Promise<void> {
-  const { error } = await supabase
-    .from('campaign_invitations')
-    .update({ status: 'declined' })
-    .eq('token', token)
-    .eq('status', 'pending')
+  const { data, error } = await supabase.rpc('decline_invitation', {
+    p_token: token,
+  })
 
   if (error) throw error
+  if (data?.error) throw new Error(data.error)
 }
 
 export async function cancelInvitation(invitationId: string): Promise<void> {
