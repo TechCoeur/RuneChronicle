@@ -47,6 +47,7 @@ export async function createCampaign(input: CreateCampaignInput): Promise<Campai
     .insert({
       name: input.name,
       description: input.description ?? null,
+      image_url: input.image_url ?? null,
       dungeon_master_id: dungeonMasterId,
       created_by: user.id,
       settings: input.settings ?? {},
@@ -81,6 +82,28 @@ export async function updateCampaign(id: string, input: UpdateCampaignInput): Pr
 
   if (error) throw error
   return data as Campaign
+}
+
+export async function uploadCampaignImage(
+  campaignId: string,
+  uri: string,
+  filename: string
+): Promise<string> {
+  const response = await fetch(uri)
+  const blob = await response.blob()
+  const arrayBuffer = await blob.arrayBuffer()
+  const fileData = new Uint8Array(arrayBuffer)
+
+  // Reuse the existing storage bucket already used by maps.
+  const path = `campaigns/${campaignId}/${Date.now()}_${filename}`
+  const { error } = await supabase.storage
+    .from('maps')
+    .upload(path, fileData, { contentType: blob.type, upsert: true })
+
+  if (error) throw error
+
+  const { data } = supabase.storage.from('maps').getPublicUrl(path)
+  return data.publicUrl
 }
 
 export async function updateCampaignStatus(

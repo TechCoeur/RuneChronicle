@@ -15,6 +15,7 @@ import {
   updateCampaign,
   updateCampaignStatus,
   deleteCampaign,
+  uploadCampaignImage,
 } from '../campaigns'
 
 export const campaignKeys = {
@@ -116,5 +117,19 @@ export function useDeleteCampaign() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: campaignKeys.all })
     },
+  })
+}
+
+export function useUploadCampaignImage() {
+  return useMutation({
+    mutationFn: ({
+      campaignId,
+      uri,
+      filename,
+    }: {
+      campaignId: string
+      uri: string
+      filename: string
+    }) => uploadCampaignImage(campaignId, uri, filename),
   })
 }

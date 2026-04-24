@@ -25,6 +25,7 @@ export interface Campaign {
   id: string
   name: string
   description: string | null
+  image_url: string | null
   status: CampaignStatus
   created_by: string | null
   dungeon_master_id: string | null
@@ -79,6 +80,7 @@ export interface CampaignInvitationWithInviter extends CampaignInvitation {
 export interface CreateCampaignInput {
   name: string
   description?: string
+  image_url?: string
   dungeon_master_id?: string
   settings?: Record<string, unknown>
 }
@@ -86,6 +88,7 @@ export interface CreateCampaignInput {
 export interface UpdateCampaignInput {
   name?: string
   description?: string
+  image_url?: string
   dungeon_master_id?: string
   settings?: Record<string, unknown>
 }

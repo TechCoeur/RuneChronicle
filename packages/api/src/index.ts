@@ -20,6 +20,7 @@ export {
   updateCampaign,
   updateCampaignStatus,
   deleteCampaign,
+  uploadCampaignImage,
 } from './campaigns'
 
 // Members
@@ -108,6 +109,7 @@ export {
   useUpdateCampaign,
   useUpdateCampaignStatus,
   useDeleteCampaign,
+  useUploadCampaignImage,
   campaignKeys,
 } from './hooks/useCampaigns'
 

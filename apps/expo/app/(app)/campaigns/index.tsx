@@ -11,6 +11,7 @@ import {
   ScrollView,
   Platform,
   useWindowDimensions,
+  Image,
 } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -236,9 +237,16 @@ export default function CampaignListScreen() {
                         borderRadius: b.md,
                       },
                     ]}
-                    onPress={() => setSelectedCampaignId(cp.id)}
+                    onPress={() => {
+                      setSelectedCampaignId(cp.id)
+                      router.push(`/(app)/campaigns/${cp.id}`)
+                    }}
                   >
-                    <View style={[styles.railThumb, { backgroundColor: active ? c.primary + '40' : c.border + '40', borderRadius: b.sm }]} />
+                    {cp.image_url ? (
+                      <Image source={{ uri: cp.image_url }} style={[styles.railThumb, { borderRadius: b.sm }]} />
+                    ) : (
+                      <View style={[styles.railThumb, { backgroundColor: active ? c.primary + '40' : c.border + '40', borderRadius: b.sm }]} />
+                    )}
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.railCardTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]} numberOfLines={1}>
                         {cp.name}
@@ -275,7 +283,11 @@ export default function CampaignListScreen() {
                 <Text style={[styles.backLink, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>← Back to Campaigns</Text>
 
                 <View style={[styles.heroCard, { borderColor: c.border + '99', borderRadius: b.lg }]}>
-                  <View style={[styles.heroImage, { backgroundColor: c.border + '40' }]} />
+                  <View style={[styles.heroImage, { backgroundColor: c.border + '40' }]}>
+                    {selectedCampaign.image_url ? (
+                      <Image source={{ uri: selectedCampaign.image_url }} style={styles.heroImageFill} />
+                    ) : null}
+                  </View>
                   <View style={styles.heroInfo}>
                     <View style={styles.heroHeader}>
                       <View>
@@ -302,20 +314,35 @@ export default function CampaignListScreen() {
                 </View>
 
                 <View style={[styles.tabsRow, { borderBottomColor: c.border + '66' }]}>
-                  {['Overview', 'Players', 'Sessions', 'Notes', 'World', 'NPCs', 'Locations', 'Maps', 'Items'].map((tab, idx) => (
-                    <Text
-                      key={tab}
-                      style={[
-                        styles.tabText,
-                        {
-                          color: idx === 0 ? c.primary : c.textMuted,
-                          borderBottomColor: idx === 0 ? c.primary : 'transparent',
-                          fontFamily: theme.fonts.body.family,
-                        },
-                      ]}
+                  {[
+                    { label: 'Overview', route: `/(app)/campaigns/${selectedCampaign.id}` },
+                    { label: 'Players', route: `/(app)/campaigns/${selectedCampaign.id}/members` },
+                    { label: 'Sessions', route: `/(app)/campaigns/${selectedCampaign.id}/sessions` },
+                    { label: 'Notes', route: `/(app)/campaigns/${selectedCampaign.id}/notes` },
+                    { label: 'World', route: `/(app)/campaigns/${selectedCampaign.id}/world` },
+                    { label: 'NPCs', route: `/(app)/campaigns/${selectedCampaign.id}/characters` },
+                    { label: 'Locations', route: `/(app)/campaigns/${selectedCampaign.id}/world/locations` },
+                    { label: 'Maps', route: `/(app)/campaigns/${selectedCampaign.id}/maps` },
+                    { label: 'Items', route: `/(app)/campaigns/${selectedCampaign.id}` },
+                  ].map((tab, idx) => (
+                    <TouchableOpacity
+                      key={tab.label}
+                      onPress={() => router.push(tab.route as any)}
+                      style={{ paddingVertical: 4 }}
                     >
-                      {tab}
-                    </Text>
+                      <Text
+                        style={[
+                          styles.tabText,
+                          {
+                            color: idx === 0 ? c.primary : c.textMuted,
+                            borderBottomColor: idx === 0 ? c.primary : 'transparent',
+                            fontFamily: theme.fonts.body.family,
+                          },
+                        ]}
+                      >
+                        {tab.label}
+                      </Text>
+                    </TouchableOpacity>
                   ))}
                 </View>
 
@@ -487,6 +514,7 @@ const styles = StyleSheet.create({
   backLink: { fontSize: 13 },
   heroCard: { borderWidth: 1, overflow: 'hidden', flexDirection: 'row' },
   heroImage: { width: 360, minHeight: 190 },
+  heroImageFill: { width: '100%', height: '100%', resizeMode: 'cover' },
   heroInfo: { flex: 1, padding: SPACING.md, gap: SPACING.sm },
   heroHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: SPACING.sm },
   heroName: { fontSize: 42, fontWeight: '800' },

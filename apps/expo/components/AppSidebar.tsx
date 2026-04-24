@@ -40,7 +40,7 @@ export function AppSidebar() {
       {/* ── Logo + name ── */}
       <View style={styles.logoRow}>
         <AppLogo size={32} showTitle={false} animate={false} />
-        <Text style={[styles.appName, { color: c.gem, fontFamily: theme.fonts.display.family }]}>
+        <Text style={[styles.appName, { color: c.text, fontFamily: theme.fonts.display.family }]}>
           RuneChronicle
         </Text>
       </View>

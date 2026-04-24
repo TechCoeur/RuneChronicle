@@ -9,21 +9,45 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  Image,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useCampaign, useUpdateCampaign } from '@runechronicle/api'
+import * as ImagePicker from 'expo-image-picker'
+import { Ionicons } from '@expo/vector-icons'
+import { useCampaign, useUpdateCampaign, useUploadCampaignImage } from '@runechronicle/api'
 
 export default function EditCampaignScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { data: campaign, isLoading } = useCampaign(id)
   const updateCampaign = useUpdateCampaign()
+  const uploadCampaignImage = useUploadCampaignImage()
 
   const [name, setName] = useState<string | null>(null)
   const [description, setDescription] = useState<string | null>(null)
+  const [imageUri, setImageUri] = useState<string | null>(null)
+  const [imageFilename, setImageFilename] = useState<string | null>(null)
 
   // Use fetched values as defaults
   const currentName = name ?? campaign?.name ?? ''
   const currentDescription = description ?? campaign?.description ?? ''
+
+  async function handlePickImage() {
+    const permResult = await ImagePicker.requestMediaLibraryPermissionsAsync()
+    if (!permResult.granted) {
+      Alert.alert('Permission required', 'Please allow access to your photo library.')
+      return
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: false,
+      quality: 0.85,
+    })
+    if (!result.canceled && result.assets[0]) {
+      const asset = result.assets[0]
+      setImageUri(asset.uri)
+      setImageFilename(asset.fileName ?? `campaign-${Date.now()}.jpg`)
+    }
+  }
 
   async function handleSave() {
     if (!currentName.trim()) {
@@ -31,11 +55,20 @@ export default function EditCampaignScreen() {
       return
     }
     try {
+      let imageUrl: string | undefined
+      if (imageUri && imageFilename) {
+        imageUrl = await uploadCampaignImage.mutateAsync({
+          campaignId: id,
+          uri: imageUri,
+          filename: imageFilename,
+        })
+      }
       await updateCampaign.mutateAsync({
         id,
         input: {
           name: currentName.trim(),
           description: currentDescription.trim() || undefined,
+          image_url: imageUrl,
         },
       })
       router.back()
@@ -83,6 +116,31 @@ export default function EditCampaignScreen() {
         </View>
 
         {/* Description */}
+        <View className="mb-5">
+          <Text className="text-parchment/70 text-sm mb-2 font-medium">Campaign Cover</Text>
+          <TouchableOpacity
+            className="bg-white/5 rounded-xl border border-parchment/20 border-dashed items-center justify-center py-6"
+            onPress={handlePickImage}
+          >
+            {imageUri || campaign?.image_url ? (
+              <View className="w-full items-center">
+                <Image
+                  source={{ uri: imageUri ?? campaign?.image_url ?? '' }}
+                  className="w-full rounded-lg"
+                  style={{ height: 180, resizeMode: 'cover' }}
+                />
+                <Text className="text-gold text-sm mt-3">Tap to change image</Text>
+              </View>
+            ) : (
+              <View className="items-center gap-2">
+                <Ionicons name="image-outline" size={36} color="rgba(245,230,200,0.3)" />
+                <Text className="text-parchment/50 text-sm">Choose from Library</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
+
+        {/* Description */}
         <View className="mb-8">
           <Text className="text-parchment/70 text-sm mb-2 font-medium">Description</Text>
           <TextInput
@@ -100,14 +158,21 @@ export default function EditCampaignScreen() {
 
         <TouchableOpacity
           className={`rounded-lg py-4 items-center ${
-            updateCampaign.isPending ? 'bg-gold/40' : 'bg-gold'
+            updateCampaign.isPending || uploadCampaignImage.isPending ? 'bg-gold/40' : 'bg-gold'
           }`}
           onPress={handleSave}
-          disabled={updateCampaign.isPending}
+          disabled={updateCampaign.isPending || uploadCampaignImage.isPending}
         >
-          <Text className="text-ink font-bold text-base">
-            {updateCampaign.isPending ? 'Saving…' : 'Save Changes'}
-          </Text>
+          {updateCampaign.isPending || uploadCampaignImage.isPending ? (
+            <View className="flex-row items-center gap-2">
+              <ActivityIndicator color="#1a0a2e" size="small" />
+              <Text className="text-ink font-bold text-base">
+                {uploadCampaignImage.isPending ? 'Uploading…' : 'Saving…'}
+              </Text>
+            </View>
+          ) : (
+            <Text className="text-ink font-bold text-base">Save Changes</Text>
+          )}
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
