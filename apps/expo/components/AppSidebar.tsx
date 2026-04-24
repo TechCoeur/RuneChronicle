@@ -19,11 +19,8 @@ const TOOL_ITEMS = [
   { key: 'profile',           label: 'Profile',      icon: '🪄', route: '/(app)/profile' },
 ]
 
-const DARK_THEMES  = ['arcane', 'gothic']
-const LIGHT_THEMES = ['parchment', 'heroic']
-
 export function AppSidebar() {
-  const { theme, themeKey, setThemeKey } = useTheme()
+  const { theme, isDarkMode, setDarkMode } = useTheme()
   const c = theme.colors, b = theme.borders
   const { profile } = useAuth()
   const segments = useSegments()
@@ -33,17 +30,6 @@ export function AppSidebar() {
 
   const displayName = profile?.display_name ?? profile?.username ?? 'Adventurer'
   const initials = displayName.slice(0, 2).toUpperCase()
-
-  const isDark = DARK_THEMES.includes(themeKey)
-
-  function toggleDarkMode(value: boolean) {
-    if (value) {
-      // Switch to a dark theme — keep arcane by default unless already on gothic
-      setThemeKey(DARK_THEMES.includes(themeKey) ? themeKey : 'arcane')
-    } else {
-      setThemeKey(LIGHT_THEMES.includes(themeKey) ? themeKey : 'parchment')
-    }
-  }
 
   async function handleSignOut() {
     await signOut()
@@ -142,10 +128,10 @@ export function AppSidebar() {
           ☀  Dark Mode
         </Text>
         <Switch
-          value={isDark}
-          onValueChange={toggleDarkMode}
+          value={isDarkMode}
+          onValueChange={setDarkMode}
           trackColor={{ false: c.border, true: c.primary + 'aa' }}
-          thumbColor={isDark ? c.gem : c.textMuted}
+          thumbColor={isDarkMode ? c.gem : c.textMuted}
           ios_backgroundColor={c.border}
         />
       </View>

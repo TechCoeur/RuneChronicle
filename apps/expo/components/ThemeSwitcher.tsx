@@ -7,18 +7,18 @@ export function ThemeSwitcher() {
   const c = theme.colors, b = theme.borders
 
   return (
-    <View style={[styles.bar, { backgroundColor: 'rgba(0,0,0,0.32)', borderColor: c.border }]}>
+    <View style={[styles.bar, { backgroundColor: c.surface, borderColor: c.border }]}>
       <Text style={[styles.label, { color: c.textMuted }]}>THEME</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {(Object.entries(DESIGN_TOKENS) as [string, typeof theme][]).map(([key, t]) => {
           const active = themeKey === key
           return (
             <TouchableOpacity key={key} onPress={() => setThemeKey(key as any)}
-              style={[styles.btn, { borderRadius: b.sm, borderColor: active ? t.colors.accent : c.border, backgroundColor: active ? t.colors.primary + '33' : 'transparent' }]}
+              style={[styles.btn, { borderRadius: b.sm, borderColor: active ? c.primary : c.border, backgroundColor: active ? c.primary + '22' : 'transparent' }]}
               accessibilityRole="button" accessibilityLabel={`Switch to ${t.name} theme`}
             >
               <Text style={styles.emoji}>{t.emoji}</Text>
-              <Text style={[styles.btnLabel, { color: active ? t.colors.accent : c.textMuted }]}>{t.name}</Text>
+              <Text style={[styles.btnLabel, { color: active ? c.primary : c.textMuted }]}>{t.name}</Text>
             </TouchableOpacity>
           )
         })}
