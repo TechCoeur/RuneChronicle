@@ -43,6 +43,9 @@ yarn-error.log*
 # Testing
 coverage/
 
+# Claude local workspace
+.claude/
+
 # Expo
 *.orig.*
 web-build/
