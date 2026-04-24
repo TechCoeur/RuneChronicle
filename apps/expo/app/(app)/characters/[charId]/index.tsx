@@ -128,6 +128,10 @@ export default function CharacterSheetScreen() {
   const [activeTab, setActiveTab] = useState<Tab>('stats')
   const [rollToast, setRollToast] = useState<RollToastData | null>(null)
   const [rollLog, setRollLog] = useState<string[]>([])
+  const [desktopDie, setDesktopDie] = useState<(typeof QUICK_DICE)[number]>('d20')
+  const [desktopMod, setDesktopMod] = useState(0)
+  const [desktopLastRoll, setDesktopLastRoll] = useState<number | null>(null)
+  const [desktopLastTotal, setDesktopLastTotal] = useState<number | null>(null)
 
   function doRoll(label: string, modifier: number) {
     const result = rollDice(d20Formula(modifier), label)
@@ -139,6 +143,16 @@ export default function CharacterSheetScreen() {
   function doFormulaRoll(formula: string, label?: string) {
     const result = rollDice(formula, label ?? formula)
     if (!result) return
+    setRollToast({ label: result.label, rolls: result.rolls, die: result.rolls[0], modifier: result.modifier, rawSum: result.rawSum, total: result.total, isCrit: result.isCrit, isFumble: result.isFumble, formula })
+    setRollLog((prev) => [formatRollEntry(result), ...prev].slice(0, 20))
+  }
+
+  function handleDesktopRoll() {
+    const formula = `${desktopDie}${desktopMod >= 0 ? `+${desktopMod}` : desktopMod}`
+    const result = rollDice(formula, `Quick ${desktopDie}`)
+    if (!result) return
+    setDesktopLastRoll(result.rolls[0] ?? null)
+    setDesktopLastTotal(result.total)
     setRollToast({ label: result.label, rolls: result.rolls, die: result.rolls[0], modifier: result.modifier, rawSum: result.rawSum, total: result.total, isCrit: result.isCrit, isFumble: result.isFumble, formula })
     setRollLog((prev) => [formatRollEntry(result), ...prev].slice(0, 20))
   }
@@ -405,6 +419,79 @@ export default function CharacterSheetScreen() {
                 <Text style={[styles.desktopNotes, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
                   {character.notes ?? character.description ?? character.background ?? 'No notes yet.'}
                 </Text>
+              </View>
+
+              <View style={[styles.desktopPanel, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+                <Text style={[styles.desktopPanelTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Quick Roll</Text>
+                <View style={styles.desktopDiceTabs}>
+                  {QUICK_DICE.map((die) => {
+                    const active = desktopDie === die
+                    return (
+                      <TouchableOpacity
+                        key={die}
+                        style={[styles.desktopDieChip, {
+                          borderColor: active ? c.primary : c.border,
+                          backgroundColor: active ? c.primary + '22' : c.bg,
+                          borderRadius: b.md,
+                        }]}
+                        onPress={() => setDesktopDie(die)}
+                      >
+                        <Text style={[styles.desktopDieChipText, {
+                          color: active ? c.primary : c.textMuted,
+                          fontFamily: theme.fonts.caption.family,
+                        }]}>
+                          {die}
+                        </Text>
+                      </TouchableOpacity>
+                    )
+                  })}
+                </View>
+
+                <View style={styles.desktopRollCenter}>
+                  <Text style={[styles.desktopRollNum, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+                    {desktopLastRoll ?? '—'}
+                  </Text>
+                  <Text style={[styles.desktopRollNum, { color: c.textMuted, fontFamily: theme.fonts.heading.family }]}>
+                    {desktopMod >= 0 ? `+${desktopMod}` : desktopMod}
+                  </Text>
+                </View>
+                <Text style={[styles.desktopRollTotalText, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+                  Total: {desktopLastTotal ?? '—'}
+                </Text>
+
+                <View style={styles.desktopModRow}>
+                  <TouchableOpacity
+                    style={[styles.desktopHpBtn, { borderColor: c.border, borderRadius: b.md }]}
+                    onPress={() => setDesktopMod((m) => m - 1)}
+                  >
+                    <Text style={[styles.desktopHpBtnText, { color: c.text }]}>-</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.desktopHpBtn, { borderColor: c.border, borderRadius: b.md }]}
+                    onPress={() => setDesktopMod((m) => m + 1)}
+                  >
+                    <Text style={[styles.desktopHpBtnText, { color: c.text }]}>+</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <TouchableOpacity
+                  style={[styles.desktopRollBtn, { backgroundColor: c.primary, borderRadius: b.md }]}
+                  onPress={handleDesktopRoll}
+                >
+                  <Text style={[styles.desktopRollBtnText, { color: '#fff', fontFamily: theme.fonts.btn.family }]}>
+                    Roll
+                  </Text>
+                </TouchableOpacity>
+
+                {rollLog.length > 0 && (
+                  <View style={styles.desktopHistory}>
+                    {rollLog.slice(0, 3).map((entry, idx) => (
+                      <Text key={`${entry}-${idx}`} style={[styles.desktopHistoryText, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]} numberOfLines={1}>
+                        {entry}
+                      </Text>
+                    ))}
+                  </View>
+                )}
               </View>
             </View>
           </View>
@@ -918,6 +1005,17 @@ const styles = StyleSheet.create({
   desktopHpControls: { flexDirection: 'row', gap: 8 },
   desktopHpBtn: { borderWidth: 1, flex: 1, alignItems: 'center', paddingVertical: 10 },
   desktopHpBtnText: { fontSize: 18, fontWeight: '700' },
+  desktopDiceTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
+  desktopDieChip: { borderWidth: 1, minWidth: 48, alignItems: 'center', paddingVertical: 7, paddingHorizontal: 8 },
+  desktopDieChipText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
+  desktopRollCenter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4 },
+  desktopRollNum: { fontSize: 34, fontWeight: '800' },
+  desktopRollTotalText: { textAlign: 'center', fontSize: 18, fontWeight: '700', marginTop: 4, marginBottom: 10 },
+  desktopModRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  desktopRollBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 11 },
+  desktopRollBtnText: { fontSize: 13, fontWeight: '700', letterSpacing: 0.5 },
+  desktopHistory: { marginTop: 10, gap: 5 },
+  desktopHistoryText: { fontSize: 11 },
   desktopNotes: { fontSize: 15, lineHeight: 24 },
 
   // Screen header
