@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Image,
   Platform,
+  useWindowDimensions,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -115,6 +116,7 @@ const TABS: { key: Tab; label: string }[] = [
 export default function CharacterSheetScreen() {
   const { charId } = useLocalSearchParams<{ charId: string }>()
   const insets = useSafeAreaInsets()
+  const { width } = useWindowDimensions()
   const { theme } = useTheme()
   const c = theme.colors, b = theme.borders
 
@@ -175,6 +177,241 @@ export default function CharacterSheetScreen() {
     ...CORE_ACTIONS,
     ...classRaceActions.map((action) => ({ label: action.name, desc: action.desc })),
   ]
+  const desktopWeb = isWeb && width >= 1200
+
+  if (desktopWeb) {
+    const skillRows = SKILLS.map((skill) => {
+      const ability = skill.ability as keyof D6Stats
+      const abilityMod = getModNum(character.stats[ability])
+      const isProficient = proficiencies.includes(skill.name)
+      const isExpert = expertises.includes(skill.name)
+      const computedMod = abilityMod + (isProficient ? profBonus : 0) + (isExpert ? profBonus : 0)
+      return {
+        name: skill.name,
+        ability: ability.toUpperCase(),
+        computedMod,
+        isProficient,
+      }
+    })
+
+    return (
+      <View style={[styles.fill, { backgroundColor: c.bg }]}>
+        <ScrollView
+          style={styles.fill}
+          contentContainerStyle={{
+            paddingHorizontal: SPACING.lg,
+            paddingTop: insets.top + SPACING.md,
+            paddingBottom: SPACING.xl,
+            gap: SPACING.md,
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.desktopTopBar}>
+            <View style={styles.desktopBreadcrumbs}>
+              <TouchableOpacity onPress={() => router.back()}>
+                <Text style={[styles.desktopCrumb, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Characters</Text>
+              </TouchableOpacity>
+              <Text style={[styles.desktopCrumbSep, { color: c.textFaint }]}>›</Text>
+              <Text style={[styles.desktopCrumbCurrent, { color: c.text, fontFamily: theme.fonts.body.family }]}>{character.name}</Text>
+            </View>
+            <View style={styles.desktopActions}>
+              <TouchableOpacity style={[styles.desktopGhostBtn, { borderColor: c.border, borderRadius: b.md }]}>
+                <Ionicons name="share-social-outline" size={14} color={c.textMuted} />
+                <Text style={[styles.desktopGhostLabel, { color: c.textMuted, fontFamily: theme.fonts.btn.family }]}>Share</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.desktopPrimaryBtn, { backgroundColor: c.primary, borderRadius: b.md }]}
+                onPress={() => router.push(`/(app)/characters/${charId}/edit` as never)}
+              >
+                <Text style={[styles.desktopPrimaryLabel, { color: '#fff', fontFamily: theme.fonts.btn.family }]}>Edit Character</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <View style={styles.desktopHeroRow}>
+            <View style={[styles.desktopHeroCard, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+              {character.image_url ? (
+                <Image source={{ uri: character.image_url }} style={[styles.desktopAvatar, { borderRadius: b.md }]} />
+              ) : (
+                <View style={[styles.desktopAvatarFallback, { backgroundColor: c.panelAlt, borderColor: c.border, borderRadius: b.md }]}>
+                  <Text style={[styles.desktopAvatarInitials, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{initials}</Text>
+                </View>
+              )}
+              <View style={{ flex: 1, justifyContent: 'space-between' }}>
+                <View style={{ gap: 4 }}>
+                  <Text style={[styles.desktopHeroName, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{character.name}</Text>
+                  <Text style={[styles.desktopHeroSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+                    Level {character.level} {character.class ?? 'Adventurer'}
+                  </Text>
+                  <Text style={[styles.desktopHeroSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+                    {character.race ?? 'Unknown Heritage'}
+                  </Text>
+                </View>
+                <View>
+                  <View style={[styles.desktopXpTrack, { backgroundColor: c.border + '66' }]}>
+                    <View style={[styles.desktopXpFill, { width: `${Math.min(100, character.level * 10)}%` as any, backgroundColor: c.primary }]} />
+                  </View>
+                  <Text style={[styles.desktopXpText, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
+                    {Math.max(character.level * 1250, 0).toLocaleString()} / 20,000 XP
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.desktopStatRow}>
+            <View style={[styles.desktopStatCard, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.md }]}>
+              <Text style={[styles.desktopStatLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Armor Class</Text>
+              <Text style={[styles.desktopStatValue, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{character.ac}</Text>
+            </View>
+            <View style={[styles.desktopStatCard, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.md }]}>
+              <Text style={[styles.desktopStatLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Initiative</Text>
+              <Text style={[styles.desktopStatValue, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{initiativeStr}</Text>
+            </View>
+            <View style={[styles.desktopStatCard, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.md }]}>
+              <Text style={[styles.desktopStatLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Speed</Text>
+              <Text style={[styles.desktopStatValue, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{character.speed} ft.</Text>
+            </View>
+            <View style={[styles.desktopStatCardWide, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.md }]}>
+              <Text style={[styles.desktopStatLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Hit Points</Text>
+              <Text style={[styles.desktopStatValue, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{displayHp} / {character.hp_max}</Text>
+              <View style={[styles.desktopHpTrack, { backgroundColor: c.border + '66' }]}>
+                <View style={[styles.desktopHpFill, { width: `${hpPct * 100}%` as any, backgroundColor: hpBarColor }]} />
+              </View>
+            </View>
+            <View style={[styles.desktopStatCard, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.md }]}>
+              <Text style={[styles.desktopStatLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Hit Die</Text>
+              <Text style={[styles.desktopStatValue, { color: c.text, fontFamily: theme.fonts.heading.family }]}>d{character.class?.toLowerCase().includes('wizard') ? 6 : 8}</Text>
+            </View>
+            <View style={[styles.desktopStatCard, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.md }]}>
+              <Text style={[styles.desktopStatLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Proficiency Bonus</Text>
+              <Text style={[styles.desktopStatValue, { color: c.text, fontFamily: theme.fonts.heading.family }]}>+{profBonus}</Text>
+            </View>
+          </View>
+
+          <View style={styles.desktopMainGrid}>
+            <View style={styles.desktopLeftCol}>
+              <View style={styles.desktopTriRow}>
+                <View style={[styles.desktopPanel, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+                  <Text style={[styles.desktopPanelTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Abilities</Text>
+                  {ABILITY_LABELS.map(({ key, abbr, label }) => (
+                    <View key={key} style={[styles.desktopListRow, { borderBottomColor: c.border + '55' }]}>
+                      <Text style={[styles.desktopListKey, { color: c.text, fontFamily: theme.fonts.body.family }]}>{abbr}</Text>
+                      <Text style={[styles.desktopListName, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>{label}</Text>
+                      <Text style={[styles.desktopListValue, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{character.stats[key]}</Text>
+                      <Text style={[styles.desktopListValue, { color: c.textMuted, fontFamily: theme.fonts.heading.family }]}>{getMod(character.stats[key])}</Text>
+                    </View>
+                  ))}
+                </View>
+
+                <View style={[styles.desktopPanel, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+                  <Text style={[styles.desktopPanelTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Saving Throws</Text>
+                  {SAVING_THROWS.map(({ ability, label }) => {
+                    const base = getModNum(character.stats[ability])
+                    const val = base + (saveProficiencies.includes(ability) ? profBonus : 0)
+                    const valStr = val >= 0 ? `+${val}` : `${val}`
+                    return (
+                      <View key={ability} style={[styles.desktopListRow, { borderBottomColor: c.border + '55' }]}>
+                        <Text style={[styles.desktopListName, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>{label}</Text>
+                        <Text style={[styles.desktopListValue, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{valStr}</Text>
+                      </View>
+                    )
+                  })}
+                </View>
+
+                <View style={[styles.desktopPanel, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+                  <Text style={[styles.desktopPanelTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Skills</Text>
+                  {skillRows.map((row) => {
+                    const valStr = row.computedMod >= 0 ? `+${row.computedMod}` : `${row.computedMod}`
+                    return (
+                      <View key={row.name} style={[styles.desktopListRow, { borderBottomColor: c.border + '55' }]}>
+                        <Text style={[styles.desktopListName, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+                          {row.name} ({row.ability})
+                        </Text>
+                        <Text style={[styles.desktopListValue, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{valStr}</Text>
+                      </View>
+                    )
+                  })}
+                </View>
+              </View>
+
+              <View style={styles.desktopTriRow}>
+                <View style={[styles.desktopPanel, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+                  <Text style={[styles.desktopPanelTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Actions</Text>
+                  {actionsToShow.slice(0, 6).map((action) => (
+                    <View key={action.label} style={[styles.desktopListRow, { borderBottomColor: c.border + '55' }]}>
+                      <Text style={[styles.desktopListName, { color: c.text, fontFamily: theme.fonts.body.family }]}>{action.label}</Text>
+                      <Text style={[styles.desktopListMuted, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>{action.desc}</Text>
+                    </View>
+                  ))}
+                </View>
+
+                <View style={[styles.desktopPanel, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+                  <Text style={[styles.desktopPanelTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Equipment</Text>
+                  {(items ?? []).slice(0, 6).map((item) => (
+                    <View key={item.id} style={[styles.desktopListRow, { borderBottomColor: c.border + '55' }]}>
+                      <Text style={[styles.desktopListName, { color: c.text, fontFamily: theme.fonts.body.family }]}>{item.name}</Text>
+                      <Text style={[styles.desktopListValue, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>x{item.quantity}</Text>
+                    </View>
+                  ))}
+                  {(items ?? []).length === 0 && (
+                    <Text style={[styles.desktopEmpty, { color: c.textFaint, fontFamily: theme.fonts.body.family }]}>No equipment yet.</Text>
+                  )}
+                </View>
+
+                <View style={[styles.desktopPanel, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+                  <Text style={[styles.desktopPanelTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Features & Traits</Text>
+                  {[character.class ? `${character.class} Training` : 'Class Feature', character.race ? `${character.race} Traits` : 'Heritage Feature', 'Ability Score Improvement'].map((ft) => (
+                    <View key={ft} style={[styles.desktopListRow, { borderBottomColor: c.border + '55' }]}>
+                      <Text style={[styles.desktopListName, { color: c.text, fontFamily: theme.fonts.body.family }]}>{ft}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.desktopRail}>
+              <View style={[styles.desktopPanel, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+                <Text style={[styles.desktopPanelTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Details</Text>
+                <View style={[styles.desktopMetaRow, { borderBottomColor: c.border + '55' }]}>
+                  <Text style={[styles.desktopMetaLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Race</Text>
+                  <Text style={[styles.desktopMetaValue, { color: c.text, fontFamily: theme.fonts.body.family }]}>{character.race ?? 'Unknown'}</Text>
+                </View>
+                <View style={[styles.desktopMetaRow, { borderBottomColor: c.border + '55' }]}>
+                  <Text style={[styles.desktopMetaLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Class</Text>
+                  <Text style={[styles.desktopMetaValue, { color: c.text, fontFamily: theme.fonts.body.family }]}>{character.class ?? 'Unknown'}</Text>
+                </View>
+                <View style={styles.desktopMetaRow}>
+                  <Text style={[styles.desktopMetaLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Languages</Text>
+                  <Text style={[styles.desktopMetaValue, { color: c.text, fontFamily: theme.fonts.body.family }]}>Common</Text>
+                </View>
+              </View>
+
+              <View style={[styles.desktopPanel, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+                <Text style={[styles.desktopPanelTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Hit Points</Text>
+                <Text style={[styles.desktopHpBig, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{displayHp} / {character.hp_max}</Text>
+                <View style={styles.desktopHpControls}>
+                  <TouchableOpacity style={[styles.desktopHpBtn, { borderColor: c.border, borderRadius: b.md }]} onPress={() => handleHpChange(Math.max(0, displayHp - 5))}>
+                    <Text style={[styles.desktopHpBtnText, { color: c.text }]}>-5</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[styles.desktopHpBtn, { borderColor: c.border, borderRadius: b.md }]} onPress={() => handleHpChange(Math.min(character.hp_max, displayHp + 5))}>
+                    <Text style={[styles.desktopHpBtnText, { color: c.text }]}>+5</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <View style={[styles.desktopPanel, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+                <Text style={[styles.desktopPanelTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Notes</Text>
+                <Text style={[styles.desktopNotes, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+                  {character.notes ?? character.description ?? character.background ?? 'No notes yet.'}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+      </View>
+    )
+  }
 
   return (
     <View style={[styles.fill, { backgroundColor: c.bg }]}>
@@ -635,6 +872,53 @@ const styles = StyleSheet.create({
   fill:         { flex: 1 },
   center:       { flex: 1, alignItems: 'center', justifyContent: 'center' },
   toastLayer:   { position: 'absolute', left: 0, right: 0, bottom: 0, top: 0, pointerEvents: 'none' } as any,
+  desktopTopBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  desktopBreadcrumbs: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  desktopCrumb: { fontSize: 13 },
+  desktopCrumbSep: { fontSize: 16, lineHeight: 16 },
+  desktopCrumbCurrent: { fontSize: 20, fontWeight: '700' },
+  desktopActions: { flexDirection: 'row', gap: 10 },
+  desktopGhostBtn: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  desktopGhostLabel: { fontSize: 12, fontWeight: '600' },
+  desktopPrimaryBtn: { paddingHorizontal: 14, paddingVertical: 9 },
+  desktopPrimaryLabel: { fontSize: 12, fontWeight: '700' },
+  desktopHeroRow: { flexDirection: 'row', gap: SPACING.md },
+  desktopHeroCard: { borderWidth: 1, padding: SPACING.md, flexDirection: 'row', gap: SPACING.md, flex: 1, minHeight: 160 },
+  desktopAvatar: { width: 160, height: 160 },
+  desktopAvatarFallback: { width: 160, height: 160, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  desktopAvatarInitials: { fontSize: 48, fontWeight: '700' },
+  desktopHeroName: { fontSize: 52, fontWeight: '800', lineHeight: 56 },
+  desktopHeroSub: { fontSize: 20 },
+  desktopXpTrack: { height: 6, borderRadius: 999, overflow: 'hidden', marginBottom: 6 },
+  desktopXpFill: { height: 6, borderRadius: 999 },
+  desktopXpText: { fontSize: 12 },
+  desktopStatRow: { flexDirection: 'row', gap: SPACING.sm },
+  desktopStatCard: { borderWidth: 1, padding: SPACING.md, flex: 1, minHeight: 96 },
+  desktopStatCardWide: { borderWidth: 1, padding: SPACING.md, flex: 1.35, minHeight: 96 },
+  desktopStatLabel: { fontSize: 12, marginBottom: 8 },
+  desktopStatValue: { fontSize: 34, fontWeight: '700' },
+  desktopHpTrack: { marginTop: 8, height: 5, borderRadius: 999, overflow: 'hidden' },
+  desktopHpFill: { height: 5, borderRadius: 999 },
+  desktopMainGrid: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.md },
+  desktopLeftCol: { flex: 1, gap: SPACING.md },
+  desktopTriRow: { flexDirection: 'row', gap: SPACING.md },
+  desktopPanel: { borderWidth: 1, padding: SPACING.md, flex: 1, minHeight: 220 },
+  desktopPanelTitle: { fontSize: 28, fontWeight: '700', marginBottom: 10 },
+  desktopListRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 7 },
+  desktopListKey: { width: 38, fontSize: 18, fontWeight: '700' },
+  desktopListName: { flex: 1, fontSize: 16 },
+  desktopListMuted: { fontSize: 12 },
+  desktopListValue: { width: 52, fontSize: 22, fontWeight: '700', textAlign: 'right' },
+  desktopEmpty: { fontSize: 14, marginTop: 12 },
+  desktopRail: { width: 420, gap: SPACING.md },
+  desktopMetaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 10, gap: 8 },
+  desktopMetaLabel: { fontSize: 12, textTransform: 'uppercase', letterSpacing: 1 },
+  desktopMetaValue: { fontSize: 16, flex: 1, textAlign: 'right' },
+  desktopHpBig: { fontSize: 38, fontWeight: '800', marginBottom: 10 },
+  desktopHpControls: { flexDirection: 'row', gap: 8 },
+  desktopHpBtn: { borderWidth: 1, flex: 1, alignItems: 'center', paddingVertical: 10 },
+  desktopHpBtnText: { fontSize: 18, fontWeight: '700' },
+  desktopNotes: { fontSize: 15, lineHeight: 24 },
 
   // Screen header
   screenHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SPACING.lg, paddingBottom: SPACING.md, borderBottomWidth: 1 },
