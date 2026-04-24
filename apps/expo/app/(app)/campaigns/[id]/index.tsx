@@ -57,7 +57,11 @@ function OverviewTab({ id }: { id: string }) {
     <ScrollView contentContainerStyle={[styles.tabContent, { paddingBottom: 80 }]} showsVerticalScrollIndicator={false}>
       {/* Hero image placeholder */}
       <View style={[styles.heroImage, { backgroundColor: '#14213d' }]}>
-        <Ionicons name="book" size={48} color={'rgba(107,33,214,0.3)'} />
+        {campaign?.image_url ? (
+          <Image source={{ uri: campaign.image_url }} style={styles.heroImageFill} />
+        ) : (
+          <Ionicons name="book" size={48} color={'rgba(107,33,214,0.3)'} />
+        )}
       </View>
 
       {/* About */}
@@ -581,6 +585,7 @@ const styles = StyleSheet.create({
   aboutText:         { fontSize: 14, lineHeight: 22 },
   // Hero image
   heroImage:         { height: 160, borderRadius: 12, marginBottom: SPACING.lg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  heroImageFill:     { width: '100%', height: '100%', resizeMode: 'cover' },
   // Next session card
   sessionCard:       { borderWidth: 1, padding: SPACING.md, flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   sessionIcon:       { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
