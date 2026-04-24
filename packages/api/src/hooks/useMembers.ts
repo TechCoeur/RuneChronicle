@@ -8,6 +8,9 @@ import {
   removeMember,
   updateMemberRole,
   getPendingInvitations,
+  getMyInvitations,
+  acceptInvitation,
+  declineInvitation,
   cancelInvitation,
   joinPublicCampaign,
 } from '../members'
@@ -15,6 +18,7 @@ import {
 export const memberKeys = {
   members: (campaignId: string) => ['members', campaignId] as const,
   invitations: (campaignId: string) => ['invitations', campaignId] as const,
+  myInvitations: ['myInvitations'] as const,
 }
 
 export function useCampaignMembers(campaignId: string) {
@@ -54,6 +58,13 @@ export function usePendingInvitations(campaignId: string) {
     queryKey: memberKeys.invitations(campaignId),
     queryFn: () => getPendingInvitations(campaignId),
     enabled: !!campaignId,
+  })
+}
+
+export function useMyInvitations() {
+  return useQuery({
+    queryKey: memberKeys.myInvitations,
+    queryFn: () => getMyInvitations(),
   })
 }
 
@@ -123,6 +134,27 @@ export function useJoinPublicCampaign() {
       queryClient.invalidateQueries({ queryKey: memberKeys.members(variables.campaignId) })
       queryClient.invalidateQueries({ queryKey: ['campaigns'] })
       queryClient.invalidateQueries({ queryKey: ['campaigns', variables.campaignId] })
+    },
+  })
+}
+
+export function useAcceptInvitation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ token }: { token: string }) => acceptInvitation(token),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: memberKeys.myInvitations })
+      queryClient.invalidateQueries({ queryKey: ['campaigns'] })
+    },
+  })
+}
+
+export function useDeclineInvitation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ token }: { token: string }) => declineInvitation(token),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: memberKeys.myInvitations })
     },
   })
 }

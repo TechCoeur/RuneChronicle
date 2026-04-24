@@ -78,6 +78,23 @@ export async function getPendingInvitations(campaignId: string): Promise<Campaig
   return (data ?? []) as CampaignInvitation[]
 }
 
+export async function getMyInvitations(): Promise<CampaignInvitation[]> {
+  const { data: { user } } = await supabase.auth.getUser()
+  const email = user?.email?.toLowerCase().trim()
+  if (!email) return []
+
+  const { data, error } = await supabase
+    .from('campaign_invitations')
+    .select('*')
+    .eq('email', email)
+    .eq('status', 'pending')
+    .gt('expires_at', new Date().toISOString())
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+  return (data ?? []) as CampaignInvitation[]
+}
+
 export async function acceptInvitation(token: string): Promise<void> {
   const { data, error } = await supabase.rpc('accept_invitation', {
     p_token: token,

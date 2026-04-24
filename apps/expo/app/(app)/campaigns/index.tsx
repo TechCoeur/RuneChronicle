@@ -12,6 +12,7 @@ import {
   Platform,
   useWindowDimensions,
   Image,
+  Alert,
 } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -23,6 +24,9 @@ import {
   useLocations,
   useNotes,
   useSessions,
+  useMyInvitations,
+  useAcceptInvitation,
+  useDeclineInvitation,
 } from '@runechronicle/api'
 import type { CampaignWithDM, Session } from '@runechronicle/types'
 import { CampaignCard } from '@/components/CampaignCard'
@@ -49,6 +53,9 @@ export default function CampaignListScreen() {
   const b = theme.borders
 
   const { data: campaigns, isLoading, refetch, isRefetching } = useCampaigns()
+  const { data: myInvitations } = useMyInvitations()
+  const acceptInvitation = useAcceptInvitation()
+  const declineInvitation = useDeclineInvitation()
   const [search, setSearch] = useState('')
   const [showSearch, setShowSearch] = useState(false)
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null)
@@ -78,6 +85,30 @@ export default function CampaignListScreen() {
     () => filtered.find((cp) => cp.id === selectedCampaignId) ?? null,
     [filtered, selectedCampaignId]
   )
+  const campaignNameById = useMemo(() => {
+    const map = new Map<string, string>()
+    ;(campaigns ?? []).forEach((cp) => map.set(cp.id, cp.name))
+    return map
+  }, [campaigns])
+
+  async function handleAcceptInvite(token: string) {
+    try {
+      await acceptInvitation.mutateAsync({ token })
+      Alert.alert('Invitation accepted', 'You have joined the campaign.')
+      refetch()
+    } catch (err) {
+      Alert.alert('Accept failed', (err as Error).message)
+    }
+  }
+
+  async function handleDeclineInvite(token: string) {
+    try {
+      await declineInvitation.mutateAsync({ token })
+      Alert.alert('Invitation declined')
+    } catch (err) {
+      Alert.alert('Decline failed', (err as Error).message)
+    }
+  }
 
   const selectedId = selectedCampaign?.id ?? ''
   const { data: sessions } = useSessions(selectedId)
@@ -161,6 +192,43 @@ export default function CampaignListScreen() {
             contentContainerStyle={styles.list}
             refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={c.primary} />}
             renderItem={({ item }) => <CampaignCard campaign={item} onPress={() => router.push(`/(app)/campaigns/${item.id}`)} />}
+            ListHeaderComponent={
+              myInvitations && myInvitations.length > 0 ? (
+                <View style={[styles.invitePanel, { borderColor: c.primary + '55', backgroundColor: c.surface, borderRadius: b.md }]}>
+                  <Text style={[styles.inviteTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+                    Pending Invitations ({myInvitations.length})
+                  </Text>
+                  {myInvitations.slice(0, 3).map((inv) => (
+                    <View key={inv.id} style={[styles.inviteRow, { borderBottomColor: c.border + '66' }]}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.inviteCampaign, { color: c.text, fontFamily: theme.fonts.body.family }]}>
+                          {campaignNameById.get(inv.campaign_id) ?? 'Campaign Invitation'}
+                        </Text>
+                        <Text style={[styles.inviteMeta, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+                          Role: {inv.role.replace('_', ' ')} · Expires {formatDate(inv.expires_at)}
+                        </Text>
+                      </View>
+                      <View style={styles.inviteActions}>
+                        <TouchableOpacity
+                          style={[styles.inviteBtn, { backgroundColor: c.primary }]}
+                          disabled={acceptInvitation.isPending || declineInvitation.isPending}
+                          onPress={() => handleAcceptInvite(inv.token)}
+                        >
+                          <Text style={[styles.inviteBtnText, { color: '#fff', fontFamily: theme.fonts.btn.family }]}>Accept</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.inviteBtn, { backgroundColor: c.surface, borderColor: c.border, borderWidth: 1 }]}
+                          disabled={acceptInvitation.isPending || declineInvitation.isPending}
+                          onPress={() => handleDeclineInvite(inv.token)}
+                        >
+                          <Text style={[styles.inviteBtnText, { color: c.textMuted, fontFamily: theme.fonts.btn.family }]}>Decline</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              ) : null
+            }
             ListEmptyComponent={(
               <View style={styles.empty}>
                 <Ionicons name="book-outline" size={48} color={c.textFaint} />
@@ -408,6 +476,43 @@ export default function CampaignListScreen() {
           </View>
 
           <View style={styles.rightRail}>
+            {myInvitations && myInvitations.length > 0 ? (
+              <View style={[styles.railPanel, { borderColor: c.primary + '55', backgroundColor: c.surface, borderRadius: b.lg }]}>
+                <View style={styles.railHead}>
+                  <Text style={[styles.railTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Pending Invites</Text>
+                  <Text style={[styles.viewAll, { color: c.primary, fontFamily: theme.fonts.caption.family }]}>{myInvitations.length}</Text>
+                </View>
+                {myInvitations.slice(0, 4).map((inv) => (
+                  <View key={inv.id} style={[styles.recentRow, { borderBottomColor: c.border + '55' }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.recentTitle, { color: c.text, fontFamily: theme.fonts.body.family }]}>
+                        {campaignNameById.get(inv.campaign_id) ?? 'Campaign Invitation'}
+                      </Text>
+                      <Text style={[styles.recentSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+                        {inv.role.replace('_', ' ')} · Expires {formatDate(inv.expires_at)}
+                      </Text>
+                      <View style={styles.webInviteActions}>
+                        <TouchableOpacity
+                          style={[styles.webInviteBtn, { backgroundColor: c.primary, borderRadius: b.sm }]}
+                          disabled={acceptInvitation.isPending || declineInvitation.isPending}
+                          onPress={() => handleAcceptInvite(inv.token)}
+                        >
+                          <Text style={[styles.sessionBtnText, { color: '#fff', fontFamily: theme.fonts.btn.family }]}>Accept</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.webInviteBtn, { borderColor: c.border, borderWidth: 1, borderRadius: b.sm }]}
+                          disabled={acceptInvitation.isPending || declineInvitation.isPending}
+                          onPress={() => handleDeclineInvite(inv.token)}
+                        >
+                          <Text style={[styles.sessionBtnText, { color: c.textMuted, fontFamily: theme.fonts.btn.family }]}>Decline</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
             <View style={[styles.railPanel, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
               <View style={styles.railHead}>
                 <Text style={[styles.railTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Upcoming Session</Text>
@@ -486,6 +591,14 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 14, paddingVertical: 0 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.md, paddingBottom: 100 },
+  invitePanel: { borderWidth: 1, padding: SPACING.md, marginBottom: SPACING.md },
+  inviteTitle: { fontSize: 18, fontWeight: '700', marginBottom: SPACING.sm },
+  inviteRow: { paddingVertical: SPACING.sm, borderBottomWidth: 1, flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  inviteCampaign: { fontSize: 14, fontWeight: '700' },
+  inviteMeta: { fontSize: 12, marginTop: 2 },
+  inviteActions: { flexDirection: 'row', gap: 6 },
+  inviteBtn: { height: 30, minWidth: 64, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  inviteBtnText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 60, gap: SPACING.sm },
   emptyTitle: { fontSize: 16, fontWeight: '600' },
   fab: { position: 'absolute', bottom: 90, right: SPACING.lg, width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } },
@@ -540,6 +653,8 @@ const styles = StyleSheet.create({
   upcomingMeta: { fontSize: 13 },
   sessionBtn: { marginTop: 8, height: 38, alignItems: 'center', justifyContent: 'center' },
   sessionBtnText: { fontSize: 12, fontWeight: '700' },
+  webInviteActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  webInviteBtn: { height: 30, minWidth: 78, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
   viewAll: { fontSize: 11, letterSpacing: 0.8 },
   recentRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1 },
   recentTitle: { fontSize: 14, fontWeight: '600' },

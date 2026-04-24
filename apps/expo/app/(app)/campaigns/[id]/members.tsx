@@ -71,16 +71,17 @@ export default function MembersScreen() {
     }
     const webClipboard = globalThis as typeof globalThis & {
       navigator?: { clipboard?: { writeText?: (text: string) => Promise<void> } }
+      window?: { prompt?: (message?: string, defaultValue?: string) => string | null }
     }
     try {
       if (webClipboard.navigator?.clipboard?.writeText) {
         await webClipboard.navigator.clipboard.writeText(link)
         Alert.alert('Copied', 'Link copied to clipboard.')
       } else {
-        Alert.alert('Share Link', link)
+        webClipboard.window?.prompt?.('Copy this invite URL', link)
       }
     } catch {
-      Alert.alert('Share Link', link)
+      webClipboard.window?.prompt?.('Copy this invite URL', link)
     }
   }
 

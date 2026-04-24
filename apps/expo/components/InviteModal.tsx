@@ -23,6 +23,8 @@ interface Props {
 export function InviteModal({ campaignId, onClose }: Props) {
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<MemberRole>('player')
+  const [createdLink, setCreatedLink] = useState<string | null>(null)
+  const [copyMessage, setCopyMessage] = useState<string>('')
   const inviteUser = useInviteUser()
 
   function buildInviteLink(token: string) {
@@ -36,6 +38,7 @@ export function InviteModal({ campaignId, onClose }: Props) {
     if (Platform.OS !== 'web') return false
     const webClipboard = globalThis as typeof globalThis & {
       navigator?: { clipboard?: { writeText?: (text: string) => Promise<void> } }
+      window?: { prompt?: (message?: string, defaultValue?: string) => string | null }
     }
     try {
       if (webClipboard.navigator?.clipboard?.writeText) {
@@ -43,31 +46,37 @@ export function InviteModal({ campaignId, onClose }: Props) {
         return true
       }
     } catch {
-      return false
+      // no-op: fallback below
     }
+    webClipboard.window?.prompt?.('Copy this invite URL', link)
     return false
   }
 
   async function handleCreateInvite() {
     try {
+      setCopyMessage('')
       const invitation = await inviteUser.mutateAsync({
         campaign_id: campaignId,
         role,
         email: email.trim() || undefined,
       })
       const inviteLink = buildInviteLink(invitation.token)
+      setCreatedLink(inviteLink)
       const copied = await copyLink(inviteLink)
-
-      Alert.alert(
-        copied ? 'Invite link copied!' : 'Invite link created',
+      setCopyMessage(
         copied
-          ? 'Share this link with your player to join the private campaign.'
-          : `Share this link:\n${inviteLink}`
+          ? 'Invite URL copied to clipboard.'
+          : 'Invite created. Copy and share the URL below.'
       )
-      onClose()
     } catch (err) {
       Alert.alert('Error', (err as Error).message)
     }
+  }
+
+  async function handleCopyCreatedLink() {
+    if (!createdLink) return
+    const copied = await copyLink(createdLink)
+    setCopyMessage(copied ? 'Invite URL copied to clipboard.' : 'Use the URL field below to copy manually.')
   }
 
   return (
@@ -87,6 +96,9 @@ export function InviteModal({ campaignId, onClose }: Props) {
           <Text className="text-parchment text-xl font-bold mb-1">Invite to Campaign</Text>
           <Text className="text-parchment/50 text-sm mb-6">
             Create a private invite link. Optional email locks the invite to that address.
+          </Text>
+          <Text className="text-parchment/40 text-xs mb-4">
+            Email auto-send is not configured yet. Share the invite URL with your player.
           </Text>
 
           {/* Email */}
@@ -141,6 +153,32 @@ export function InviteModal({ campaignId, onClose }: Props) {
               {inviteUser.isPending ? 'Creating…' : 'Create Invite Link'}
             </Text>
           </TouchableOpacity>
+
+          {createdLink ? (
+            <View className="mt-4 rounded-lg border border-parchment/20 bg-white/5 p-3">
+              <Text className="text-parchment/70 text-xs mb-2 font-medium">Invite URL</Text>
+              <Text selectable className="text-parchment text-xs leading-5 mb-3">
+                {createdLink}
+              </Text>
+              {copyMessage ? (
+                <Text className="text-gold text-xs mb-3">{copyMessage}</Text>
+              ) : null}
+              <View className="flex-row gap-2">
+                <TouchableOpacity
+                  className="flex-1 rounded-md py-2.5 items-center bg-gold/20 border border-gold/40"
+                  onPress={handleCopyCreatedLink}
+                >
+                  <Text className="text-gold text-xs font-semibold">Copy URL</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  className="flex-1 rounded-md py-2.5 items-center bg-white/5 border border-parchment/20"
+                  onPress={onClose}
+                >
+                  <Text className="text-parchment text-xs font-semibold">Done</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : null}
         </View>
       </KeyboardAvoidingView>
     </Modal>
