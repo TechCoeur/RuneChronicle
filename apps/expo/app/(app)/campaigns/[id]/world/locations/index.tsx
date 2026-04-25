@@ -80,7 +80,7 @@ export default function LocationsListScreen() {
       const meta = readLocationMeta(loc)
       return (
         loc.name.toLowerCase().includes(q) ||
-        loc.type.toLowerCase().includes(q) ||
+        (loc.type ?? '').toLowerCase().includes(q) ||
         (meta.meta.region ?? '').toLowerCase().includes(q)
       )
     })
