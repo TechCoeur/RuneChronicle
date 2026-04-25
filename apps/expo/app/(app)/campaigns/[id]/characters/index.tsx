@@ -12,6 +12,7 @@ import { useCharacters } from '@runechronicle/api'
 import type { CharacterType } from '@runechronicle/types'
 import { CharacterCard } from '@/components/CharacterCard'
 import { EmptyState } from '@/components/EmptyState'
+import { useUserRole } from '@/hooks/useUserRole'
 
 const TABS: { key: CharacterType; label: string }[] = [
   { key: 'pc', label: 'Player Characters' },
@@ -23,6 +24,7 @@ export default function CharacterListScreen() {
   const [activeTab, setActiveTab] = useState<CharacterType>('pc')
 
   const { data: characters, isLoading } = useCharacters(id, activeTab)
+  const { isDM } = useUserRole(id)
 
   const emptyConfig =
     activeTab === 'pc'
@@ -96,24 +98,26 @@ export default function CharacterListScreen() {
               icon={emptyConfig.icon}
               title={emptyConfig.title}
               subtitle={emptyConfig.subtitle}
-              action={{
+              action={(isDM || activeTab === 'pc') ? {
                 label: emptyConfig.actionLabel,
                 onPress: () =>
                   router.push(`/(app)/campaigns/${id}/characters/new?type=${activeTab}`),
-              }}
+              } : undefined}
             />
           }
         />
       )}
 
-      {/* Floating add button */}
-      <TouchableOpacity
-        className="absolute bottom-8 right-6 w-14 h-14 rounded-full items-center justify-center shadow-lg"
-        style={{ backgroundColor: '#c9a84c' }}
-        onPress={() => router.push(`/(app)/campaigns/${id}/characters/new?type=${activeTab}`)}
-      >
-        <Ionicons name="add" size={28} color="#0f0520" />
-      </TouchableOpacity>
+      {/* Floating add button — players can only add PCs, DMs can add anything */}
+      {(isDM || activeTab === 'pc') && (
+        <TouchableOpacity
+          className="absolute bottom-8 right-6 w-14 h-14 rounded-full items-center justify-center shadow-lg"
+          style={{ backgroundColor: '#c9a84c' }}
+          onPress={() => router.push(`/(app)/campaigns/${id}/characters/new?type=${activeTab}`)}
+        >
+          <Ionicons name="add" size={28} color="#0f0520" />
+        </TouchableOpacity>
+      )}
     </View>
   )
 }

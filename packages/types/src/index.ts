@@ -346,6 +346,7 @@ export interface Session {
   summary: string | null
   dm_notes: string | null
   xp_awarded: number
+  is_revealed?: boolean
   created_at: string
   updated_at: string
 }
@@ -371,6 +372,7 @@ export interface UpdateSessionInput {
   summary?: string
   dm_notes?: string
   xp_awarded?: number
+  is_revealed?: boolean
 }
 
 export const SESSION_STATUS_LABELS: Record<SessionStatus, string> = {

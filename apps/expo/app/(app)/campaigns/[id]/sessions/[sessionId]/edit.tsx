@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   View,
   Text,
   TextInput,
   TouchableOpacity,
+  Switch,
   Alert,
   ScrollView,
   KeyboardAvoidingView,
@@ -13,6 +14,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router'
 import { useSession, useUpdateSession, useDeleteSession } from '@runechronicle/api'
 import type { SessionStatus } from '@runechronicle/types'
+import { useUserRole } from '@/hooks/useUserRole'
 
 const STATUS_OPTIONS: { value: SessionStatus; label: string }[] = [
   { value: 'planned', label: 'Planned' },
@@ -25,6 +27,13 @@ export default function EditSessionScreen() {
   const { data: session, isLoading } = useSession(sessionId)
   const updateSession = useUpdateSession()
   const deleteSession = useDeleteSession()
+  const { isDM, isLoading: isLoadingRole } = useUserRole(id)
+
+  useEffect(() => {
+    if (!isLoadingRole && !isDM) {
+      router.back()
+    }
+  }, [isDM, isLoadingRole])
 
   const [sessionNumber, setSessionNumber] = useState<string | null>(null)
   const [title, setTitle] = useState<string | null>(null)
@@ -33,6 +42,7 @@ export default function EditSessionScreen() {
   const [summary, setSummary] = useState<string | null>(null)
   const [dmNotes, setDmNotes] = useState<string | null>(null)
   const [xpAwarded, setXpAwarded] = useState<string | null>(null)
+  const [isRevealed, setIsRevealed] = useState<boolean | null>(null)
 
   const currentSessionNumber =
     sessionNumber ?? (session?.session_number != null ? String(session.session_number) : '')
@@ -45,6 +55,7 @@ export default function EditSessionScreen() {
   const currentDmNotes = dmNotes ?? session?.dm_notes ?? ''
   const currentXpAwarded =
     xpAwarded ?? (session?.xp_awarded != null ? String(session.xp_awarded) : '0')
+  const currentIsRevealed = isRevealed ?? (session?.is_revealed ?? true)
 
   async function handleSave() {
     try {
@@ -58,6 +69,7 @@ export default function EditSessionScreen() {
           summary: currentSummary.trim() || undefined,
           dm_notes: currentDmNotes.trim() || undefined,
           xp_awarded: parseInt(currentXpAwarded, 10) || 0,
+          is_revealed: currentIsRevealed,
         },
       })
       router.back()
@@ -222,6 +234,20 @@ export default function EditSessionScreen() {
             value={currentXpAwarded}
             onChangeText={setXpAwarded}
             keyboardType="number-pad"
+          />
+        </View>
+
+        {/* Visibility */}
+        <View className="mb-8 flex-row items-center justify-between bg-white/5 rounded-xl px-4 py-3 border border-parchment/10">
+          <View className="flex-1 mr-4">
+            <Text className="text-parchment/70 text-sm font-medium">Visible to Players</Text>
+            <Text className="text-parchment/40 text-xs mt-0.5">Players can see this session in their view.</Text>
+          </View>
+          <Switch
+            value={currentIsRevealed}
+            onValueChange={setIsRevealed}
+            trackColor={{ false: 'rgba(255,255,255,0.1)', true: 'rgba(201,168,76,0.5)' }}
+            thumbColor={currentIsRevealed ? '#c9a84c' : 'rgba(245,230,200,0.4)'}
           />
         </View>
 

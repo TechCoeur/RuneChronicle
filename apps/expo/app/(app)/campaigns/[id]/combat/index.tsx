@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Alert } from 'react-native'
 import { useDeleteEncounter, useEncounters } from '@runechronicle/api'
 import type { Encounter, EncounterStatus } from '@runechronicle/types'
+import { useUserRole } from '@/hooks/useUserRole'
 
 const STATUS_COLORS: Record<EncounterStatus, string> = {
   planned: '#F59E0B',
@@ -36,10 +37,12 @@ function EncounterRow({
   item,
   campaignId,
   onDelete,
+  isDM,
 }: {
   item: Encounter
   campaignId: string
   onDelete: (item: Encounter) => void
+  isDM: boolean
 }) {
   return (
     <View className="bg-white/5 rounded-xl p-4 border border-parchment/10">
@@ -63,22 +66,24 @@ function EncounterRow({
         </View>
         <Ionicons name="chevron-forward" size={18} color="rgba(245,230,200,0.4)" />
       </TouchableOpacity>
-      <View className="mt-3 flex-row gap-2">
-        <TouchableOpacity
-          className="flex-1 h-9 border border-parchment/20 rounded-lg items-center justify-center flex-row gap-1.5"
-          onPress={() => router.push(`/(app)/campaigns/${campaignId}/combat/${item.id}/edit`)}
-        >
-          <Ionicons name="create-outline" size={14} color="rgba(245,230,200,0.8)" />
-          <Text className="text-parchment/80 text-xs font-semibold">Edit</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          className="flex-1 h-9 border border-red-500/40 rounded-lg items-center justify-center flex-row gap-1.5"
-          onPress={() => onDelete(item)}
-        >
-          <Ionicons name="trash-outline" size={14} color="#ef4444" />
-          <Text className="text-red-400 text-xs font-semibold">Delete</Text>
-        </TouchableOpacity>
-      </View>
+      {isDM && (
+        <View className="mt-3 flex-row gap-2">
+          <TouchableOpacity
+            className="flex-1 h-9 border border-parchment/20 rounded-lg items-center justify-center flex-row gap-1.5"
+            onPress={() => router.push(`/(app)/campaigns/${campaignId}/combat/${item.id}/edit`)}
+          >
+            <Ionicons name="create-outline" size={14} color="rgba(245,230,200,0.8)" />
+            <Text className="text-parchment/80 text-xs font-semibold">Edit</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            className="flex-1 h-9 border border-red-500/40 rounded-lg items-center justify-center flex-row gap-1.5"
+            onPress={() => onDelete(item)}
+          >
+            <Ionicons name="trash-outline" size={14} color="#ef4444" />
+            <Text className="text-red-400 text-xs font-semibold">Delete</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   )
 }
@@ -87,6 +92,7 @@ export default function CombatIndexScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { data: encounters, isLoading } = useEncounters(id)
   const deleteEncounter = useDeleteEncounter()
+  const { isDM } = useUserRole(id)
 
   function handleDelete(item: Encounter) {
     Alert.alert('Delete Encounter', `Delete "${item.name}"? This cannot be undone.`, [
@@ -112,13 +118,15 @@ export default function CombatIndexScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text className="text-gold text-sm">← Back</Text>
         </TouchableOpacity>
-        <TouchableOpacity
-          className="flex-row items-center gap-1.5 bg-gold/15 border border-gold/40 rounded-lg px-3 py-1.5"
-          onPress={() => router.push(`/(app)/campaigns/${id}/combat/new`)}
-        >
-          <Ionicons name="add" size={16} color="#c9a84c" />
-          <Text className="text-gold text-sm font-medium">New Encounter</Text>
-        </TouchableOpacity>
+        {isDM && (
+          <TouchableOpacity
+            className="flex-row items-center gap-1.5 bg-gold/15 border border-gold/40 rounded-lg px-3 py-1.5"
+            onPress={() => router.push(`/(app)/campaigns/${id}/combat/new`)}
+          >
+            <Ionicons name="add" size={16} color="#c9a84c" />
+            <Text className="text-gold text-sm font-medium">New Encounter</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <Text className="text-parchment text-2xl font-bold px-5 mb-5">Combat Encounters</Text>
@@ -131,14 +139,16 @@ export default function CombatIndexScreen() {
         <View className="flex-1 items-center justify-center px-8 gap-3">
           <Ionicons name="shield-outline" size={48} color="rgba(245,230,200,0.2)" />
           <Text className="text-parchment/60 text-center">
-            No encounters yet. Forge your first battle!
+            {isDM ? 'No encounters yet. Forge your first battle!' : 'No encounters have been started yet.'}
           </Text>
-          <TouchableOpacity
-            className="mt-2 bg-gold/15 border border-gold/40 rounded-lg px-5 py-2.5"
-            onPress={() => router.push(`/(app)/campaigns/${id}/combat/new`)}
-          >
-            <Text className="text-gold font-medium">New Encounter</Text>
-          </TouchableOpacity>
+          {isDM && (
+            <TouchableOpacity
+              className="mt-2 bg-gold/15 border border-gold/40 rounded-lg px-5 py-2.5"
+              onPress={() => router.push(`/(app)/campaigns/${id}/combat/new`)}
+            >
+              <Text className="text-gold font-medium">New Encounter</Text>
+            </TouchableOpacity>
+          )}
         </View>
       ) : (
         <FlatList
@@ -146,7 +156,7 @@ export default function CombatIndexScreen() {
           keyExtractor={(item) => item.id}
           contentContainerClassName="px-5 pb-8 gap-3"
           renderItem={({ item }) => (
-            <EncounterRow item={item} campaignId={id} onDelete={handleDelete} />
+            <EncounterRow item={item} campaignId={id} onDelete={handleDelete} isDM={isDM} />
           )}
         />
       )}

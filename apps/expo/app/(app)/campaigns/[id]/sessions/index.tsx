@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useCampaign, useDeleteSession, useSessions } from '@runechronicle/api'
 import type { Session, SessionStatus } from '@runechronicle/types'
 import { useTheme } from '@/hooks/useTheme'
+import { useUserRole } from '@/hooks/useUserRole'
 import { SPACING } from '@/constants/designTokens'
 
 type FilterTab = 'all' | 'upcoming' | 'completed' | 'cancelled'
@@ -100,9 +101,10 @@ function StatCard({
 // ─── Detail Panel ─────────────────────────────────────────────────────────────
 
 function DetailPanel({
-  session, campaignId, tab, onTabChange, c, b, theme,
+  session, campaignId, tab, onTabChange, isDM, c, b, theme,
 }: {
   session: Session; campaignId: string; tab: DetailTab; onTabChange: (t: DetailTab) => void
+  isDM: boolean
   c: ReturnType<typeof useTheme>['theme']['colors']
   b: ReturnType<typeof useTheme>['theme']['borders']
   theme: ReturnType<typeof useTheme>['theme']
@@ -180,7 +182,7 @@ function DetailPanel({
           </>
         )}
 
-        {tab === 'notes' && (
+        {tab === 'notes' && isDM && (
           <View style={[styles.detailSection, { borderColor: '#F59E0B44', borderRadius: b.md, backgroundColor: '#F59E0B0A' }]}>
             <View style={styles.notesHeader}>
               <Text style={[styles.detailSectionTitle, { color: '#F59E0B', fontFamily: theme.fonts.heading.family }]}>DM Notes</Text>
@@ -193,6 +195,13 @@ function DetailPanel({
             </Text>
           </View>
         )}
+        {tab === 'notes' && !isDM && (
+          <View style={[styles.detailSection, { borderColor: c.border, borderRadius: b.md }]}>
+            <Text style={[styles.detailBody, { color: c.textMuted, fontFamily: theme.fonts.body.family, textAlign: 'center', paddingVertical: SPACING.md }]}>
+              DM notes are private.
+            </Text>
+          </View>
+        )}
 
         {(tab === 'npcs' || tab === 'events' || tab === 'treasures' || tab === 'map') && (
           <View style={[styles.detailSection, { borderColor: c.border, borderRadius: b.md }]}>
@@ -202,13 +211,15 @@ function DetailPanel({
           </View>
         )}
 
-        <TouchableOpacity
-          style={[styles.editBtn, { borderColor: c.border, borderRadius: b.md }]}
-          onPress={() => router.push(`/(app)/campaigns/${campaignId}/sessions/${session.id}/edit`)}
-        >
-          <Ionicons name="pencil-outline" size={14} color={c.text} />
-          <Text style={[styles.editBtnText, { color: c.text, fontFamily: theme.fonts.btn.family }]}>Edit Session</Text>
-        </TouchableOpacity>
+        {isDM && (
+          <TouchableOpacity
+            style={[styles.editBtn, { borderColor: c.border, borderRadius: b.md }]}
+            onPress={() => router.push(`/(app)/campaigns/${campaignId}/sessions/${session.id}/edit`)}
+          >
+            <Ionicons name="pencil-outline" size={14} color={c.text} />
+            <Text style={[styles.editBtnText, { color: c.text, fontFamily: theme.fonts.btn.family }]}>Edit Session</Text>
+          </TouchableOpacity>
+        )}
       </View>
     </ScrollView>
   )
@@ -222,6 +233,7 @@ export default function SessionsListScreen() {
   const { data: sessions = [], isLoading } = useSessions(id)
   const deleteSession = useDeleteSession()
   const { theme } = useTheme()
+  const { isDM } = useUserRole(id)
   const c = theme.colors
   const b = theme.borders
   const { width } = useWindowDimensions()
@@ -232,10 +244,11 @@ export default function SessionsListScreen() {
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
-  const sorted = useMemo(
-    () => [...sessions].sort((a, b) => (b.session_number ?? 0) - (a.session_number ?? 0)),
-    [sessions]
-  )
+  const sorted = useMemo(() => {
+    const all = [...sessions].sort((a, b) => (b.session_number ?? 0) - (a.session_number ?? 0))
+    // Players only see sessions explicitly revealed by the DM (undefined = visible by default)
+    return isDM ? all : all.filter((s) => (s as Session & { is_revealed?: boolean }).is_revealed !== false)
+  }, [sessions, isDM])
 
   const filtered = useMemo(() => {
     let list = sorted
@@ -273,36 +286,41 @@ export default function SessionsListScreen() {
   }
 
   function handleRowMenu(session: Session) {
-    Alert.alert(
-      session.title ?? `Session ${session.session_number ?? ''}`,
-      undefined,
-      [
-        { text: 'View', onPress: () => router.push(`/(app)/campaigns/${id}/sessions/${session.id}`) },
-        { text: 'Edit', onPress: () => router.push(`/(app)/campaigns/${id}/sessions/${session.id}/edit`) },
-        {
-          text: 'Delete', style: 'destructive',
-          onPress: () => Alert.alert(
-            'Delete Session',
-            `Delete "${session.title ?? 'Untitled Session'}"? This cannot be undone.`,
-            [
-              { text: 'Cancel', style: 'cancel' },
-              {
-                text: 'Delete', style: 'destructive',
-                onPress: async () => {
-                  try {
-                    await deleteSession.mutateAsync({ id: session.id, campaignId: id })
-                    if (selectedId === session.id) setSelectedId(null)
-                  } catch (err) {
-                    Alert.alert('Error', (err as Error).message)
-                  }
-                },
+    const title = session.title ?? `Session ${session.session_number ?? ''}`
+    const viewAction = { text: 'View', onPress: () => router.push(`/(app)/campaigns/${id}/sessions/${session.id}`) }
+    const cancelAction = { text: 'Cancel', style: 'cancel' as const }
+
+    if (!isDM) {
+      Alert.alert(title, undefined, [viewAction, cancelAction])
+      return
+    }
+
+    Alert.alert(title, undefined, [
+      viewAction,
+      { text: 'Edit', onPress: () => router.push(`/(app)/campaigns/${id}/sessions/${session.id}/edit`) },
+      {
+        text: 'Delete', style: 'destructive',
+        onPress: () => Alert.alert(
+          'Delete Session',
+          `Delete "${title}"? This cannot be undone.`,
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Delete', style: 'destructive',
+              onPress: async () => {
+                try {
+                  await deleteSession.mutateAsync({ id: session.id, campaignId: id })
+                  if (selectedId === session.id) setSelectedId(null)
+                } catch (err) {
+                  Alert.alert('Error', (err as Error).message)
+                }
               },
-            ]
-          ),
-        },
-        { text: 'Cancel', style: 'cancel' },
-      ]
-    )
+            },
+          ]
+        ),
+      },
+      cancelAction,
+    ])
   }
 
   if (isLoading) {
@@ -353,13 +371,15 @@ export default function SessionsListScreen() {
               <Ionicons name="swap-vertical-outline" size={14} color={c.text} />
               <Text style={[styles.iconBtnText, { color: c.text, fontFamily: theme.fonts.btn.family }]}>Sort</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.addBtn, { backgroundColor: c.primary, borderRadius: b.md }]}
-              onPress={() => router.push(`/(app)/campaigns/${id}/sessions/new`)}
-            >
-              <Ionicons name="add" size={16} color="#fff" />
-              <Text style={[styles.addBtnText, { fontFamily: theme.fonts.btn.family }]}>Add Session</Text>
-            </TouchableOpacity>
+            {isDM && (
+              <TouchableOpacity
+                style={[styles.addBtn, { backgroundColor: c.primary, borderRadius: b.md }]}
+                onPress={() => router.push(`/(app)/campaigns/${id}/sessions/new`)}
+              >
+                <Ionicons name="add" size={16} color="#fff" />
+                <Text style={[styles.addBtnText, { fontFamily: theme.fonts.btn.family }]}>Add Session</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
 
@@ -497,6 +517,7 @@ export default function SessionsListScreen() {
                 campaignId={id}
                 tab={detailTab}
                 onTabChange={setDetailTab}
+                isDM={isDM}
                 c={c}
                 b={b}
                 theme={theme}
