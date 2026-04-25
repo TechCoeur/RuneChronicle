@@ -20,6 +20,7 @@ import {
   getRaceSkillProficiencies, getStartingItemsForClassAndRace,
   type StartingItem,
 } from '@/constants/dnd5e'
+import { generateCharacterAvatarUrl } from '@/utils/avatar'
 
 const TYPE_TABS: { key: CharacterType; label: string }[] = [
   { key: 'pc', label: 'Player Character' },
@@ -182,6 +183,12 @@ export default function NewCharacterScreen() {
         race: race.trim() || undefined,
         class: type === 'pc' ? charClass.trim() || undefined : undefined,
         level: type === 'pc' ? parseLevel(level) : 1,
+        image_url: generateCharacterAvatarUrl({
+          name: name.trim(),
+          race: race.trim() || undefined,
+          class: type === 'pc' ? charClass.trim() || undefined : undefined,
+          level: type === 'pc' ? parseLevel(level) : 1,
+        }),
         hp_max: parseNumeric(hpMax, 10),
         hp_current: parseNumeric(hpMax, 10),
         ac: parseNumeric(ac, 10),

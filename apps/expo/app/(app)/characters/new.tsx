@@ -9,6 +9,7 @@ import { useCreateCharacter, useAddCharacterItem, useAddCharacterSpell } from '@
 import type { CharacterType } from '@runechronicle/types'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
+import { generateCharacterAvatarUrl } from '@/utils/avatar'
 import {
   RACES, CLASSES, computeStats,
   getClassSaveProficiencies, getClassSkillChoices, getInitialSkillProficiencies,
@@ -167,6 +168,12 @@ export default function NewCharacterScreen() {
         race: race.trim() || undefined,
         class: type === 'pc' ? charClass.trim() || undefined : undefined,
         level: type === 'pc' ? parseLevel(level) : 1,
+        image_url: generateCharacterAvatarUrl({
+          name: name.trim(),
+          race: race.trim() || undefined,
+          class: type === 'pc' ? charClass.trim() || undefined : undefined,
+          level: type === 'pc' ? parseLevel(level) : 1,
+        }),
         hp_max: parseNum(hpMax, 10), hp_current: parseNum(hpMax, 10),
         ac: parseNum(ac, 10), speed: parseNum(speed, 30),
         description: description.trim() || undefined,

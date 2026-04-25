@@ -5,7 +5,11 @@
   "packageManager": "pnpm@10.30.3",
   "scripts": {
     "dev": "turbo run dev --parallel",
-    "build": "turbo run build",
+    "build": "pnpm build:web",
+    "build:all": "turbo run build",
+    "build:workspace": "turbo run build --filter=!desktop",
+    "build:web": "pnpm --filter expo build:web",
+    "build:desktop": "pnpm --filter desktop build",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "clean": "turbo run clean && rm -rf node_modules"

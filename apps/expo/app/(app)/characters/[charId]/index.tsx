@@ -31,6 +31,7 @@ import { getDefaultActions } from '@/constants/dnd5e'
 import { DiceRollToast } from '@/components/DiceRollToast'
 import type { RollToastData } from '@/components/DiceRollToast'
 import { rollDice, formatRollEntry, d20Formula } from '@/utils/diceRoller'
+import { generateCharacterAvatarUrl } from '@/utils/avatar'
 
 const isWeb = Platform.OS === 'web'
 
@@ -180,6 +181,12 @@ export default function CharacterSheetScreen() {
 
   const classRace = [character.race, character.class].filter(Boolean).join(' • ')
   const initials = character.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
+  const avatarUri = character.image_url ?? generateCharacterAvatarUrl({
+    name: character.name,
+    race: character.race,
+    class: character.class,
+    level: character.level,
+  })
   const initiative = getModNum(character.stats.dex)
   const initiativeStr = initiative >= 0 ? `+${initiative}` : `${initiative}`
   const profBonus = getProfBonus(character.level)
@@ -244,8 +251,8 @@ export default function CharacterSheetScreen() {
 
           <View style={styles.desktopHeroRow}>
             <View style={[styles.desktopHeroCard, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
-              {character.image_url ? (
-                <Image source={{ uri: character.image_url }} style={[styles.desktopAvatar, { borderRadius: b.md }]} />
+              {avatarUri ? (
+                <Image source={{ uri: avatarUri }} style={[styles.desktopAvatar, { borderRadius: b.md }]} />
               ) : (
                 <View style={[styles.desktopAvatarFallback, { backgroundColor: c.panelAlt, borderColor: c.border, borderRadius: b.md }]}>
                   <Text style={[styles.desktopAvatarInitials, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{initials}</Text>
@@ -520,8 +527,8 @@ export default function CharacterSheetScreen() {
         {/* ── Hero card ── */}
         <View style={[styles.heroCard, { backgroundColor: c.surface, borderBottomColor: c.border + '44' }]}>
           {/* Avatar */}
-          {character.image_url ? (
-            <Image source={{ uri: character.image_url }} style={[styles.avatar, { borderColor: c.primary }]} />
+          {avatarUri ? (
+            <Image source={{ uri: avatarUri }} style={[styles.avatar, { borderColor: c.primary }]} />
           ) : (
             <View style={[styles.avatarPlaceholder, { backgroundColor: c.primary + '22', borderColor: c.primary }]}>
               <Text style={[styles.avatarInitials, { color: c.primary, fontFamily: theme.fonts.heading.family }]}>{initials}</Text>

@@ -120,7 +120,14 @@ export default function NotesScreen() {
           >
             <Ionicons name={showSearch ? 'search' : 'search-outline'} size={22} color={showSearch ? c.primary : c.textMuted} />
           </TouchableOpacity>
-          <TouchableOpacity hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            onPress={() => {
+              setActiveTag(null)
+              setSearch('')
+              setShowSearch((v) => !v)
+            }}
+          >
             <Ionicons name="filter-outline" size={22} color={c.textMuted} />
           </TouchableOpacity>
         </View>

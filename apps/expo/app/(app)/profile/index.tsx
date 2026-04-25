@@ -18,12 +18,14 @@ import { Ionicons } from '@expo/vector-icons'
 import { signOut, updateProfile, useAuth, useCampaigns, useMyCharacters } from '@runechronicle/api'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
+import { generateProfileAvatarUrl } from '@/utils/avatar'
 
 type ThemeKey = 'parchment' | 'arcane' | 'gothic' | 'heroic'
 
 const ROLE_OPTIONS = ['Dungeon Master', 'Player', 'Observer'] as const
 const TZ_OPTIONS = ['Asia/Manila (UTC+8)', 'UTC', 'EST (UTC-5)', 'PST (UTC-8)'] as const
 const PROFILE_TABS = ['Overview', 'Edit Profile', 'Preferences', 'Security', 'Linked Accounts', 'Subscription'] as const
+type ProfileTab = (typeof PROFILE_TABS)[number]
 
 export default function ProfileScreen() {
   const { session, profile } = useAuth()
@@ -34,8 +36,10 @@ export default function ProfileScreen() {
   const { data: myCharacters = [] } = useMyCharacters()
   const c = theme.colors, b = theme.borders
   const [isSaving, setIsSaving] = useState(false)
+  const [activeTab, setActiveTab] = useState<ProfileTab>('Edit Profile')
   const [displayName, setDisplayName] = useState('')
   const [username, setUsername] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState('')
   const [favoriteRole, setFavoriteRole] = useState<(typeof ROLE_OPTIONS)[number]>('Dungeon Master')
   const [timeZone, setTimeZone] = useState<(typeof TZ_OPTIONS)[number]>('Asia/Manila (UTC+8)')
   const [bio, setBio] = useState('')
@@ -47,7 +51,8 @@ export default function ProfileScreen() {
   useEffect(() => {
     setDisplayName(profile?.display_name ?? '')
     setUsername(profile?.username ?? '')
-  }, [profile?.display_name, profile?.username])
+    setAvatarUrl(profile?.avatar_url ?? '')
+  }, [profile?.avatar_url, profile?.display_name, profile?.username])
 
   async function handleSignOut() {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
@@ -71,6 +76,7 @@ export default function ProfileScreen() {
       await updateProfile(session.user.id, {
         display_name: trimmedName || null,
         username: trimmedUsername || null,
+        avatar_url: avatarUrl.trim() || null,
       })
       Alert.alert('Saved', 'Your profile has been updated.')
     } catch (err) {
@@ -83,6 +89,7 @@ export default function ProfileScreen() {
   const effectiveName = profile?.display_name ?? profile?.username ?? session?.user?.email ?? 'Adventurer'
   const email = session?.user?.email ?? ''
   const initials = effectiveName.slice(0, 2).toUpperCase()
+  const effectiveAvatarUrl = avatarUrl.trim() || profile?.avatar_url || ''
   const hoursPlayed = useMemo(() => myCharacters.reduce((sum, ch) => sum + Math.max(ch.level * 6, 4), 0), [myCharacters])
 
   function cycleOption<T extends readonly string[]>(
@@ -101,6 +108,62 @@ export default function ProfileScreen() {
     { key: 'parchment', label: 'Amber', swatch: '#b9872f' },
     { key: 'gothic', label: 'Red', swatch: '#8a3b4a' },
   ]
+
+  function handleExportData() {
+    if (!session?.user?.id) return
+    const payload = {
+      exported_at: new Date().toISOString(),
+      profile: {
+        id: session.user.id,
+        email,
+        display_name: displayName || null,
+        username: username || null,
+        avatar_url: avatarUrl || null,
+        theme_key: themeKey,
+        dark_mode: isDarkMode,
+      },
+      campaigns: campaigns.map((cp) => ({
+        id: cp.id,
+        name: cp.name,
+        status: cp.status,
+        created_at: cp.created_at,
+        updated_at: cp.updated_at,
+      })),
+      characters: myCharacters.map((ch) => ({
+        id: ch.id,
+        name: ch.name,
+        type: ch.type,
+        race: ch.race,
+        class: ch.class,
+        level: ch.level,
+        campaign_id: ch.campaign_id,
+        created_at: ch.created_at,
+        updated_at: ch.updated_at,
+      })),
+    }
+
+    if (Platform.OS === 'web') {
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = `runechronicle-export-${new Date().toISOString().slice(0, 10)}.json`
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      URL.revokeObjectURL(url)
+      Alert.alert('Export Ready', 'Your account export has been downloaded.')
+      return
+    }
+
+    Alert.alert('Export on Mobile', 'Data export download is available on web for now.')
+  }
+
+  function handleGenerateAvatar() {
+    const seed = displayName || username || email || 'adventurer'
+    setAvatarUrl(generateProfileAvatarUrl(seed))
+    Alert.alert('Avatar Generated', 'Generated a D&D-themed avatar. Press Save Changes to keep it.')
+  }
 
   if (!session) {
     return (
@@ -122,7 +185,10 @@ export default function ProfileScreen() {
           </View>
           {isDesktop ? (
             <View style={styles.headerActions}>
-              <TouchableOpacity style={[styles.iconBtn, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.md }]}>
+              <TouchableOpacity
+                style={[styles.iconBtn, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.md }]}
+                onPress={() => router.push('/(app)/notes')}
+              >
                 <Ionicons name="notifications-outline" size={16} color={c.textMuted} />
               </TouchableOpacity>
               <TouchableOpacity
@@ -138,9 +204,9 @@ export default function ProfileScreen() {
 
         <View style={[styles.tabBar, !isDesktop && styles.tabBarMobile, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.md }]}>
           {PROFILE_TABS.map((tab) => {
-            const active = tab === 'Edit Profile'
+            const active = tab === activeTab
             return (
-              <TouchableOpacity key={tab} style={styles.tabBtn}>
+              <TouchableOpacity key={tab} style={styles.tabBtn} onPress={() => setActiveTab(tab)}>
                 <Text
                   style={[
                     styles.tabLabel,
@@ -158,7 +224,20 @@ export default function ProfileScreen() {
             )
           })}
         </View>
-
+        {activeTab !== 'Edit Profile' ? (
+          <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+            <Text style={[styles.cardTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{activeTab}</Text>
+            <Text style={[styles.cardSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+              This section is in progress for the free-tier release.
+            </Text>
+            <TouchableOpacity
+              style={[styles.saveBtn, { backgroundColor: c.primary, borderRadius: b.md, alignSelf: 'flex-start' }]}
+              onPress={() => setActiveTab('Edit Profile')}
+            >
+              <Text style={[styles.saveBtnText, { fontFamily: theme.fonts.btn.family }]}>Back to Edit Profile</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
         <View style={[styles.mainGrid, !isDesktop && styles.mainGridStack]}>
           <View style={styles.mainLeft}>
             <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
@@ -183,18 +262,25 @@ export default function ProfileScreen() {
               <View style={[styles.profileFormRow, !isDesktop && styles.profileFormStack]}>
                 <View style={[styles.avatarColumn, !isDesktop && styles.avatarColumnMobile]}>
                   <View style={[styles.avatarFrame, { borderColor: c.primary + '66', backgroundColor: c.primary + '15' }]}>
-                    {profile?.avatar_url ? (
-                      <Image source={{ uri: profile.avatar_url }} style={styles.avatarImg} />
+                    {effectiveAvatarUrl ? (
+                      <Image source={{ uri: effectiveAvatarUrl }} style={styles.avatarImg} />
                     ) : (
                       <Text style={[styles.avatarInitial, { color: c.primary, fontFamily: theme.fonts.display.family }]}>{initials}</Text>
                     )}
                   </View>
                   <TouchableOpacity
                     style={[styles.ghostBtn, { borderColor: c.border, borderRadius: b.md }]}
-                    onPress={() => Alert.alert('Avatar Upload', 'Avatar upload is next. Layout is now ready for it.')}
+                    onPress={() => Alert.alert('Avatar URL', 'Paste an avatar URL below and press Save Changes.')}
                   >
                     <Ionicons name="cloud-upload-outline" size={14} color={c.textMuted} />
                     <Text style={[styles.ghostBtnText, { color: c.text, fontFamily: theme.fonts.btn.family }]}>Change Avatar</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.ghostBtn, { borderColor: c.primary + '66', borderRadius: b.md }]}
+                    onPress={handleGenerateAvatar}
+                  >
+                    <Ionicons name="sparkles-outline" size={14} color={c.primary} />
+                    <Text style={[styles.ghostBtnText, { color: c.primary, fontFamily: theme.fonts.btn.family }]}>Generate D&D Avatar</Text>
                   </TouchableOpacity>
                   <Text style={[styles.smallNote, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>JPG, PNG or GIF. Max 2MB.</Text>
                 </View>
@@ -225,6 +311,17 @@ export default function ProfileScreen() {
                     editable={false}
                     value={email}
                     style={[styles.input, { color: c.textMuted, borderColor: c.border, backgroundColor: c.bg, fontFamily: theme.fonts.body.family, borderRadius: b.md }]}
+                  />
+
+                  <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Avatar URL</Text>
+                  <TextInput
+                    value={avatarUrl}
+                    onChangeText={setAvatarUrl}
+                    placeholder="https://example.com/avatar.jpg"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    placeholderTextColor={c.textFaint}
+                    style={[styles.input, { color: c.text, borderColor: c.border, backgroundColor: c.bg, fontFamily: theme.fonts.body.family, borderRadius: b.md }]}
                   />
 
                   <View style={styles.splitInputs}>
@@ -270,8 +367,8 @@ export default function ProfileScreen() {
               <Text style={[styles.cardSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>This is how other players will see your profile.</Text>
               <View style={[styles.previewCard, !isDesktop && styles.previewCardMobile, { borderColor: c.border, borderRadius: b.md }]}>
                 <View style={[styles.previewAvatar, !isDesktop && styles.previewAvatarMobile, { borderColor: c.primary + '66', backgroundColor: c.primary + '15' }]}>
-                  {profile?.avatar_url ? (
-                    <Image source={{ uri: profile.avatar_url }} style={styles.previewAvatarImage} />
+                  {effectiveAvatarUrl ? (
+                    <Image source={{ uri: effectiveAvatarUrl }} style={styles.previewAvatarImage} />
                   ) : (
                     <Text style={[styles.avatarInitial, { color: c.primary, fontFamily: theme.fonts.display.family }]}>{initials}</Text>
                   )}
@@ -404,7 +501,10 @@ export default function ProfileScreen() {
                 </View>
               </View>
               <Text style={[styles.cardSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>Unlock powerful features and support development.</Text>
-              <TouchableOpacity style={[styles.upgradeBtn, { borderColor: c.border, backgroundColor: c.bg, borderRadius: b.md }]}>
+              <TouchableOpacity
+                style={[styles.upgradeBtn, { borderColor: c.border, backgroundColor: c.bg, borderRadius: b.md }]}
+                onPress={() => Alert.alert('Coming Soon', 'Pro subscription is not part of the free tier release.')}
+              >
                 <Ionicons name="pricetag-outline" size={14} color={c.textMuted} />
                 <Text style={[styles.upgradeText, { color: c.textMuted, fontFamily: theme.fonts.btn.family }]}>Upgrade to Pro</Text>
               </TouchableOpacity>
@@ -414,7 +514,7 @@ export default function ProfileScreen() {
               <Text style={[styles.cardTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Account Actions</Text>
               <Text style={[styles.cardSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>Manage your account and data.</Text>
               <View style={[styles.actionRow, !isDesktop && styles.actionRowMobile]}>
-                <TouchableOpacity style={[styles.actionBtn, { borderColor: c.border, borderRadius: b.md }]}>
+                <TouchableOpacity style={[styles.actionBtn, { borderColor: c.border, borderRadius: b.md }]} onPress={handleExportData}>
                   <Ionicons name="download-outline" size={14} color={c.textMuted} />
                   <Text style={[styles.actionText, { color: c.textMuted, fontFamily: theme.fonts.btn.family }]}>Export My Data</Text>
                 </TouchableOpacity>
@@ -429,6 +529,7 @@ export default function ProfileScreen() {
             </View>
           </View>
         </View>
+        )}
       </ScrollView>
     </View>
   )

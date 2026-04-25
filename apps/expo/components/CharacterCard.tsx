@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native'
 import type { Character } from '@runechronicle/types'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
+import { generateCharacterAvatarUrl } from '@/utils/avatar'
 
 interface Props {
   character: Character
@@ -20,7 +21,12 @@ export function CharacterCard({ character, onPress }: Props) {
     character.level ? `Level ${character.level}` : null,
   ].filter(Boolean).join(' • ')
 
-  const initials = character.name.slice(0, 2).toUpperCase()
+  const avatarUri = character.image_url ?? generateCharacterAvatarUrl({
+    name: character.name,
+    race: character.race,
+    class: character.class,
+    level: character.level,
+  })
 
   return (
     <TouchableOpacity
@@ -29,15 +35,7 @@ export function CharacterCard({ character, onPress }: Props) {
       activeOpacity={0.82}
     >
       {/* Avatar */}
-      {character.image_url ? (
-        <Image source={{ uri: character.image_url }} style={styles.avatar} />
-      ) : (
-        <View style={[styles.avatarPlaceholder, { backgroundColor: c.primary + '33' }]}>
-          <Text style={[styles.avatarInitials, { color: c.primary, fontFamily: theme.fonts.heading.family }]}>
-            {initials}
-          </Text>
-        </View>
-      )}
+      <Image source={{ uri: avatarUri }} style={styles.avatar} />
 
       {/* Info */}
       <View style={styles.info}>
@@ -68,8 +66,6 @@ export function CharacterCard({ character, onPress }: Props) {
 const styles = StyleSheet.create({
   card:             { flexDirection: 'row', alignItems: 'center', borderWidth: 1, padding: SPACING.md, marginBottom: SPACING.sm, gap: SPACING.md },
   avatar:           { width: 52, height: 52, borderRadius: 26, flexShrink: 0 },
-  avatarPlaceholder:{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  avatarInitials:   { fontSize: 18, fontWeight: '700' },
   info:             { flex: 1, gap: 3 },
   topRow:           { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   name:             { fontSize: 16, fontWeight: '700', flex: 1, marginRight: SPACING.sm },

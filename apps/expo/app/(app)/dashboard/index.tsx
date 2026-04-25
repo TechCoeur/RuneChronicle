@@ -147,7 +147,7 @@ export default function DashboardScreen() {
             <View style={[styles.heroRow, isDesktop ? styles.heroRowDesktop : styles.heroRowMobile]}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.heroTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
-                  Welcome back, Dungeon Master!
+                  Welcome back to the tavern, adventurer.
                 </Text>
                 <Text style={[styles.heroSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
                   Here&apos;s what&apos;s happening in your world today.
@@ -165,7 +165,10 @@ export default function DashboardScreen() {
                   placeholder="Search anything..."
                   placeholderTextColor={c.textFaint}
                 />
-                <TouchableOpacity style={[styles.iconBtn, { borderColor: c.border + '88' }]}>
+                <TouchableOpacity
+                  style={[styles.iconBtn, { borderColor: c.border + '88' }]}
+                  onPress={() => router.push('/(app)/notes')}
+                >
                   <Ionicons name="notifications-outline" size={16} color={c.textMuted} />
                 </TouchableOpacity>
               </View>
@@ -273,7 +276,10 @@ export default function DashboardScreen() {
               <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
                 <View style={styles.cardHeaderRow}>
                   <Text style={[styles.sectionTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Recent Activity</Text>
-                  <TouchableOpacity>
+                  <TouchableOpacity onPress={() => {
+                    if (activeCampaign) router.push(`/(app)/campaigns/${activeCampaign.id}/sessions`)
+                    else router.push('/(app)/campaigns')
+                  }}>
                     <Text style={[styles.linkText, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>View All</Text>
                   </TouchableOpacity>
                 </View>
