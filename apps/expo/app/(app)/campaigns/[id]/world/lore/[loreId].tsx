@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   View,
   Text,
@@ -17,14 +17,17 @@ import { useLoreEntries, useUpdateLoreEntry, useDeleteLoreEntry } from '@runechr
 import type { LoreEntry } from '@runechronicle/types'
 
 export default function LoreDetailScreen() {
-  const { id, loreId } = useLocalSearchParams<{ id: string; loreId: string }>()
-  const { data: entries, isLoading } = useLoreEntries(id)
+  const params = useLocalSearchParams<{ id: string | string[]; loreId: string | string[]; edit?: string | string[] }>()
+  const campaignId = (Array.isArray(params.id) ? params.id[0] : params.id) ?? ''
+  const loreId = (Array.isArray(params.loreId) ? params.loreId[0] : params.loreId) ?? ''
+  const editOnOpen = (Array.isArray(params.edit) ? params.edit[0] : params.edit) === '1'
+  const { data: entries, isLoading } = useLoreEntries(campaignId)
   const updateLoreEntry = useUpdateLoreEntry()
   const deleteLoreEntry = useDeleteLoreEntry()
 
   const entry = entries?.find((e: LoreEntry) => e.id === loreId)
 
-  const [isEditing, setIsEditing] = useState(false)
+  const [isEditing, setIsEditing] = useState(editOnOpen)
   const [title, setTitle] = useState<string | null>(null)
   const [category, setCategory] = useState<string | null>(null)
   const [content, setContent] = useState<string | null>(null)
@@ -42,6 +45,10 @@ export default function LoreDetailScreen() {
     setIsRevealed(entry?.is_revealed ?? false)
     setIsEditing(true)
   }
+
+  useEffect(() => {
+    if (editOnOpen) startEditing()
+  }, [editOnOpen, entry?.id])
 
   function cancelEditing() {
     setTitle(null)
@@ -83,7 +90,7 @@ export default function LoreDetailScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              await deleteLoreEntry.mutateAsync({ id: loreId, campaignId: id })
+              await deleteLoreEntry.mutateAsync({ id: loreId, campaignId })
               router.back()
             } catch (err) {
               Alert.alert('Error', (err as Error).message)

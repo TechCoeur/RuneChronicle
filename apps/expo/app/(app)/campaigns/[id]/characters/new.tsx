@@ -82,12 +82,14 @@ function StyledInput({
 }
 
 export default function NewCharacterScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const params = useLocalSearchParams<{ id: string | string[]; type?: CharacterType | CharacterType[] }>()
+  const campaignId = (Array.isArray(params.id) ? params.id[0] : params.id) ?? ''
+  const requestedType = Array.isArray(params.type) ? params.type[0] : params.type
   const createCharacter = useCreateCharacter()
   const addItem = useAddCharacterItem()
   const addSpell = useAddCharacterSpell()
 
-  const [type, setType] = useState<CharacterType>('pc')
+  const [type, setType] = useState<CharacterType>(requestedType === 'npc' ? 'npc' : 'pc')
   const [name, setName] = useState('')
   const [race, setRace] = useState('')
   const [charClass, setCharClass] = useState('')
@@ -107,6 +109,7 @@ export default function NewCharacterScreen() {
   })
   const [saveProficiencies, setSaveProficiencies] = useState<StatKey[]>([])
   const [skillProficiencies, setSkillProficiencies] = useState<string[]>([])
+  const [npcDefaultsApplied, setNpcDefaultsApplied] = useState(false)
 
   const autoCompute = useCallback(() => {
     if (!charClass && !race) return
@@ -127,6 +130,17 @@ export default function NewCharacterScreen() {
   useEffect(() => {
     if (charClass || race) autoCompute()
   }, [charClass, race, level])
+
+  useEffect(() => {
+    if (type !== 'npc' || npcDefaultsApplied || charClass || race) return
+    const lvl = parseLevel(level)
+    const baselineHp = Math.max(6, 6 + lvl * 2)
+    setStats({ str: '12', dex: '12', con: '12', int: '10', wis: '10', cha: '10' })
+    if (!hpManuallyEdited && !hpMax) setHpMax(String(baselineHp))
+    if (!ac || ac === '10') setAc('12')
+    if (!speed) setSpeed('30')
+    setNpcDefaultsApplied(true)
+  }, [type, npcDefaultsApplied, charClass, race, level, hpManuallyEdited, hpMax, ac, speed])
 
   useEffect(() => {
     if (type !== 'pc') {
@@ -170,6 +184,10 @@ export default function NewCharacterScreen() {
   }
 
   async function handleSubmit() {
+    if (!campaignId) {
+      Alert.alert('Error', 'Missing campaign context. Please reopen this page from the campaign.')
+      return
+    }
     if (!name.trim()) {
       Alert.alert('Validation', 'Character name is required.')
       return
@@ -177,26 +195,26 @@ export default function NewCharacterScreen() {
 
     try {
       const character = await createCharacter.mutateAsync({
-        campaign_id: id,
+        campaign_id: campaignId,
         name: name.trim(),
         type,
         race: race.trim() || undefined,
-        class: type === 'pc' ? charClass.trim() || undefined : undefined,
-        level: type === 'pc' ? parseLevel(level) : 1,
+        class: charClass.trim() || undefined,
+        level: parseLevel(level),
         image_url: generateCharacterAvatarUrl({
           name: name.trim(),
           race: race.trim() || undefined,
-          class: type === 'pc' ? charClass.trim() || undefined : undefined,
-          level: type === 'pc' ? parseLevel(level) : 1,
+          class: charClass.trim() || undefined,
+          level: parseLevel(level),
         }),
         hp_max: parseNumeric(hpMax, 10),
         hp_current: parseNumeric(hpMax, 10),
         ac: parseNumeric(ac, 10),
         speed: parseNumeric(speed, 30),
         description: description.trim() || undefined,
-        save_proficiencies: type === 'pc' ? saveProficiencies : [],
-        skill_proficiencies: type === 'pc' ? skillProficiencies : [],
-        spell_slots: type === 'pc' ? getDefaultSpellSlots(charClass || undefined, parseLevel(level)) : [],
+        save_proficiencies: saveProficiencies,
+        skill_proficiencies: skillProficiencies,
+        spell_slots: charClass ? getDefaultSpellSlots(charClass || undefined, parseLevel(level)) : [],
         stats: {
           str: parseStat(stats.str),
           dex: parseStat(stats.dex),
@@ -208,7 +226,7 @@ export default function NewCharacterScreen() {
         is_alive: true,
       })
 
-      if (type === 'pc') {
+      if (charClass) {
         const startingItems = getStartingItemsForClassAndRace(charClass || undefined, race || undefined)
         const starterSpells = getDefaultStarterSpells(charClass || undefined, parseLevel(level))
         const seedResults = await Promise.allSettled([
@@ -309,29 +327,25 @@ export default function NewCharacterScreen() {
             />
           </View>
 
-          {type === 'pc' && (
-            <>
-              <View className="mb-4">
-                <FieldLabel label="Class" />
-                <StyledInput
-                  value={charClass}
-                  onChangeText={setCharClass}
-                  placeholder="e.g. Fighter, Wizard"
-                  maxLength={60}
-                />
-              </View>
+          <View className="mb-4">
+            <FieldLabel label={type === 'pc' ? 'Class' : 'Role / Class'} />
+            <StyledInput
+              value={charClass}
+              onChangeText={setCharClass}
+              placeholder={type === 'pc' ? 'e.g. Fighter, Wizard' : 'e.g. Guard, Priest, Assassin'}
+              maxLength={60}
+            />
+          </View>
 
-              <View className="mb-4">
-                <FieldLabel label="Level" />
-                <StyledInput
-                  value={level}
-                  onChangeText={setLevel}
-                  placeholder="1"
-                  numeric
-                />
-              </View>
-            </>
-          )}
+          <View className="mb-4">
+            <FieldLabel label="Level" />
+            <StyledInput
+              value={level}
+              onChangeText={setLevel}
+              placeholder="1"
+              numeric
+            />
+          </View>
 
           {/* HP / AC / Speed row */}
           <View className="flex-row gap-3 mb-4">
@@ -416,6 +430,11 @@ export default function NewCharacterScreen() {
               <Text className="text-ink font-bold text-base">Create Character</Text>
             )}
           </TouchableOpacity>
+          {type === 'npc' ? (
+            <Text className="text-parchment/45 text-xs mt-3 text-center">
+              NPC defaults are auto-filled. Add race/class for better stat and equipment suggestions.
+            </Text>
+          ) : null}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

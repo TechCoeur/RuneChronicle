@@ -118,6 +118,29 @@ export async function deleteFaction(id: string): Promise<void> {
   if (error) throw error
 }
 
+export async function uploadFactionImage(
+  campaignId: string,
+  factionId: string,
+  uri: string,
+  filename: string
+): Promise<string> {
+  const response = await fetch(uri)
+  const blob = await response.blob()
+  const arrayBuffer = await blob.arrayBuffer()
+  const fileData = new Uint8Array(arrayBuffer)
+
+  const safeName = filename.replace(/[^\w.\-]/g, '_')
+  const path = `factions/${campaignId}/${factionId}/${Date.now()}_${safeName}`
+  const { error } = await supabase.storage
+    .from('maps')
+    .upload(path, fileData, { contentType: blob.type || 'image/jpeg', upsert: true })
+
+  if (error) throw error
+
+  const { data } = supabase.storage.from('maps').getPublicUrl(path)
+  return data.publicUrl
+}
+
 export async function getFactionMembers(factionId: string): Promise<FactionMember[]> {
   const { data, error } = await supabase
     .from('faction_members')

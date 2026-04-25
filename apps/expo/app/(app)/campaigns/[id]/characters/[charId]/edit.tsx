@@ -17,6 +17,7 @@ import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
 import { useCharacter, useUpdateCharacter, useDeleteCharacter, useUploadCharacterImage } from '@runechronicle/api'
 import type { CharacterType } from '@runechronicle/types'
+import { RACES, computeStats } from '@/constants/dnd5e'
 import { generateCharacterAvatarFromPromptUrl, generateCharacterAvatarUrl } from '@/utils/avatar'
 
 const STAT_KEYS = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
@@ -74,7 +75,9 @@ function StyledInput({
 }
 
 export default function EditCharacterScreen() {
-  const { id, charId } = useLocalSearchParams<{ id: string; charId: string }>()
+  const params = useLocalSearchParams<{ id: string | string[]; charId: string | string[] }>()
+  const campaignId = (Array.isArray(params.id) ? params.id[0] : params.id) ?? ''
+  const charId = (Array.isArray(params.charId) ? params.charId[0] : params.charId) ?? ''
   const { data: character, isLoading } = useCharacter(charId)
   const updateCharacter = useUpdateCharacter()
   const deleteCharacter = useDeleteCharacter()
@@ -155,6 +158,23 @@ export default function EditCharacterScreen() {
     return isNaN(n) ? fallback : Math.max(0, n)
   }
 
+  function applySuggestedStats() {
+    const lvl = parseLevel(level)
+    const computed = computeStats(charClass || undefined, race || undefined, lvl)
+    setStats({
+      str: String(computed.str),
+      dex: String(computed.dex),
+      con: String(computed.con),
+      int: String(computed.int),
+      wis: String(computed.wis),
+      cha: String(computed.cha),
+    })
+    const raceData = RACES.find((r) => r.name.toLowerCase() === race.trim().toLowerCase())
+    if (raceData && (!speed || speed === '30')) {
+      setSpeed(String(raceData.speed))
+    }
+  }
+
   async function handleSave() {
     if (!name.trim()) {
       Alert.alert('Validation', 'Character name is required.')
@@ -170,8 +190,8 @@ export default function EditCharacterScreen() {
         input: {
           name: name.trim(),
           race: race.trim() || undefined,
-          class: type === 'pc' ? charClass.trim() || undefined : undefined,
-          level: type === 'pc' ? parseLevel(level) : 1,
+          class: charClass.trim() || undefined,
+          level: parseLevel(level),
           hp_max: parsedHpMax,
           hp_current: Math.min(parsedHpCurrent, parsedHpMax),
           ac: parseNumeric(ac, 10),
@@ -249,8 +269,8 @@ export default function EditCharacterScreen() {
     const message = `Are you sure you want to delete "${character?.name}"? This cannot be undone.`
     const runDelete = async () => {
       try {
-        await deleteCharacter.mutateAsync({ id: charId, campaignId: id })
-        router.replace(`/(app)/campaigns/${id}/characters`)
+        await deleteCharacter.mutateAsync({ id: charId, campaignId })
+        router.replace(`/(app)/campaigns/${campaignId}/characters`)
       } catch (err) {
         Alert.alert('Error', (err as Error).message)
       }
@@ -350,19 +370,15 @@ export default function EditCharacterScreen() {
             />
           </View>
 
-          {type === 'pc' && (
-            <>
-              <View className="mb-4">
-                <FieldLabel label="Class" />
-                <StyledInput value={charClass} onChangeText={setCharClass} placeholder="e.g. Fighter" maxLength={60} />
-              </View>
+          <View className="mb-4">
+            <FieldLabel label={type === 'pc' ? 'Class' : 'Role / Class'} />
+            <StyledInput value={charClass} onChangeText={setCharClass} placeholder={type === 'pc' ? 'e.g. Fighter' : 'e.g. Guard, Merchant'} maxLength={60} />
+          </View>
 
-              <View className="mb-4">
-                <FieldLabel label="Level" />
-                <StyledInput value={level} onChangeText={setLevel} placeholder="1" numeric />
-              </View>
-            </>
-          )}
+          <View className="mb-4">
+            <FieldLabel label="Level" />
+            <StyledInput value={level} onChangeText={setLevel} placeholder="1" numeric />
+          </View>
 
           {/* HP fields */}
           <View className="flex-row gap-3 mb-4">
@@ -467,7 +483,12 @@ export default function EditCharacterScreen() {
 
         {/* Ability Scores */}
         <View className="mx-5 bg-white/5 rounded-xl p-4 border border-parchment/10 mb-4">
-          <Text className="text-parchment text-base font-bold mb-4">Ability Scores</Text>
+          <View className="flex-row items-center justify-between mb-4">
+            <Text className="text-parchment text-base font-bold">Ability Scores</Text>
+            <TouchableOpacity className="border border-parchment/20 rounded-md px-3 py-1.5" onPress={applySuggestedStats}>
+              <Text className="text-parchment text-xs font-semibold">Auto-fill</Text>
+            </TouchableOpacity>
+          </View>
           <View className="flex-row flex-wrap gap-3">
             {STAT_KEYS.map((key) => (
               <View key={key} className="flex-1 items-center" style={{ minWidth: '28%' }}>

@@ -99,7 +99,7 @@ export default function CharacterListScreen() {
               action={{
                 label: emptyConfig.actionLabel,
                 onPress: () =>
-                  router.push(`/(app)/campaigns/${id}/characters/new`),
+                  router.push(`/(app)/campaigns/${id}/characters/new?type=${activeTab}`),
               }}
             />
           }
@@ -110,7 +110,7 @@ export default function CharacterListScreen() {
       <TouchableOpacity
         className="absolute bottom-8 right-6 w-14 h-14 rounded-full items-center justify-center shadow-lg"
         style={{ backgroundColor: '#c9a84c' }}
-        onPress={() => router.push(`/(app)/campaigns/${id}/characters/new`)}
+        onPress={() => router.push(`/(app)/campaigns/${id}/characters/new?type=${activeTab}`)}
       >
         <Ionicons name="add" size={28} color="#0f0520" />
       </TouchableOpacity>

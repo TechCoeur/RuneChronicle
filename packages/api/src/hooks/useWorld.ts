@@ -9,6 +9,7 @@ import {
   getLocations, createLocation, updateLocation, deleteLocation,
   uploadLocationImage,
   getFactions, createFaction, updateFaction, deleteFaction,
+  uploadFactionImage,
   getFactionMembers, addFactionMember, removeFactionMember,
   getLoreEntries, createLoreEntry, updateLoreEntry, deleteLoreEntry,
 } from '../world'
@@ -113,6 +114,22 @@ export function useDeleteFaction() {
     onSuccess: (_data, { campaignId }) => {
       queryClient.invalidateQueries({ queryKey: worldKeys.factions(campaignId) })
     },
+  })
+}
+
+export function useUploadFactionImage() {
+  return useMutation({
+    mutationFn: ({
+      campaignId,
+      factionId,
+      uri,
+      filename,
+    }: {
+      campaignId: string
+      factionId: string
+      uri: string
+      filename: string
+    }) => uploadFactionImage(campaignId, factionId, uri, filename),
   })
 }
 

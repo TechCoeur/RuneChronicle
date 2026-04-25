@@ -15,7 +15,8 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCreateLoreEntry } from '@runechronicle/api'
 
 export default function NewLoreScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const params = useLocalSearchParams<{ id: string | string[] }>()
+  const campaignId = (Array.isArray(params.id) ? params.id[0] : params.id) ?? ''
   const createLoreEntry = useCreateLoreEntry()
 
   const [title, setTitle] = useState('')
@@ -24,13 +25,17 @@ export default function NewLoreScreen() {
   const [isRevealed, setIsRevealed] = useState(false)
 
   async function handleCreate() {
+    if (!campaignId) {
+      Alert.alert('Error', 'Missing campaign context. Please reopen this page from your campaign.')
+      return
+    }
     if (!title.trim()) {
       Alert.alert('Title required', 'Please give this lore entry a title.')
       return
     }
     try {
       await createLoreEntry.mutateAsync({
-        campaign_id: id,
+        campaign_id: campaignId,
         title: title.trim(),
         category: category.trim() || undefined,
         content: content.trim() || undefined,

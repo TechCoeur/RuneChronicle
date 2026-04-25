@@ -73,6 +73,7 @@ export {
   getLocations, createLocation, updateLocation, deleteLocation,
   uploadLocationImage,
   getFactions, createFaction, updateFaction, deleteFaction,
+  uploadFactionImage,
   getFactionMembers, addFactionMember, removeFactionMember,
   getLoreEntries, createLoreEntry, updateLoreEntry, deleteLoreEntry,
 } from './world'
@@ -182,6 +183,7 @@ export {
   useCreateFaction,
   useUpdateFaction,
   useDeleteFaction,
+  useUploadFactionImage,
   useFactionMembers,
   useAddFactionMember,
   useRemoveFactionMember,
