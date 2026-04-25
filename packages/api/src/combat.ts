@@ -35,7 +35,7 @@ export async function getEncounter(id: string): Promise<Encounter> {
 export async function createEncounter(input: CreateEncounterInput): Promise<Encounter> {
   const { data, error } = await supabase
     .from('encounters')
-    .insert(input)
+    .insert({ status: 'planned', round: 1, ...input })
     .select()
     .single()
 
@@ -51,7 +51,25 @@ export async function updateEncounter(id: string, input: UpdateEncounterInput): 
     .select()
     .single()
 
-  if (error) throw error
+  if (error) {
+    const errorText = `${error.code ?? ''} ${error.message ?? ''} ${error.details ?? ''}`.toLowerCase()
+    const missingUpdatedAt =
+      errorText.includes('updated_at') ||
+      (errorText.includes('column') && errorText.includes('does not exist'))
+
+    if (!missingUpdatedAt) throw error
+
+    const { data: fallbackData, error: fallbackError } = await supabase
+      .from('encounters')
+      .update(input)
+      .eq('id', id)
+      .select()
+      .single()
+
+    if (fallbackError) throw fallbackError
+    return fallbackData as Encounter
+  }
+
   return data as Encounter
 }
 

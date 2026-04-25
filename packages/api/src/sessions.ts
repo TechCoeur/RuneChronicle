@@ -46,7 +46,25 @@ export async function updateSession(id: string, input: UpdateSessionInput): Prom
     .select()
     .single()
 
-  if (error) throw error
+  if (error) {
+    const errorText = `${error.code ?? ''} ${error.message ?? ''} ${error.details ?? ''}`.toLowerCase()
+    const missingUpdatedAt =
+      errorText.includes('updated_at') ||
+      (errorText.includes('column') && errorText.includes('does not exist'))
+
+    if (!missingUpdatedAt) throw error
+
+    const { data: fallbackData, error: fallbackError } = await supabase
+      .from('sessions')
+      .update(input)
+      .eq('id', id)
+      .select()
+      .single()
+
+    if (fallbackError) throw fallbackError
+    return fallbackData as Session
+  }
+
   return data as Session
 }
 
