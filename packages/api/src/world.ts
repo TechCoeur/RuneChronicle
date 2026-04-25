@@ -45,7 +45,25 @@ export async function updateLocation(id: string, input: UpdateLocationInput): Pr
     .select()
     .single()
 
-  if (error) throw error
+  if (error) {
+    const errorText = `${error.code ?? ''} ${error.message ?? ''} ${error.details ?? ''}`.toLowerCase()
+    const missingUpdatedAt =
+      errorText.includes('updated_at') ||
+      (errorText.includes('column') && errorText.includes('does not exist'))
+
+    if (!missingUpdatedAt) throw error
+
+    const { data: fallbackData, error: fallbackError } = await supabase
+      .from('locations')
+      .update(input)
+      .eq('id', id)
+      .select()
+      .single()
+
+    if (fallbackError) throw fallbackError
+    return fallbackData as Location
+  }
+
   return data as Location
 }
 
