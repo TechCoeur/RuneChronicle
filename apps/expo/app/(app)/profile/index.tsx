@@ -103,10 +103,10 @@ export default function ProfileScreen() {
   }
 
   const themeOptions: Array<{ key: ThemeKey; label: string; swatch: string }> = [
-    { key: 'arcane', label: 'Purple', swatch: '#6b3bd6' },
-    { key: 'heroic', label: 'Blue', swatch: '#3d6bd6' },
-    { key: 'parchment', label: 'Amber', swatch: '#b9872f' },
-    { key: 'gothic', label: 'Red', swatch: '#8a3b4a' },
+    { key: 'arcane', label: 'Arcane (Purple)', swatch: '#6b3bd6' },
+    { key: 'heroic', label: 'Heroic (Blue)', swatch: '#3d6bd6' },
+    { key: 'parchment', label: 'Parchment (Amber)', swatch: '#b9872f' },
+    { key: 'gothic', label: 'Gothic (Red)', swatch: '#8a3b4a' },
   ]
 
   function handleExportData() {
