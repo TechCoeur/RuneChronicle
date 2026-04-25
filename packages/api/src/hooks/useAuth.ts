@@ -41,5 +41,29 @@ export function useAuth(): AuthState {
     return () => subscription.unsubscribe()
   }, [])
 
+  useEffect(() => {
+    const userId = session?.user?.id
+    if (!userId) return
+
+    const channel = supabase
+      .channel(`profiles:${userId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${userId}` },
+        (payload) => {
+          if (payload.eventType === 'DELETE') {
+            setProfile(null)
+            return
+          }
+          setProfile((payload.new as Profile) ?? null)
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [session?.user?.id])
+
   return { session, profile, isLoading }
 }

@@ -38,7 +38,7 @@ export {
 } from './members'
 
 // Profiles
-export { getProfile, updateProfile, searchProfiles } from './profiles'
+export { getProfile, updateProfile, searchProfiles, uploadProfileAvatar } from './profiles'
 
 // Characters
 export {

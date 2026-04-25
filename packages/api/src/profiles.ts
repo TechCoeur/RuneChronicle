@@ -38,3 +38,25 @@ export async function searchProfiles(query: string): Promise<Profile[]> {
   if (error) throw error
   return (data ?? []) as Profile[]
 }
+
+export async function uploadProfileAvatar(
+  userId: string,
+  uri: string,
+  filename: string
+): Promise<string> {
+  const response = await fetch(uri)
+  const blob = await response.blob()
+  const arrayBuffer = await blob.arrayBuffer()
+  const fileData = new Uint8Array(arrayBuffer)
+
+  const safeName = filename.replace(/[^\w.\-]/g, '_')
+  const path = `profiles/${userId}/${Date.now()}_${safeName}`
+  const { error } = await supabase.storage
+    .from('maps')
+    .upload(path, fileData, { contentType: blob.type || 'image/jpeg', upsert: true })
+
+  if (error) throw error
+
+  const { data } = supabase.storage.from('maps').getPublicUrl(path)
+  return data.publicUrl
+}

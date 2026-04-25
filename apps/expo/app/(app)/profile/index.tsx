@@ -14,8 +14,9 @@ import {
   ActivityIndicator,
 } from 'react-native'
 import { router } from 'expo-router'
+import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
-import { signOut, updateProfile, useAuth, useCampaigns, useMyCharacters } from '@runechronicle/api'
+import { signOut, updateProfile, uploadProfileAvatar, useAuth, useCampaigns, useMyCharacters } from '@runechronicle/api'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
 import { generateProfileAvatarUrl } from '@/utils/avatar'
@@ -26,6 +27,9 @@ const ROLE_OPTIONS = ['Dungeon Master', 'Player', 'Observer'] as const
 const TZ_OPTIONS = ['Asia/Manila (UTC+8)', 'UTC', 'EST (UTC-5)', 'PST (UTC-8)'] as const
 const PROFILE_TABS = ['Overview', 'Edit Profile', 'Preferences', 'Security', 'Linked Accounts', 'Subscription'] as const
 type ProfileTab = (typeof PROFILE_TABS)[number]
+const DEFAULT_AVATAR_SEEDS = [
+  'wizard', 'rogue', 'cleric', 'ranger', 'fighter', 'paladin', 'bard', 'warlock',
+] as const
 
 export default function ProfileScreen() {
   const { session, profile } = useAuth()
@@ -36,6 +40,7 @@ export default function ProfileScreen() {
   const { data: myCharacters = [] } = useMyCharacters()
   const c = theme.colors, b = theme.borders
   const [isSaving, setIsSaving] = useState(false)
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const [activeTab, setActiveTab] = useState<ProfileTab>('Edit Profile')
   const [displayName, setDisplayName] = useState('')
   const [username, setUsername] = useState('')
@@ -91,6 +96,13 @@ export default function ProfileScreen() {
   const initials = effectiveName.slice(0, 2).toUpperCase()
   const effectiveAvatarUrl = avatarUrl.trim() || profile?.avatar_url || ''
   const hoursPlayed = useMemo(() => myCharacters.reduce((sum, ch) => sum + Math.max(ch.level * 6, 4), 0), [myCharacters])
+  const defaultAvatarChoices = useMemo(() => {
+    const primarySeed = displayName || username || email || 'adventurer'
+    const seeds = [primarySeed, ...DEFAULT_AVATAR_SEEDS]
+    return Array.from(new Set(seeds))
+      .slice(0, 8)
+      .map((seed) => ({ seed, url: generateProfileAvatarUrl(seed) }))
+  }, [displayName, username, email])
 
   function cycleOption<T extends readonly string[]>(
     current: T[number],
@@ -163,6 +175,55 @@ export default function ProfileScreen() {
     const seed = displayName || username || email || 'adventurer'
     setAvatarUrl(generateProfileAvatarUrl(seed))
     Alert.alert('Avatar Generated', 'Generated a D&D-themed avatar. Press Save Changes to keep it.')
+  }
+
+  async function handlePickAvatar() {
+    if (!session?.user?.id) return
+    const permResult = await ImagePicker.requestMediaLibraryPermissionsAsync()
+    if (!permResult.granted) {
+      Alert.alert('Permission required', 'Please allow access to your photo library.')
+      return
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: false,
+      quality: 0.85,
+    })
+    if (result.canceled || !result.assets[0]) return
+
+    const asset = result.assets[0]
+    if (asset.fileSize && asset.fileSize > 2 * 1024 * 1024) {
+      Alert.alert('Image too large', 'Please choose an image smaller than 2MB.')
+      return
+    }
+
+    try {
+      setIsUploadingAvatar(true)
+      const uploadedUrl = await uploadProfileAvatar(
+        session.user.id,
+        asset.uri,
+        asset.fileName ?? `avatar-${Date.now()}.jpg`
+      )
+      setAvatarUrl(uploadedUrl)
+      await updateProfile(session.user.id, { avatar_url: uploadedUrl })
+      Alert.alert('Avatar Updated', 'Your avatar was uploaded and saved.')
+    } catch (err) {
+      Alert.alert('Upload failed', (err as Error).message)
+    } finally {
+      setIsUploadingAvatar(false)
+    }
+  }
+
+  async function handleSelectDefaultAvatar(url: string) {
+    if (!session?.user?.id) return
+    try {
+      setAvatarUrl(url)
+      await updateProfile(session.user.id, { avatar_url: url })
+      Alert.alert('Avatar Updated', 'Default avatar selected and saved.')
+    } catch (err) {
+      Alert.alert('Unable to save avatar', (err as Error).message)
+    }
   }
 
   if (!session) {
@@ -270,10 +331,13 @@ export default function ProfileScreen() {
                   </View>
                   <TouchableOpacity
                     style={[styles.ghostBtn, { borderColor: c.border, borderRadius: b.md }]}
-                    onPress={() => Alert.alert('Avatar URL', 'Paste an avatar URL below and press Save Changes.')}
+                    onPress={handlePickAvatar}
+                    disabled={isUploadingAvatar}
                   >
                     <Ionicons name="cloud-upload-outline" size={14} color={c.textMuted} />
-                    <Text style={[styles.ghostBtnText, { color: c.text, fontFamily: theme.fonts.btn.family }]}>Change Avatar</Text>
+                    <Text style={[styles.ghostBtnText, { color: c.text, fontFamily: theme.fonts.btn.family }]}>
+                      {isUploadingAvatar ? 'Uploading...' : 'Upload Avatar'}
+                    </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.ghostBtn, { borderColor: c.primary + '66', borderRadius: b.md }]}
@@ -283,6 +347,28 @@ export default function ProfileScreen() {
                     <Text style={[styles.ghostBtnText, { color: c.primary, fontFamily: theme.fonts.btn.family }]}>Generate D&D Avatar</Text>
                   </TouchableOpacity>
                   <Text style={[styles.smallNote, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>JPG, PNG or GIF. Max 2MB.</Text>
+                  <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family, marginTop: 6 }]}>Default Avatars</Text>
+                  <View style={styles.defaultAvatarGrid}>
+                    {defaultAvatarChoices.map((choice) => {
+                      const selected = choice.url === effectiveAvatarUrl
+                      return (
+                        <TouchableOpacity
+                          key={choice.seed}
+                          style={[
+                            styles.defaultAvatarBtn,
+                            {
+                              borderColor: selected ? c.primary : c.border,
+                              borderRadius: b.full,
+                              backgroundColor: selected ? c.primary + '18' : c.bg,
+                            },
+                          ]}
+                          onPress={() => handleSelectDefaultAvatar(choice.url)}
+                        >
+                          <Image source={{ uri: choice.url }} style={styles.defaultAvatarImg} />
+                        </TouchableOpacity>
+                      )
+                    })}
+                  </View>
                 </View>
 
                 <View style={styles.formColumn}>
@@ -573,6 +659,9 @@ const styles = StyleSheet.create({
   ghostBtn: { borderWidth: 1, height: 36, paddingHorizontal: SPACING.md, flexDirection: 'row', alignItems: 'center', gap: 6 },
   ghostBtnText: { fontSize: 12, fontWeight: '700' },
   smallNote: { fontSize: 11 },
+  defaultAvatarGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, width: '100%' },
+  defaultAvatarBtn: { width: 44, height: 44, borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  defaultAvatarImg: { width: 40, height: 40, borderRadius: 20 },
   formColumn: { flex: 1 },
   label: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6, marginTop: 4 },
   input: { borderWidth: 1, height: 42, paddingHorizontal: 12, fontSize: 14, marginBottom: 8 },
