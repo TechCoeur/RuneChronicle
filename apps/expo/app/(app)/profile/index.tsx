@@ -1,13 +1,53 @@
-import { View, Text, TouchableOpacity, Alert, ScrollView, Image, StyleSheet } from 'react-native'
-import { signOut, useAuth } from '@runechronicle/api'
-import { ThemeSwitcher } from '@/components/ThemeSwitcher'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Alert,
+  ScrollView,
+  Image,
+  StyleSheet,
+  TextInput,
+  Switch,
+  Platform,
+  useWindowDimensions,
+  ActivityIndicator,
+} from 'react-native'
+import { router } from 'expo-router'
+import { Ionicons } from '@expo/vector-icons'
+import { signOut, updateProfile, useAuth, useCampaigns, useMyCharacters } from '@runechronicle/api'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
 
+type ThemeKey = 'parchment' | 'arcane' | 'gothic' | 'heroic'
+
+const ROLE_OPTIONS = ['Dungeon Master', 'Player', 'Observer'] as const
+const TZ_OPTIONS = ['Asia/Manila (UTC+8)', 'UTC', 'EST (UTC-5)', 'PST (UTC-8)'] as const
+const PROFILE_TABS = ['Overview', 'Edit Profile', 'Preferences', 'Security', 'Linked Accounts', 'Subscription'] as const
+
 export default function ProfileScreen() {
   const { session, profile } = useAuth()
-  const { theme } = useTheme()
+  const { theme, themeKey, setThemeKey, isDarkMode, setDarkMode } = useTheme()
+  const { width } = useWindowDimensions()
+  const isDesktop = Platform.OS === 'web' && width >= 1200
+  const { data: campaigns = [] } = useCampaigns()
+  const { data: myCharacters = [] } = useMyCharacters()
   const c = theme.colors, b = theme.borders
+  const [isSaving, setIsSaving] = useState(false)
+  const [displayName, setDisplayName] = useState('')
+  const [username, setUsername] = useState('')
+  const [favoriteRole, setFavoriteRole] = useState<(typeof ROLE_OPTIONS)[number]>('Dungeon Master')
+  const [timeZone, setTimeZone] = useState<(typeof TZ_OPTIONS)[number]>('Asia/Manila (UTC+8)')
+  const [bio, setBio] = useState('')
+  const [autoSaveNotes, setAutoSaveNotes] = useState(true)
+  const [diceAnimation, setDiceAnimation] = useState(true)
+  const [defaultDiceSet, setDefaultDiceSet] = useState('D&D 5e')
+  const [defaultCampaignView, setDefaultCampaignView] = useState('Grid')
+
+  useEffect(() => {
+    setDisplayName(profile?.display_name ?? '')
+    setUsername(profile?.username ?? '')
+  }, [profile?.display_name, profile?.username])
 
   async function handleSignOut() {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
@@ -22,110 +62,460 @@ export default function ProfileScreen() {
     ])
   }
 
-  const displayName = profile?.display_name ?? profile?.username ?? session?.user?.email ?? 'Adventurer'
+  async function handleSaveProfile() {
+    if (!session?.user?.id) return
+    setIsSaving(true)
+    try {
+      const trimmedName = displayName.trim()
+      const trimmedUsername = username.trim().toLowerCase().replace(/\s+/g, '_')
+      await updateProfile(session.user.id, {
+        display_name: trimmedName || null,
+        username: trimmedUsername || null,
+      })
+      Alert.alert('Saved', 'Your profile has been updated.')
+    } catch (err) {
+      Alert.alert('Unable to save profile', (err as Error).message)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const effectiveName = profile?.display_name ?? profile?.username ?? session?.user?.email ?? 'Adventurer'
   const email = session?.user?.email ?? ''
-  const initials = displayName.slice(0, 2).toUpperCase()
+  const initials = effectiveName.slice(0, 2).toUpperCase()
+  const hoursPlayed = useMemo(() => myCharacters.reduce((sum, ch) => sum + Math.max(ch.level * 6, 4), 0), [myCharacters])
+
+  function cycleOption<T extends readonly string[]>(
+    current: T[number],
+    options: T,
+    setValue: (value: T[number]) => void
+  ) {
+    const idx = options.findIndex((opt) => opt === current)
+    const next = options[(idx + 1) % options.length]
+    setValue(next)
+  }
+
+  const themeOptions: Array<{ key: ThemeKey; label: string; swatch: string }> = [
+    { key: 'arcane', label: 'Purple', swatch: '#6b3bd6' },
+    { key: 'heroic', label: 'Blue', swatch: '#3d6bd6' },
+    { key: 'parchment', label: 'Amber', swatch: '#b9872f' },
+    { key: 'gothic', label: 'Red', swatch: '#8a3b4a' },
+  ]
+
+  if (!session) {
+    return (
+      <View style={[styles.centered, { backgroundColor: c.bg }]}>
+        <ActivityIndicator color={c.primary} />
+      </View>
+    )
+  }
 
   return (
-    <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+    <View style={[styles.flex, { backgroundColor: c.bg }]}>
+      <ScrollView style={styles.flex} contentContainerStyle={[styles.container, { paddingTop: isDesktop ? 22 : 14 }]} showsVerticalScrollIndicator={false}>
+        <View style={styles.topRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.pageTitle, !isDesktop && styles.pageTitleMobile, { color: c.text, fontFamily: theme.fonts.heading.family }]}>My Profile</Text>
+            <Text style={[styles.pageSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+              Manage your account, preferences, and activity.
+            </Text>
+          </View>
+          {isDesktop ? (
+            <View style={styles.headerActions}>
+              <TouchableOpacity style={[styles.iconBtn, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.md }]}>
+                <Ionicons name="notifications-outline" size={16} color={c.textMuted} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.joinBtn, { backgroundColor: c.primary, borderRadius: b.md }]}
+                onPress={() => router.push('/(app)/campaigns')}
+              >
+                <Ionicons name="add" size={16} color="#fff" />
+                <Text style={[styles.joinBtnText, { fontFamily: theme.fonts.btn.family }]}>Join Campaign</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+        </View>
 
-      {/* ── Hero ── */}
-      <View style={[styles.heroSection, { paddingTop: 60 }]}>
-        {/* Glow ring behind avatar */}
-        <View style={[styles.avatarGlow, { backgroundColor: c.accent + '22', borderColor: c.accent + '55' }]}>
-          {profile?.avatar_url ? (
-            <Image
-              source={{ uri: profile.avatar_url }}
-              style={[styles.avatar, { borderColor: c.goldMid }]}
-            />
-          ) : (
-            <View style={[styles.avatar, styles.avatarFallback, { borderColor: c.goldMid, backgroundColor: c.primary + '66' }]}>
-              <Text style={[styles.avatarInitials, { color: c.gem, fontFamily: theme.fonts.display.family }]}>
-                {initials}
+        <View style={[styles.tabBar, !isDesktop && styles.tabBarMobile, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.md }]}>
+          {PROFILE_TABS.map((tab) => {
+            const active = tab === 'Edit Profile'
+            return (
+              <TouchableOpacity key={tab} style={styles.tabBtn}>
+                <Text
+                  style={[
+                    styles.tabLabel,
+                    !isDesktop && styles.tabLabelMobile,
+                    {
+                      color: active ? c.primary : c.textMuted,
+                      borderBottomColor: active ? c.primary : 'transparent',
+                      fontFamily: theme.fonts.body.family,
+                    },
+                  ]}
+                >
+                  {tab}
+                </Text>
+              </TouchableOpacity>
+            )
+          })}
+        </View>
+
+        <View style={[styles.mainGrid, !isDesktop && styles.mainGridStack]}>
+          <View style={styles.mainLeft}>
+            <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+              <View style={styles.cardHead}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.cardTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Profile Information</Text>
+                  <Text style={[styles.cardSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+                    Update your personal information and how others see you.
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={[styles.saveBtn, { backgroundColor: c.primary, borderRadius: b.md }]}
+                  onPress={handleSaveProfile}
+                  disabled={isSaving}
+                >
+                  <Text style={[styles.saveBtnText, { fontFamily: theme.fonts.btn.family }]}>
+                    {isSaving ? 'Saving...' : 'Save Changes'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={[styles.profileFormRow, !isDesktop && styles.profileFormStack]}>
+                <View style={[styles.avatarColumn, !isDesktop && styles.avatarColumnMobile]}>
+                  <View style={[styles.avatarFrame, { borderColor: c.primary + '66', backgroundColor: c.primary + '15' }]}>
+                    {profile?.avatar_url ? (
+                      <Image source={{ uri: profile.avatar_url }} style={styles.avatarImg} />
+                    ) : (
+                      <Text style={[styles.avatarInitial, { color: c.primary, fontFamily: theme.fonts.display.family }]}>{initials}</Text>
+                    )}
+                  </View>
+                  <TouchableOpacity
+                    style={[styles.ghostBtn, { borderColor: c.border, borderRadius: b.md }]}
+                    onPress={() => Alert.alert('Avatar Upload', 'Avatar upload is next. Layout is now ready for it.')}
+                  >
+                    <Ionicons name="cloud-upload-outline" size={14} color={c.textMuted} />
+                    <Text style={[styles.ghostBtnText, { color: c.text, fontFamily: theme.fonts.btn.family }]}>Change Avatar</Text>
+                  </TouchableOpacity>
+                  <Text style={[styles.smallNote, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>JPG, PNG or GIF. Max 2MB.</Text>
+                </View>
+
+                <View style={styles.formColumn}>
+                  <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Display Name</Text>
+                  <TextInput
+                    value={displayName}
+                    onChangeText={setDisplayName}
+                    placeholder="Enter display name"
+                    placeholderTextColor={c.textFaint}
+                    style={[styles.input, { color: c.text, borderColor: c.border, backgroundColor: c.bg, fontFamily: theme.fonts.body.family, borderRadius: b.md }]}
+                  />
+
+                  <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Username</Text>
+                  <TextInput
+                    value={username}
+                    onChangeText={setUsername}
+                    placeholder="username"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    placeholderTextColor={c.textFaint}
+                    style={[styles.input, { color: c.text, borderColor: c.border, backgroundColor: c.bg, fontFamily: theme.fonts.body.family, borderRadius: b.md }]}
+                  />
+
+                  <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Email</Text>
+                  <TextInput
+                    editable={false}
+                    value={email}
+                    style={[styles.input, { color: c.textMuted, borderColor: c.border, backgroundColor: c.bg, fontFamily: theme.fonts.body.family, borderRadius: b.md }]}
+                  />
+
+                  <View style={styles.splitInputs}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Favorite Role</Text>
+                      <TouchableOpacity
+                        style={[styles.pickerBtn, { borderColor: c.border, backgroundColor: c.bg, borderRadius: b.md }]}
+                        onPress={() => cycleOption(favoriteRole, ROLE_OPTIONS, setFavoriteRole)}
+                      >
+                        <Text style={[styles.pickerText, { color: c.text, fontFamily: theme.fonts.body.family }]}>{favoriteRole}</Text>
+                        <Ionicons name="chevron-down" size={14} color={c.textMuted} />
+                      </TouchableOpacity>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Time Zone</Text>
+                      <TouchableOpacity
+                        style={[styles.pickerBtn, { borderColor: c.border, backgroundColor: c.bg, borderRadius: b.md }]}
+                        onPress={() => cycleOption(timeZone, TZ_OPTIONS, setTimeZone)}
+                      >
+                        <Text style={[styles.pickerText, { color: c.text, fontFamily: theme.fonts.body.family }]}>{timeZone}</Text>
+                        <Ionicons name="chevron-down" size={14} color={c.textMuted} />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
+                  <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Bio</Text>
+                  <TextInput
+                    multiline
+                    numberOfLines={4}
+                    value={bio}
+                    onChangeText={setBio}
+                    placeholder="Write a short profile intro..."
+                    placeholderTextColor={c.textFaint}
+                    style={[styles.textarea, { color: c.text, borderColor: c.border, backgroundColor: c.bg, fontFamily: theme.fonts.body.family, borderRadius: b.md }]}
+                  />
+                  <Text style={[styles.counter, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>{bio.length} / 500</Text>
+                </View>
+              </View>
+            </View>
+
+            <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+              <Text style={[styles.cardTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Public Profile Preview</Text>
+              <Text style={[styles.cardSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>This is how other players will see your profile.</Text>
+              <View style={[styles.previewCard, !isDesktop && styles.previewCardMobile, { borderColor: c.border, borderRadius: b.md }]}>
+                <View style={[styles.previewAvatar, !isDesktop && styles.previewAvatarMobile, { borderColor: c.primary + '66', backgroundColor: c.primary + '15' }]}>
+                  {profile?.avatar_url ? (
+                    <Image source={{ uri: profile.avatar_url }} style={styles.previewAvatarImage} />
+                  ) : (
+                    <Text style={[styles.avatarInitial, { color: c.primary, fontFamily: theme.fonts.display.family }]}>{initials}</Text>
+                  )}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={styles.previewNameRow}>
+                    <Text style={[styles.previewName, !isDesktop && styles.previewNameMobile, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{displayName || effectiveName}</Text>
+                    <View style={styles.onlineWrap}>
+                      <View style={[styles.onlineDot, { backgroundColor: c.success }]} />
+                      <Text style={[styles.onlineText, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>Online</Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.previewBio, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+                    {bio || 'No bio yet. Introduce your character-building style and campaign vibe here.'}
+                  </Text>
+                  <View style={[styles.metricsRow, !isDesktop && styles.metricsRowMobile]}>
+                    <View style={[styles.metricChip, { borderColor: c.border, borderRadius: b.md }]}>
+                      <Text style={[styles.metricNum, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{myCharacters.length}</Text>
+                      <Text style={[styles.metricLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Characters</Text>
+                    </View>
+                    <View style={[styles.metricChip, { borderColor: c.border, borderRadius: b.md }]}>
+                      <Text style={[styles.metricNum, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{campaigns.length}</Text>
+                      <Text style={[styles.metricLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Campaigns</Text>
+                    </View>
+                    <View style={[styles.metricChip, { borderColor: c.border, borderRadius: b.md }]}>
+                      <Text style={[styles.metricNum, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{hoursPlayed}</Text>
+                      <Text style={[styles.metricLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Hours Played</Text>
+                    </View>
+                  </View>
+                </View>
+              </View>
+              <Text style={[styles.privacyText, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
+                Your email address is private and will never be shown publicly.
               </Text>
             </View>
-          )}
-        </View>
+          </View>
 
-        <Text style={[styles.name, { color: c.gem, fontFamily: theme.fonts.heading.family }]}>
-          {displayName}
-        </Text>
-        {profile?.username && (
-          <Text style={[styles.username, { color: c.goldMid, fontFamily: theme.fonts.caption.family }]}>
-            @{profile.username}
-          </Text>
-        )}
-        <Text style={[styles.email, { color: c.textMuted }]}>{email}</Text>
-      </View>
+          <View style={[styles.rightRail, !isDesktop && styles.rightRailMobile]}>
+            <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+              <Text style={[styles.cardTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Appearance</Text>
+              <Text style={[styles.cardSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>Customize how the app looks.</Text>
+              <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Theme</Text>
+              <View style={[styles.themeGrid, !isDesktop && styles.themeGridMobile]}>
+                {themeOptions.map((opt) => {
+                  const selected = opt.key === themeKey
+                  return (
+                    <TouchableOpacity
+                      key={opt.key}
+                      style={[
+                        styles.themeTile,
+                        {
+                          borderColor: selected ? c.primary : c.border,
+                          borderRadius: b.md,
+                          backgroundColor: selected ? c.primary + '12' : c.bg,
+                        },
+                      ]}
+                      onPress={() => setThemeKey(opt.key)}
+                    >
+                      <View style={[styles.themeSwatch, { backgroundColor: opt.swatch, borderRadius: b.sm }]} />
+                      <Text style={[styles.themeLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>{opt.label}</Text>
+                      {selected ? <Ionicons name="checkmark-circle" size={15} color={c.primary} /> : null}
+                    </TouchableOpacity>
+                  )
+                })}
+              </View>
 
-      {/* ── Rune divider ── */}
-      <View style={styles.runeRow}>
-        <View style={[styles.runeLine, { backgroundColor: c.border }]} />
-        <Text style={[styles.runeGlyph, { color: c.goldMid }]}>{theme.dividerGlyph}</Text>
-        <View style={[styles.runeLine, { backgroundColor: c.border }]} />
-      </View>
+              <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Mode</Text>
+              <View style={[styles.modeRow, { borderColor: c.border, borderRadius: b.md }]}>
+                <TouchableOpacity
+                  style={[styles.modeBtn, isDarkMode && { backgroundColor: c.primary + '20' }]}
+                  onPress={() => setDarkMode(true)}
+                >
+                  <Ionicons name="moon-outline" size={14} color={isDarkMode ? c.primary : c.textMuted} />
+                  <Text style={[styles.modeText, { color: isDarkMode ? c.primary : c.textMuted, fontFamily: theme.fonts.body.family }]}>Dark</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.modeBtn, !isDarkMode && { backgroundColor: c.primary + '20' }]}
+                  onPress={() => setDarkMode(false)}
+                >
+                  <Ionicons name="sunny-outline" size={14} color={!isDarkMode ? c.primary : c.textMuted} />
+                  <Text style={[styles.modeText, { color: !isDarkMode ? c.primary : c.textMuted, fontFamily: theme.fonts.body.family }]}>Light</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
 
-      {/* ── Theme section ── */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionLabel, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
-          Appearance
-        </Text>
-        <ThemeSwitcher />
-      </View>
+            <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+              <Text style={[styles.cardTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Preferences</Text>
+              <Text style={[styles.cardSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>Set your default preferences.</Text>
 
-      {/* ── Account section ── */}
-      {profile?.username && (
-        <View style={styles.section}>
-          <Text style={[styles.sectionLabel, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
-            Account
-          </Text>
-          <View style={[styles.infoRow, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.md }]}>
-            <Text style={[styles.infoLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Username</Text>
-            <Text style={[styles.infoValue, { color: c.text }]}>@{profile.username}</Text>
+              <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Default Dice Set</Text>
+              <TouchableOpacity
+                style={[styles.pickerBtn, { borderColor: c.border, backgroundColor: c.bg, borderRadius: b.md }]}
+                onPress={() => setDefaultDiceSet((v) => (v === 'D&D 5e' ? 'Pathfinder' : 'D&D 5e'))}
+              >
+                <Text style={[styles.pickerText, { color: c.text, fontFamily: theme.fonts.body.family }]}>{defaultDiceSet}</Text>
+                <Ionicons name="chevron-down" size={14} color={c.textMuted} />
+              </TouchableOpacity>
+
+              <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Default Campaign View</Text>
+              <TouchableOpacity
+                style={[styles.pickerBtn, { borderColor: c.border, backgroundColor: c.bg, borderRadius: b.md }]}
+                onPress={() => setDefaultCampaignView((v) => (v === 'Grid' ? 'List' : 'Grid'))}
+              >
+                <Text style={[styles.pickerText, { color: c.text, fontFamily: theme.fonts.body.family }]}>{defaultCampaignView}</Text>
+                <Ionicons name="chevron-down" size={14} color={c.textMuted} />
+              </TouchableOpacity>
+
+              <View style={styles.switchRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.switchTitle, { color: c.text, fontFamily: theme.fonts.body.family }]}>Auto save notes</Text>
+                  <Text style={[styles.switchHint, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>Automatically save my notes as I type.</Text>
+                </View>
+                <Switch value={autoSaveNotes} onValueChange={setAutoSaveNotes} trackColor={{ false: c.border, true: c.primary + '88' }} thumbColor={autoSaveNotes ? c.primary : c.textMuted} />
+              </View>
+
+              <View style={styles.switchRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.switchTitle, { color: c.text, fontFamily: theme.fonts.body.family }]}>Show 20-sided dice animation</Text>
+                  <Text style={[styles.switchHint, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>Display animation when rolling d20s.</Text>
+                </View>
+                <Switch value={diceAnimation} onValueChange={setDiceAnimation} trackColor={{ false: c.border, true: c.primary + '88' }} thumbColor={diceAnimation ? c.primary : c.textMuted} />
+              </View>
+            </View>
+
+            <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+              <View style={styles.subscriptionHead}>
+                <Text style={[styles.cardTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Subscription</Text>
+                <View style={[styles.comingSoonChip, { backgroundColor: c.primary + '22', borderRadius: b.full }]}>
+                  <Text style={[styles.comingSoonText, { color: c.primary, fontFamily: theme.fonts.caption.family }]}>Coming Soon</Text>
+                </View>
+              </View>
+              <Text style={[styles.cardSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>Unlock powerful features and support development.</Text>
+              <TouchableOpacity style={[styles.upgradeBtn, { borderColor: c.border, backgroundColor: c.bg, borderRadius: b.md }]}>
+                <Ionicons name="pricetag-outline" size={14} color={c.textMuted} />
+                <Text style={[styles.upgradeText, { color: c.textMuted, fontFamily: theme.fonts.btn.family }]}>Upgrade to Pro</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+              <Text style={[styles.cardTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Account Actions</Text>
+              <Text style={[styles.cardSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>Manage your account and data.</Text>
+              <View style={[styles.actionRow, !isDesktop && styles.actionRowMobile]}>
+                <TouchableOpacity style={[styles.actionBtn, { borderColor: c.border, borderRadius: b.md }]}>
+                  <Ionicons name="download-outline" size={14} color={c.textMuted} />
+                  <Text style={[styles.actionText, { color: c.textMuted, fontFamily: theme.fonts.btn.family }]}>Export My Data</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.actionBtn, { borderColor: c.danger + '66', borderRadius: b.md }]}
+                  onPress={handleSignOut}
+                >
+                  <Ionicons name="log-out-outline" size={14} color={c.danger} />
+                  <Text style={[styles.actionText, { color: c.danger, fontFamily: theme.fonts.btn.family }]}>Sign Out</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
           </View>
         </View>
-      )}
-
-      {/* ── Sign out ── */}
-      <View style={[styles.section, { marginTop: SPACING.sm }]}>
-        <TouchableOpacity
-          style={[styles.signOutBtn, { borderColor: c.danger + '55', backgroundColor: c.danger + '11', borderRadius: b.md }]}
-          onPress={handleSignOut}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.signOutText, { color: c.danger, fontFamily: theme.fonts.btn.family }]}>
-            Sign Out
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Footer runes */}
-      <Text style={[styles.footerRunes, { color: c.textFaint }]}>{theme.headerLine}</Text>
-
-    </ScrollView>
+      </ScrollView>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  flex:           { flex: 1 },
-  scroll:         { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.xxxl },
-  heroSection:    { alignItems: 'center', gap: SPACING.sm, paddingBottom: SPACING.xl },
-  avatarGlow:     { width: 116, height: 116, borderRadius: 58, alignItems: 'center', justifyContent: 'center', borderWidth: 1, marginBottom: SPACING.xs },
-  avatar:         { width: 96, height: 96, borderRadius: 48, borderWidth: 2 },
-  avatarFallback: { alignItems: 'center', justifyContent: 'center' },
-  avatarInitials: { fontSize: 32, fontWeight: '900' },
-  name:           { fontSize: 22, fontWeight: '800', letterSpacing: 1, textAlign: 'center' },
-  username:       { fontSize: 12, letterSpacing: 2, textTransform: 'uppercase' },
-  email:          { fontSize: 13 },
-  runeRow:        { flexDirection: 'row', alignItems: 'center', marginVertical: SPACING.lg },
-  runeLine:       { flex: 1, height: 1 },
-  runeGlyph:      { fontSize: 16, marginHorizontal: SPACING.md },
-  section:        { marginBottom: SPACING.lg, gap: SPACING.sm },
-  sectionLabel:   { fontSize: 9, letterSpacing: 2.5, textTransform: 'uppercase', marginBottom: SPACING.xs },
-  infoRow:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md, borderWidth: 1 },
-  infoLabel:      { fontSize: 10, letterSpacing: 1.5, textTransform: 'uppercase' },
-  infoValue:      { fontSize: 14 },
-  signOutBtn:     { borderWidth: 1, paddingVertical: SPACING.md, alignItems: 'center' },
-  signOutText:    { fontSize: 14, fontWeight: '600', letterSpacing: 1 },
-  footerRunes:    { fontSize: 11, letterSpacing: 8, textAlign: 'center', marginTop: SPACING.xl },
+  flex: { flex: 1 },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  container: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.xxxl, gap: SPACING.md },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  pageTitle: { fontSize: 48, fontWeight: '800' },
+  pageTitleMobile: { fontSize: 34 },
+  pageSub: { marginTop: 4, fontSize: 15 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  iconBtn: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  joinBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: SPACING.md, height: 42 },
+  joinBtnText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  tabBar: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, paddingHorizontal: SPACING.sm, minHeight: 48 },
+  tabBarMobile: { flexWrap: 'wrap', paddingVertical: 4 },
+  tabBtn: { paddingHorizontal: 10, paddingVertical: 8 },
+  tabLabel: { fontSize: 14, paddingBottom: 8, borderBottomWidth: 2 },
+  tabLabelMobile: { fontSize: 12, paddingBottom: 4 },
+  mainGrid: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.md },
+  mainGridStack: { flexDirection: 'column' },
+  mainLeft: { flex: 1, gap: SPACING.md },
+  rightRail: { width: 430, gap: SPACING.md },
+  rightRailMobile: { width: '100%' },
+  card: { borderWidth: 1, padding: SPACING.md, gap: SPACING.sm },
+  cardHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: SPACING.md },
+  cardTitle: { fontSize: 40, fontWeight: '800' },
+  cardSub: { fontSize: 14, lineHeight: 20 },
+  saveBtn: { minWidth: 126, height: 38, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SPACING.md },
+  saveBtnText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  profileFormRow: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.md, marginTop: 4 },
+  profileFormStack: { flexDirection: 'column' },
+  avatarColumn: { width: 220, alignItems: 'center', gap: SPACING.sm },
+  avatarColumnMobile: { width: '100%' },
+  avatarFrame: { width: 152, height: 152, borderRadius: 76, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  avatarImg: { width: 140, height: 140, borderRadius: 70 },
+  avatarInitial: { fontSize: 52, fontWeight: '800' },
+  ghostBtn: { borderWidth: 1, height: 36, paddingHorizontal: SPACING.md, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  ghostBtnText: { fontSize: 12, fontWeight: '700' },
+  smallNote: { fontSize: 11 },
+  formColumn: { flex: 1 },
+  label: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6, marginTop: 4 },
+  input: { borderWidth: 1, height: 42, paddingHorizontal: 12, fontSize: 14, marginBottom: 8 },
+  splitInputs: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  pickerBtn: { borderWidth: 1, height: 42, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  pickerText: { fontSize: 14 },
+  textarea: { borderWidth: 1, minHeight: 98, paddingHorizontal: 12, paddingVertical: 10, textAlignVertical: 'top', fontSize: 14 },
+  counter: { fontSize: 11, marginTop: 5 },
+  previewCard: { borderWidth: 1, flexDirection: 'row', gap: SPACING.md, padding: SPACING.md, marginTop: 4 },
+  previewCardMobile: { flexDirection: 'column' },
+  previewAvatar: { width: 106, height: 106, borderRadius: 53, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  previewAvatarMobile: { width: 82, height: 82, borderRadius: 41 },
+  previewAvatarImage: { width: 94, height: 94, borderRadius: 47 },
+  previewNameRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  previewName: { fontSize: 44, fontWeight: '800' },
+  previewNameMobile: { fontSize: 32 },
+  onlineWrap: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  onlineDot: { width: 8, height: 8, borderRadius: 4 },
+  onlineText: { fontSize: 12 },
+  previewBio: { fontSize: 14, lineHeight: 21, marginBottom: SPACING.sm },
+  metricsRow: { flexDirection: 'row', gap: SPACING.sm },
+  metricsRowMobile: { flexWrap: 'wrap' },
+  metricChip: { borderWidth: 1, minWidth: 110, paddingHorizontal: 12, paddingVertical: 8 },
+  metricNum: { fontSize: 30, fontWeight: '800' },
+  metricLabel: { marginTop: 1, fontSize: 11 },
+  privacyText: { fontSize: 11, marginTop: 6 },
+  themeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginBottom: 6 },
+  themeGridMobile: { justifyContent: 'space-between' },
+  themeTile: { borderWidth: 1, width: 90, padding: 8, alignItems: 'center', gap: 6 },
+  themeSwatch: { width: 56, height: 34 },
+  themeLabel: { fontSize: 11 },
+  modeRow: { borderWidth: 1, flexDirection: 'row', overflow: 'hidden', marginBottom: 4 },
+  modeBtn: { flex: 1, height: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  modeText: { fontSize: 13, fontWeight: '600' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginTop: 6 },
+  switchTitle: { fontSize: 14, fontWeight: '600' },
+  switchHint: { fontSize: 11, marginTop: 2 },
+  subscriptionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  comingSoonChip: { paddingHorizontal: 8, paddingVertical: 4 },
+  comingSoonText: { fontSize: 10, fontWeight: '700', textTransform: 'uppercase' },
+  upgradeBtn: { borderWidth: 1, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 4 },
+  upgradeText: { fontSize: 12, fontWeight: '700' },
+  actionRow: { flexDirection: 'row', gap: SPACING.sm },
+  actionRowMobile: { flexDirection: 'column' },
+  actionBtn: { flex: 1, borderWidth: 1, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  actionText: { fontSize: 12, fontWeight: '700' },
 })

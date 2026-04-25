@@ -11,6 +11,7 @@ const TAB_CONFIG: Record<string, { label: string; icon: IoniconName; iconActive:
   campaigns:  { label: 'Campaigns',  icon: 'book-outline',           iconActive: 'book' },
   combat:     { label: 'Combat',     icon: 'flash-outline',          iconActive: 'flash' },
   notes:      { label: 'Notes',      icon: 'document-text-outline',  iconActive: 'document-text' },
+  profile:    { label: 'Profile',    icon: 'settings-outline',       iconActive: 'settings' },
 }
 
 export function AppTabBar({ state, navigation }: BottomTabBarProps) {

@@ -38,7 +38,7 @@ export default function AppLayout() {
             <Tabs.Screen name="notes" />
             {/* Keep tools + profile accessible as non-tab routes */}
             <Tabs.Screen name="tools" options={{ href: null }} />
-            <Tabs.Screen name="profile" options={{ href: null }} />
+            <Tabs.Screen name="profile" />
           </Tabs>
         </View>
       </View>
