@@ -1,7 +1,8 @@
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import { useEncounters } from '@runechronicle/api'
+import { Alert } from 'react-native'
+import { useDeleteEncounter, useEncounters } from '@runechronicle/api'
 import type { Encounter, EncounterStatus } from '@runechronicle/types'
 
 const STATUS_COLORS: Record<EncounterStatus, string> = {
@@ -31,34 +32,78 @@ function EncounterStatusBadge({ status }: { status: EncounterStatus }) {
   )
 }
 
-function EncounterRow({ item, campaignId }: { item: Encounter; campaignId: string }) {
+function EncounterRow({
+  item,
+  campaignId,
+  onDelete,
+}: {
+  item: Encounter
+  campaignId: string
+  onDelete: (item: Encounter) => void
+}) {
   return (
-    <TouchableOpacity
-      className="bg-white/5 rounded-xl p-4 border border-parchment/10 flex-row items-center justify-between"
-      onPress={() =>
-        router.push(`/(app)/campaigns/${campaignId}/combat/${item.id}`)
-      }
-      activeOpacity={0.7}
-    >
-      <View className="flex-1 gap-1.5">
-        <Text className="text-parchment font-semibold text-base" numberOfLines={1}>
-          {item.name}
-        </Text>
-        <View className="flex-row items-center gap-2">
-          <EncounterStatusBadge status={item.status} />
-          {item.status !== 'planned' && (
-            <Text className="text-parchment/50 text-xs">Round {item.round}</Text>
-          )}
+    <View className="bg-white/5 rounded-xl p-4 border border-parchment/10">
+      <TouchableOpacity
+        className="flex-row items-center justify-between"
+        onPress={() =>
+          router.push(`/(app)/campaigns/${campaignId}/combat/${item.id}`)
+        }
+        activeOpacity={0.7}
+      >
+        <View className="flex-1 gap-1.5">
+          <Text className="text-parchment font-semibold text-base" numberOfLines={1}>
+            {item.name}
+          </Text>
+          <View className="flex-row items-center gap-2">
+            <EncounterStatusBadge status={item.status} />
+            {item.status !== 'planned' && (
+              <Text className="text-parchment/50 text-xs">Round {item.round}</Text>
+            )}
+          </View>
         </View>
+        <Ionicons name="chevron-forward" size={18} color="rgba(245,230,200,0.4)" />
+      </TouchableOpacity>
+      <View className="mt-3 flex-row gap-2">
+        <TouchableOpacity
+          className="flex-1 h-9 border border-parchment/20 rounded-lg items-center justify-center flex-row gap-1.5"
+          onPress={() => router.push(`/(app)/campaigns/${campaignId}/combat/${item.id}/edit`)}
+        >
+          <Ionicons name="create-outline" size={14} color="rgba(245,230,200,0.8)" />
+          <Text className="text-parchment/80 text-xs font-semibold">Edit</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          className="flex-1 h-9 border border-red-500/40 rounded-lg items-center justify-center flex-row gap-1.5"
+          onPress={() => onDelete(item)}
+        >
+          <Ionicons name="trash-outline" size={14} color="#ef4444" />
+          <Text className="text-red-400 text-xs font-semibold">Delete</Text>
+        </TouchableOpacity>
       </View>
-      <Ionicons name="chevron-forward" size={18} color="rgba(245,230,200,0.4)" />
-    </TouchableOpacity>
+    </View>
   )
 }
 
 export default function CombatIndexScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { data: encounters, isLoading } = useEncounters(id)
+  const deleteEncounter = useDeleteEncounter()
+
+  function handleDelete(item: Encounter) {
+    Alert.alert('Delete Encounter', `Delete "${item.name}"? This cannot be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteEncounter.mutateAsync({ id: item.id, campaignId: id })
+          } catch (err) {
+            Alert.alert('Error', (err as Error).message)
+          }
+        },
+      },
+    ])
+  }
 
   return (
     <View className="flex-1">
@@ -101,7 +146,7 @@ export default function CombatIndexScreen() {
           keyExtractor={(item) => item.id}
           contentContainerClassName="px-5 pb-8 gap-3"
           renderItem={({ item }) => (
-            <EncounterRow item={item} campaignId={id} />
+            <EncounterRow item={item} campaignId={id} onDelete={handleDelete} />
           )}
         />
       )}

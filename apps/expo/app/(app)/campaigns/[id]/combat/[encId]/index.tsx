@@ -12,6 +12,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
+  Share,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -20,6 +21,7 @@ import {
   useEncounter,
   useCombatants,
   useUpdateEncounter,
+  useDeleteEncounter,
   useNextRound,
   useUpdateHP,
   useToggleCondition,
@@ -448,6 +450,7 @@ export default function CombatTrackerScreen() {
   const { data: characters } = useCharacters(id)
 
   const updateEncounter = useUpdateEncounter()
+  const deleteEncounter = useDeleteEncounter()
   const nextRound = useNextRound()
   const addCombatant = useAddCombatant()
   const reorderCombatants = useReorderCombatants()
@@ -507,6 +510,62 @@ export default function CombatTrackerScreen() {
     Alert.alert('End Combat', 'Mark this encounter as completed?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'End Combat', style: 'destructive', onPress: () => updateEncounter.mutate({ id: encId, input: { status: 'completed' } }) },
+    ])
+  }
+
+  function handleDeleteEncounter() {
+    const name = encounter?.name ?? 'this encounter'
+    Alert.alert('Delete Encounter', `Delete "${name}"? This cannot be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteEncounter.mutateAsync({ id: encId, campaignId: id })
+            router.replace(`/(app)/campaigns/${id}/combat`)
+          } catch (err) {
+            Alert.alert('Error', (err as Error).message)
+          }
+        },
+      },
+    ])
+  }
+
+  async function handleShareEncounter() {
+    const name = encounter?.name ?? 'Encounter'
+    const round = encounter?.round ?? 0
+    const encounterUrl = Platform.OS === 'web' && typeof window !== 'undefined'
+      ? `${window.location.origin}/campaigns/${id}/combat/${encId}`
+      : `Encounter: ${name}`
+    try {
+      await Share.share({
+        message: `Encounter update from RuneChronicle\n${name}\nRound ${round}\n${encounterUrl}`,
+      })
+    } catch (err) {
+      Alert.alert('Share failed', (err as Error).message)
+    }
+  }
+
+  function handleShortRest() {
+    if (sortedCombatants.length === 0) {
+      Alert.alert('No combatants', 'Add combatants before using Short Rest.')
+      return
+    }
+    Alert.alert('Short Rest', 'Heal all player combatants for 25% of max HP?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Apply',
+        onPress: () => {
+          sortedCombatants
+            .filter((cmb) => cmb.is_player)
+            .forEach((cmb) => {
+              const heal = Math.max(1, Math.floor(cmb.hp_max * 0.25))
+              const newHp = Math.min(cmb.hp_max, cmb.hp_current + heal)
+              updateHP.mutate({ id: cmb.id, encounterId: encId, newHp })
+            })
+        },
+      },
     ])
   }
 
@@ -608,6 +667,41 @@ export default function CombatTrackerScreen() {
             </Text>
           </View>
         )}
+      </View>
+
+      <View style={[styles.utilityRow, { backgroundColor: c.surface, borderBottomColor: c.border + '44' }]}>
+        <TouchableOpacity
+          style={[styles.utilityBtn, { borderColor: c.border }]}
+          onPress={handleShortRest}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="bed-outline" size={14} color={c.textMuted} />
+          <Text style={[styles.utilityBtnText, { color: c.textMuted }]}>Short Rest</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.utilityBtn, { borderColor: c.border }]}
+          onPress={handleShareEncounter}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="share-social-outline" size={14} color={c.textMuted} />
+          <Text style={[styles.utilityBtnText, { color: c.textMuted }]}>Share</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.utilityBtn, { borderColor: c.border }]}
+          onPress={() => router.push(`/(app)/campaigns/${id}/combat/${encId}/edit`)}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="settings-outline" size={14} color={c.textMuted} />
+          <Text style={[styles.utilityBtnText, { color: c.textMuted }]}>Settings</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.utilityBtn, { borderColor: '#EF444488' }]}
+          onPress={handleDeleteEncounter}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="trash-outline" size={14} color="#EF4444" />
+          <Text style={[styles.utilityBtnText, { color: '#EF4444' }]}>Delete</Text>
+        </TouchableOpacity>
       </View>
 
       {/* ── Combatant list ── */}
@@ -787,6 +881,9 @@ const styles = StyleSheet.create({
   endRoundText:       { fontSize: 12, fontWeight: '700' },
   completedBanner:    { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, borderWidth: 1, borderRadius: 8, paddingHorizontal: SPACING.md, paddingVertical: SPACING.xs + 2 },
   completedText:      { fontSize: 13 },
+  utilityRow:         { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingHorizontal: SPACING.lg, paddingBottom: SPACING.md, borderBottomWidth: 1, flexWrap: 'wrap' },
+  utilityBtn:         { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 8, paddingHorizontal: SPACING.sm + 2, paddingVertical: SPACING.xs + 2 },
+  utilityBtnText:     { fontSize: 12, fontWeight: '600' },
   // List
   list:               { paddingHorizontal: SPACING.lg, paddingTop: SPACING.md },
   empty:              { alignItems: 'center', paddingTop: 60, gap: SPACING.sm },

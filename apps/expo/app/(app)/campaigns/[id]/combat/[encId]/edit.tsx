@@ -11,12 +11,13 @@ import {
   ActivityIndicator,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useEncounter, useUpdateEncounter } from '@runechronicle/api'
+import { useDeleteEncounter, useEncounter, useUpdateEncounter } from '@runechronicle/api'
 
 export default function EditEncounterScreen() {
   const { id, encId } = useLocalSearchParams<{ id: string; encId: string }>()
   const { data: encounter, isLoading } = useEncounter(encId)
   const updateEncounter = useUpdateEncounter()
+  const deleteEncounter = useDeleteEncounter()
 
   const [name, setName] = useState<string | null>(null)
   const [notes, setNotes] = useState<string | null>(null)
@@ -41,6 +42,24 @@ export default function EditEncounterScreen() {
     } catch (err) {
       Alert.alert('Error', (err as Error).message)
     }
+  }
+
+  function handleDelete() {
+    Alert.alert('Delete Encounter', `Delete "${encounter?.name ?? 'this encounter'}"? This cannot be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteEncounter.mutateAsync({ id: encId, campaignId: id })
+            router.replace(`/(app)/campaigns/${id}/combat`)
+          } catch (err) {
+            Alert.alert('Error', (err as Error).message)
+          }
+        },
+      },
+    ])
   }
 
   if (isLoading) {
@@ -106,6 +125,19 @@ export default function EditEncounterScreen() {
           <Text className="text-[#0f0520] font-bold text-base">
             {updateEncounter.isPending ? 'Saving…' : 'Save Changes'}
           </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          className="rounded-lg py-4 items-center border border-red-500/40 mt-4"
+          style={{ backgroundColor: 'rgba(239,68,68,0.08)' }}
+          onPress={handleDelete}
+          disabled={deleteEncounter.isPending}
+        >
+          {deleteEncounter.isPending ? (
+            <ActivityIndicator color="#EF4444" />
+          ) : (
+            <Text className="text-red-400 font-bold text-base">Delete Encounter</Text>
+          )}
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
