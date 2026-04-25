@@ -367,12 +367,19 @@ export default function LocationsListScreen() {
                   </View>
                   <View style={[styles.contentCard, { borderColor: c.border, borderRadius: b.md }]}>
                     <Text style={[styles.contentTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Connected To</Text>
-                    {(locationMeta?.connections?.length ? locationMeta.connections : ['No connections added yet']).map((conn, idx) => (
-                      <View key={`${conn}-${idx}`} style={styles.connectionRow}>
-                        <Text style={[styles.contentText, { color: c.text, fontFamily: theme.fonts.body.family }]}>{conn}</Text>
-                        <Ionicons name="link-outline" size={13} color={c.textMuted} />
+                    {locationMeta?.connections?.length ? locationMeta.connections.map((connId, idx) => {
+                      const connName = locations.find((l: Location) => l.id === connId)?.name ?? connId
+                      return (
+                        <View key={`${connId}-${idx}`} style={styles.connectionRow}>
+                          <Text style={[styles.contentText, { color: c.text, fontFamily: theme.fonts.body.family }]}>{connName}</Text>
+                          <Ionicons name="link-outline" size={13} color={c.textMuted} />
+                        </View>
+                      )
+                    }) : (
+                      <View style={styles.connectionRow}>
+                        <Text style={[styles.contentText, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>No connections added yet</Text>
                       </View>
-                    ))}
+                    )}
                   </View>
                 </View>
               </View>
@@ -440,12 +447,20 @@ export default function LocationsListScreen() {
             {activePanelTab === 'connections' ? (
               <View style={[styles.contentCard, { borderColor: c.border, borderRadius: b.md }]}>
                 <Text style={[styles.contentTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Connections</Text>
-                {(locationMeta?.connections?.length ? locationMeta.connections : ['No connected locations']).map((conn, idx) => (
-                  <View key={`${conn}-${idx}`} style={styles.connectionRow}>
-                    <Text style={[styles.contentText, { color: c.text, fontFamily: theme.fonts.body.family }]}>{conn}</Text>
-                    <Ionicons name="arrow-forward-outline" size={13} color={c.textMuted} />
+                {locationMeta?.connections?.length ? locationMeta.connections.map((connId, idx) => {
+                  const connLoc = locations.find((l: Location) => l.id === connId)
+                  const connName = connLoc?.name ?? connId
+                  return (
+                    <TouchableOpacity key={`${connId}-${idx}`} style={styles.connectionRow} onPress={() => connLoc && setSelectedId(connLoc.id)}>
+                      <Text style={[styles.contentText, { color: connLoc ? c.primary : c.text, fontFamily: theme.fonts.body.family }]}>{connName}</Text>
+                      <Ionicons name="arrow-forward-outline" size={13} color={c.textMuted} />
+                    </TouchableOpacity>
+                  )
+                }) : (
+                  <View style={styles.connectionRow}>
+                    <Text style={[styles.contentText, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>No connected locations</Text>
                   </View>
-                ))}
+                )}
               </View>
             ) : null}
 
