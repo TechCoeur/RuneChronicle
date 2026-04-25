@@ -70,6 +70,7 @@ export { getNotes, getNote, createNote, updateNote, deleteNote } from './notes'
 // World Building
 export {
   getLocations, createLocation, updateLocation, deleteLocation,
+  uploadLocationImage,
   getFactions, createFaction, updateFaction, deleteFaction,
   getFactionMembers, addFactionMember, removeFactionMember,
   getLoreEntries, createLoreEntry, updateLoreEntry, deleteLoreEntry,
@@ -174,6 +175,7 @@ export {
   useCreateLocation,
   useUpdateLocation,
   useDeleteLocation,
+  useUploadLocationImage,
   useFactions,
   useCreateFaction,
   useUpdateFaction,

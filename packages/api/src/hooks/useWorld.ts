@@ -7,6 +7,7 @@ import type {
 } from '@runechronicle/types'
 import {
   getLocations, createLocation, updateLocation, deleteLocation,
+  uploadLocationImage,
   getFactions, createFaction, updateFaction, deleteFaction,
   getFactionMembers, addFactionMember, removeFactionMember,
   getLoreEntries, createLoreEntry, updateLoreEntry, deleteLoreEntry,
@@ -56,6 +57,22 @@ export function useDeleteLocation() {
     onSuccess: (_data, { campaignId }) => {
       queryClient.invalidateQueries({ queryKey: worldKeys.locations(campaignId) })
     },
+  })
+}
+
+export function useUploadLocationImage() {
+  return useMutation({
+    mutationFn: ({
+      campaignId,
+      locationId,
+      uri,
+      filename,
+    }: {
+      campaignId: string
+      locationId: string
+      uri: string
+      filename: string
+    }) => uploadLocationImage(campaignId, locationId, uri, filename),
   })
 }
 
