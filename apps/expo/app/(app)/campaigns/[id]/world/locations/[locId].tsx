@@ -52,6 +52,8 @@ export default function LocationDetailScreen() {
   const [environment, setEnvironment] = useState('')
   const [population, setPopulation] = useState('')
   const [isRevealed, setIsRevealed] = useState(false)
+  const [connections, setConnections] = useState<string[]>([])
+  const [newConnection, setNewConnection] = useState('')
   const [imageUri, setImageUri] = useState<string | null>(null)
   const [imageFilename, setImageFilename] = useState<string | null>(null)
   const [generatedImage, setGeneratedImage] = useState('')
@@ -72,9 +74,21 @@ export default function LocationDetailScreen() {
     setEnvironment(parsed.meta.environment ?? '')
     setPopulation(parsed.meta.population ?? '')
     setIsRevealed(location.is_revealed)
+    setConnections(parsed.meta.connections ?? [])
     setGeneratedImage(parsed.meta.image_url ?? '')
     setHydrated(true)
   }, [location, hydrated])
+
+  function addConnection() {
+    const val = newConnection.trim()
+    if (!val || connections.includes(val)) return
+    setConnections((prev) => [...prev, val])
+    setNewConnection('')
+  }
+
+  function removeConnection(index: number) {
+    setConnections((prev) => prev.filter((_, i) => i !== index))
+  }
 
   function cycleOption(current: string, options: string[], setter: (next: string) => void) {
     const idx = options.findIndex((option) => option === current)
@@ -143,7 +157,7 @@ export default function LocationDetailScreen() {
               environment: environment.trim() || undefined,
               population: population.trim() || undefined,
               key_features: readLocationMeta(location).meta.key_features ?? [],
-              connections: readLocationMeta(location).meta.connections ?? [],
+              connections: connections.filter(Boolean),
               related_npc_ids: readLocationMeta(location).meta.related_npc_ids ?? [],
             },
             notesText.trim()
@@ -306,6 +320,38 @@ export default function LocationDetailScreen() {
               style={[styles.textarea, { color: c.text, borderColor: c.border, borderRadius: b.md, backgroundColor: c.bg, fontFamily: theme.fonts.body.family }]}
             />
 
+            <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Connections</Text>
+            <View style={[styles.connectionInputRow, { borderColor: c.border, borderRadius: b.md, backgroundColor: c.bg }]}>
+              <TextInput
+                value={newConnection}
+                onChangeText={setNewConnection}
+                placeholder="e.g. Village of Barovia"
+                placeholderTextColor={c.textFaint}
+                style={[styles.connectionInput, { color: c.text, fontFamily: theme.fonts.body.family }]}
+                onSubmitEditing={addConnection}
+                returnKeyType="done"
+              />
+              <TouchableOpacity
+                style={[styles.connectionAddBtn, { backgroundColor: c.primary, borderRadius: b.sm }]}
+                onPress={addConnection}
+              >
+                <Ionicons name="add" size={18} color="#fff" />
+              </TouchableOpacity>
+            </View>
+            {connections.length > 0 && (
+              <View style={styles.connectionList}>
+                {connections.map((conn, idx) => (
+                  <View key={`${conn}-${idx}`} style={[styles.connectionChip, { borderColor: c.border, borderRadius: b.full, backgroundColor: c.bg }]}>
+                    <Ionicons name="link-outline" size={12} color={c.textMuted} />
+                    <Text style={[styles.connectionChipText, { color: c.text, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>{conn}</Text>
+                    <TouchableOpacity onPress={() => removeConnection(idx)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                      <Ionicons name="close-circle" size={15} color={c.textMuted} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+
             <View style={[styles.switchRow, { borderColor: c.border }]}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.switchTitle, { color: c.text, fontFamily: theme.fonts.body.family }]}>Revealed to players</Text>
@@ -399,4 +445,10 @@ const styles = StyleSheet.create({
   toggleText: { fontSize: 11 },
   deleteBtn: { borderWidth: 1, minHeight: 42, paddingHorizontal: SPACING.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   deleteText: { fontSize: 12, fontWeight: '700' },
+  connectionInputRow: { borderWidth: 1, height: 42, flexDirection: 'row', alignItems: 'center', paddingLeft: 12, marginBottom: 8, overflow: 'hidden' },
+  connectionInput: { flex: 1, fontSize: 14 },
+  connectionAddBtn: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
+  connectionList: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+  connectionChip: { borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5 },
+  connectionChipText: { fontSize: 13, flexShrink: 1 },
 })
