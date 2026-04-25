@@ -53,7 +53,8 @@ export default function LocationDetailScreen() {
   const [population, setPopulation] = useState('')
   const [isRevealed, setIsRevealed] = useState(false)
   const [connections, setConnections] = useState<string[]>([])
-  const [newConnection, setNewConnection] = useState('')
+  const [connectionSearch, setConnectionSearch] = useState('')
+  const [showConnectionPicker, setShowConnectionPicker] = useState(false)
   const [imageUri, setImageUri] = useState<string | null>(null)
   const [imageFilename, setImageFilename] = useState<string | null>(null)
   const [generatedImage, setGeneratedImage] = useState('')
@@ -79,15 +80,29 @@ export default function LocationDetailScreen() {
     setHydrated(true)
   }, [location, hydrated])
 
-  function addConnection() {
-    const val = newConnection.trim()
-    if (!val || connections.includes(val)) return
-    setConnections((prev) => [...prev, val])
-    setNewConnection('')
+  const availableLocations = useMemo(() => {
+    const q = connectionSearch.trim().toLowerCase()
+    return (locations ?? []).filter(
+      (loc: Location) =>
+        loc.id !== locId &&
+        !connections.includes(loc.id) &&
+        (!q || loc.name.toLowerCase().includes(q))
+    )
+  }, [locations, locId, connections, connectionSearch])
+
+  function addConnection(locationId: string) {
+    if (!locationId || connections.includes(locationId)) return
+    setConnections((prev) => [...prev, locationId])
+    setConnectionSearch('')
+    setShowConnectionPicker(false)
   }
 
   function removeConnection(index: number) {
     setConnections((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  function getLocationName(id: string): string {
+    return (locations ?? []).find((loc: Location) => loc.id === id)?.name ?? id
   }
 
   function cycleOption(current: string, options: string[], setter: (next: string) => void) {
@@ -321,34 +336,56 @@ export default function LocationDetailScreen() {
             />
 
             <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Connections</Text>
-            <View style={[styles.connectionInputRow, { borderColor: c.border, borderRadius: b.md, backgroundColor: c.bg }]}>
-              <TextInput
-                value={newConnection}
-                onChangeText={setNewConnection}
-                placeholder="e.g. Village of Barovia"
-                placeholderTextColor={c.textFaint}
-                style={[styles.connectionInput, { color: c.text, fontFamily: theme.fonts.body.family }]}
-                onSubmitEditing={addConnection}
-                returnKeyType="done"
-              />
-              <TouchableOpacity
-                style={[styles.connectionAddBtn, { backgroundColor: c.primary, borderRadius: b.sm }]}
-                onPress={addConnection}
-              >
-                <Ionicons name="add" size={18} color="#fff" />
-              </TouchableOpacity>
-            </View>
             {connections.length > 0 && (
-              <View style={styles.connectionList}>
-                {connections.map((conn, idx) => (
-                  <View key={`${conn}-${idx}`} style={[styles.connectionChip, { borderColor: c.border, borderRadius: b.full, backgroundColor: c.bg }]}>
+              <View style={[styles.connectionList, { marginBottom: 8 }]}>
+                {connections.map((connId, idx) => (
+                  <View key={`${connId}-${idx}`} style={[styles.connectionChip, { borderColor: c.border, borderRadius: b.full, backgroundColor: c.bg }]}>
                     <Ionicons name="link-outline" size={12} color={c.textMuted} />
-                    <Text style={[styles.connectionChipText, { color: c.text, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>{conn}</Text>
+                    <Text style={[styles.connectionChipText, { color: c.text, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>{getLocationName(connId)}</Text>
                     <TouchableOpacity onPress={() => removeConnection(idx)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
                       <Ionicons name="close-circle" size={15} color={c.textMuted} />
                     </TouchableOpacity>
                   </View>
                 ))}
+              </View>
+            )}
+            <View style={[styles.connectionInputRow, { borderColor: c.border, borderRadius: b.md, backgroundColor: c.bg }]}>
+              <TextInput
+                value={connectionSearch}
+                onChangeText={(v) => { setConnectionSearch(v); setShowConnectionPicker(true) }}
+                onFocus={() => setShowConnectionPicker(true)}
+                placeholder="Search locations to connect…"
+                placeholderTextColor={c.textFaint}
+                style={[styles.connectionInput, { color: c.text, fontFamily: theme.fonts.body.family }]}
+              />
+              {showConnectionPicker && (
+                <TouchableOpacity
+                  style={[styles.connectionAddBtn, { backgroundColor: c.border, borderRadius: b.sm }]}
+                  onPress={() => { setShowConnectionPicker(false); setConnectionSearch('') }}
+                >
+                  <Ionicons name="close" size={16} color={c.textMuted} />
+                </TouchableOpacity>
+              )}
+            </View>
+            {showConnectionPicker && (
+              <View style={[styles.pickerDropdown, { borderColor: c.border, borderRadius: b.md, backgroundColor: c.surface }]}>
+                {availableLocations.length === 0 ? (
+                  <Text style={[styles.pickerEmpty, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+                    {connectionSearch ? 'No matching locations' : 'No other locations available'}
+                  </Text>
+                ) : (
+                  availableLocations.map((loc: Location) => (
+                    <TouchableOpacity
+                      key={loc.id}
+                      style={[styles.pickerRow, { borderBottomColor: c.border }]}
+                      onPress={() => addConnection(loc.id)}
+                    >
+                      <Ionicons name="location-outline" size={14} color={c.textMuted} />
+                      <Text style={[styles.pickerRowText, { color: c.text, fontFamily: theme.fonts.body.family }]}>{loc.name}</Text>
+                      {loc.type ? <Text style={[styles.pickerRowSub, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>{loc.type}</Text> : null}
+                    </TouchableOpacity>
+                  ))
+                )}
               </View>
             )}
 
@@ -445,10 +482,15 @@ const styles = StyleSheet.create({
   toggleText: { fontSize: 11 },
   deleteBtn: { borderWidth: 1, minHeight: 42, paddingHorizontal: SPACING.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   deleteText: { fontSize: 12, fontWeight: '700' },
-  connectionInputRow: { borderWidth: 1, height: 42, flexDirection: 'row', alignItems: 'center', paddingLeft: 12, marginBottom: 8, overflow: 'hidden' },
+  connectionInputRow: { borderWidth: 1, height: 42, flexDirection: 'row', alignItems: 'center', paddingLeft: 12, overflow: 'hidden' },
   connectionInput: { flex: 1, fontSize: 14 },
   connectionAddBtn: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
-  connectionList: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+  connectionList: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   connectionChip: { borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5 },
   connectionChipText: { fontSize: 13, flexShrink: 1 },
+  pickerDropdown: { borderWidth: 1, marginTop: 2, marginBottom: 8, maxHeight: 220, overflow: 'hidden' },
+  pickerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  pickerRowText: { flex: 1, fontSize: 14 },
+  pickerRowSub: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 },
+  pickerEmpty: { paddingHorizontal: 12, paddingVertical: 14, fontSize: 13 },
 })
