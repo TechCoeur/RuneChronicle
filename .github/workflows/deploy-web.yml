@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       STAGING_S3_BUCKET: runechronicle
-      PRODUCTION_S3_BUCKET: ${{ vars.S3_BUCKET_NAME }}
+      PRODUCTION_S3_BUCKET: ${{ vars.S3_BUCKET_NAME || vars.S3_Bucket_Name || secrets.S3_BUCKET_NAME || secrets.S3_Bucket_Name }}
 
     steps:
       - name: Checkout
@@ -65,14 +65,23 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           if [ -z "$PRODUCTION_S3_BUCKET" ]; then
-            echo "Missing PRODUCTION_S3_BUCKET. Set repository variable S3_BUCKET_NAME."
+            echo "Missing production bucket. Set repo variable S3_BUCKET_NAME (or S3_Bucket_Name)."
             exit 1
           fi
-          aws s3 sync apps/expo/dist "s3://$PRODUCTION_S3_BUCKET" \
+
+          # Allow either raw bucket name or full S3 website URL.
+          BUCKET="$PRODUCTION_S3_BUCKET"
+          BUCKET="${BUCKET#s3://}"
+          BUCKET="${BUCKET#http://}"
+          BUCKET="${BUCKET#https://}"
+          BUCKET="${BUCKET%%.s3-website-*}"
+          BUCKET="${BUCKET%%/*}"
+
+          aws s3 sync apps/expo/dist "s3://$BUCKET" \
             --delete \
             --cache-control "public, max-age=31536000, immutable" \
             --exclude "*.html"
-          aws s3 sync apps/expo/dist "s3://$PRODUCTION_S3_BUCKET" \
+          aws s3 sync apps/expo/dist "s3://$BUCKET" \
             --delete \
             --cache-control "no-cache" \
             --include "*.html"
