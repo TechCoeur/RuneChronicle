@@ -12,7 +12,7 @@ import {
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCreateCharacter, useAddCharacterItem, useAddCharacterSpell } from '@runechronicle/api'
-import type { CharacterType } from '@runechronicle/types'
+import type { CharacterType, CreateCharacterInput } from '@runechronicle/types'
 import {
   RACES, computeStats,
   getClassSaveProficiencies, getInitialSkillProficiencies,
@@ -194,7 +194,7 @@ export default function NewCharacterScreen() {
     }
 
     try {
-      const character = await createCharacter.mutateAsync({
+      const characterInput: CreateCharacterInput = {
         campaign_id: campaignId,
         name: name.trim(),
         type,
@@ -212,9 +212,6 @@ export default function NewCharacterScreen() {
         ac: parseNumeric(ac, 10),
         speed: parseNumeric(speed, 30),
         description: description.trim() || undefined,
-        save_proficiencies: saveProficiencies,
-        skill_proficiencies: skillProficiencies,
-        spell_slots: charClass ? getDefaultSpellSlots(charClass || undefined, parseLevel(level)) : [],
         stats: {
           str: parseStat(stats.str),
           dex: parseStat(stats.dex),
@@ -224,7 +221,16 @@ export default function NewCharacterScreen() {
           cha: parseStat(stats.cha),
         },
         is_alive: true,
-      })
+      }
+
+      // Keep NPC saves compatible even if optional SRD columns are not present.
+      if (type === 'pc') {
+        characterInput.save_proficiencies = saveProficiencies
+        characterInput.skill_proficiencies = skillProficiencies
+        characterInput.spell_slots = getDefaultSpellSlots(charClass || undefined, parseLevel(level))
+      }
+
+      const character = await createCharacter.mutateAsync(characterInput)
 
       if (charClass) {
         const startingItems = getStartingItemsForClassAndRace(charClass || undefined, race || undefined)

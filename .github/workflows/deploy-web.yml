@@ -61,6 +61,20 @@ jobs:
             --cache-control "no-cache" \
             --include "*.html"
 
+          # SPA fallbacks + auth callback aliases for direct URL access.
+          aws s3 cp apps/expo/dist/index.html "s3://$STAGING_S3_BUCKET/error.html" \
+            --cache-control "no-cache" \
+            --content-type "text/html; charset=utf-8"
+          aws s3 cp apps/expo/dist/index.html "s3://$STAGING_S3_BUCKET/auth/callback" \
+            --cache-control "no-cache" \
+            --content-type "text/html; charset=utf-8"
+          aws s3 cp apps/expo/dist/index.html "s3://$STAGING_S3_BUCKET/auth/callback/index.html" \
+            --cache-control "no-cache" \
+            --content-type "text/html; charset=utf-8"
+          aws s3 website "s3://$STAGING_S3_BUCKET" \
+            --index-document index.html \
+            --error-document index.html
+
       - name: Sync to Production S3
         if: github.ref == 'refs/heads/main'
         run: |
@@ -80,3 +94,17 @@ jobs:
             --delete \
             --cache-control "no-cache" \
             --include "*.html"
+
+          # SPA fallbacks + auth callback aliases for direct URL access.
+          aws s3 cp apps/expo/dist/index.html "s3://$BUCKET/error.html" \
+            --cache-control "no-cache" \
+            --content-type "text/html; charset=utf-8"
+          aws s3 cp apps/expo/dist/index.html "s3://$BUCKET/auth/callback" \
+            --cache-control "no-cache" \
+            --content-type "text/html; charset=utf-8"
+          aws s3 cp apps/expo/dist/index.html "s3://$BUCKET/auth/callback/index.html" \
+            --cache-control "no-cache" \
+            --content-type "text/html; charset=utf-8"
+          aws s3 website "s3://$BUCKET" \
+            --index-document index.html \
+            --error-document index.html
