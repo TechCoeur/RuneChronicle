@@ -64,13 +64,8 @@ jobs:
       - name: Sync to Production S3
         if: github.ref == 'refs/heads/main'
         run: |
-          if [ -z "$PRODUCTION_S3_BUCKET" ]; then
-            echo "Missing production bucket. Set repo variable S3_BUCKET_NAME (or S3_Bucket_Name)."
-            exit 1
-          fi
-
-          # Allow either raw bucket name or full S3 website URL.
-          BUCKET="$PRODUCTION_S3_BUCKET"
+          # Use configured bucket when available; otherwise default to production bucket.
+          BUCKET="${PRODUCTION_S3_BUCKET:-runechronicle.net}"
           BUCKET="${BUCKET#s3://}"
           BUCKET="${BUCKET#http://}"
           BUCKET="${BUCKET#https://}"
