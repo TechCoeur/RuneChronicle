@@ -12,6 +12,7 @@ import {
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCreateCharacter, useAddCharacterItem, useAddCharacterSpell } from '@runechronicle/api'
+import { useUserRole } from '@/hooks/useUserRole'
 import type { CharacterType, CreateCharacterInput } from '@runechronicle/types'
 import {
   RACES, computeStats,
@@ -88,8 +89,13 @@ export default function NewCharacterScreen() {
   const createCharacter = useCreateCharacter()
   const addItem = useAddCharacterItem()
   const addSpell = useAddCharacterSpell()
+  const { isDM } = useUserRole(campaignId)
 
-  const [type, setType] = useState<CharacterType>(requestedType === 'npc' ? 'npc' : 'pc')
+  // Players can only create PCs — if somehow navigated with type=npc, default to pc
+  const [type, setType] = useState<CharacterType>(
+    requestedType === 'npc' && isDM ? 'npc' : 'pc'
+  )
+  const [creationMode, setCreationMode] = useState<'standard' | 'customized'>('standard')
   const [name, setName] = useState('')
   const [race, setRace] = useState('')
   const [charClass, setCharClass] = useState('')
@@ -128,8 +134,8 @@ export default function NewCharacterScreen() {
   }, [charClass, race, level])
 
   useEffect(() => {
-    if (charClass || race) autoCompute()
-  }, [charClass, race, level])
+    if (creationMode === 'standard' && (charClass || race)) autoCompute()
+  }, [charClass, race, level, creationMode])
 
   useEffect(() => {
     if (type !== 'npc' || npcDefaultsApplied || charClass || race) return
@@ -288,26 +294,28 @@ export default function NewCharacterScreen() {
           <Text className="text-parchment text-2xl font-bold">New Character</Text>
         </View>
 
-        {/* Type toggle */}
-        <View className="flex-row mx-5 mb-6 bg-white/5 rounded-xl p-1 border border-parchment/10">
-          {TYPE_TABS.map((tab) => (
-            <TouchableOpacity
-              key={tab.key}
-              className={`flex-1 py-2.5 rounded-lg items-center ${
-                type === tab.key ? 'bg-gold/20' : ''
-              }`}
-              onPress={() => setType(tab.key)}
-            >
-              <Text
-                className={`text-sm font-semibold ${
-                  type === tab.key ? 'text-gold' : 'text-parchment/50'
+        {/* Type toggle — NPCs only for DMs */}
+        {isDM && (
+          <View className="flex-row mx-5 mb-6 bg-white/5 rounded-xl p-1 border border-parchment/10">
+            {TYPE_TABS.map((tab) => (
+              <TouchableOpacity
+                key={tab.key}
+                className={`flex-1 py-2.5 rounded-lg items-center ${
+                  type === tab.key ? 'bg-gold/20' : ''
                 }`}
+                onPress={() => setType(tab.key)}
               >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+                <Text
+                  className={`text-sm font-semibold ${
+                    type === tab.key ? 'text-gold' : 'text-parchment/50'
+                  }`}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
 
         {/* Basic Info */}
         <View className="mx-5 bg-white/5 rounded-xl p-4 border border-parchment/10 mb-4">
@@ -398,7 +406,32 @@ export default function NewCharacterScreen() {
 
         {/* Ability Scores */}
         <View className="mx-5 bg-white/5 rounded-xl p-4 border border-parchment/10 mb-6">
-          <Text className="text-parchment text-base font-bold mb-4">Ability Scores</Text>
+          <View className="flex-row items-center justify-between mb-3">
+            <Text className="text-parchment text-base font-bold">Ability Scores</Text>
+            <View className="flex-row bg-white/5 rounded-lg p-0.5 border border-parchment/10">
+              <TouchableOpacity
+                className={`px-3 py-1.5 rounded-md ${creationMode === 'standard' ? 'bg-gold/20' : ''}`}
+                onPress={() => setCreationMode('standard')}
+              >
+                <Text className={`text-xs font-semibold ${creationMode === 'standard' ? 'text-gold' : 'text-parchment/50'}`}>Standard</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                className={`px-3 py-1.5 rounded-md ${creationMode === 'customized' ? 'bg-gold/20' : ''}`}
+                onPress={() => setCreationMode('customized')}
+              >
+                <Text className={`text-xs font-semibold ${creationMode === 'customized' ? 'text-gold' : 'text-parchment/50'}`}>Customized</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+          {creationMode === 'standard' ? (
+            <Text className="text-parchment/40 text-xs mb-3">
+              Stats are auto-calculated from your class & race. Switch to Customized to override.
+            </Text>
+          ) : (
+            <Text className="text-parchment/40 text-xs mb-3">
+              Defaults are pre-filled from your class & race — edit freely.
+            </Text>
+          )}
           <View className="flex-row flex-wrap gap-3">
             {STAT_KEYS.map((key) => (
               <View
@@ -410,11 +443,16 @@ export default function NewCharacterScreen() {
                   {STAT_LABELS[key]}
                 </Text>
                 <TextInput
-                  className="bg-white/10 text-parchment rounded-lg text-center text-base font-bold border border-parchment/20 w-full py-2"
+                  className={`rounded-lg text-center text-base font-bold border w-full py-2 ${
+                    creationMode === 'standard'
+                      ? 'bg-white/5 text-parchment/50 border-parchment/10'
+                      : 'bg-white/10 text-parchment border-parchment/20'
+                  }`}
                   value={stats[key]}
-                  onChangeText={(v) => setStat(key, v)}
+                  onChangeText={(v) => creationMode === 'customized' && setStat(key, v)}
                   keyboardType="numeric"
                   maxLength={2}
+                  editable={creationMode === 'customized'}
                 />
               </View>
             ))}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   View,
   Text,
@@ -11,12 +11,18 @@ import {
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCreateEncounter } from '@runechronicle/api'
+import { useUserRole } from '@/hooks/useUserRole'
 
 export default function NewEncounterScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [name, setName] = useState('')
   const [notes, setNotes] = useState('')
   const createEncounter = useCreateEncounter()
+  const { isDM, isLoading: isLoadingRole } = useUserRole(id)
+
+  useEffect(() => {
+    if (!isLoadingRole && !isDM) router.back()
+  }, [isDM, isLoadingRole])
 
   async function handleCreate() {
     if (!name.trim()) {

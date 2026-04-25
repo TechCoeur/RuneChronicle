@@ -48,15 +48,18 @@ export async function updateSession(id: string, input: UpdateSessionInput): Prom
 
   if (error) {
     const errorText = `${error.code ?? ''} ${error.message ?? ''} ${error.details ?? ''}`.toLowerCase()
-    const missingUpdatedAt =
+    const isMissingColumn =
       errorText.includes('updated_at') ||
+      errorText.includes('is_revealed') ||
       (errorText.includes('column') && errorText.includes('does not exist'))
 
-    if (!missingUpdatedAt) throw error
+    if (!isMissingColumn) throw error
 
+    // Strip potentially missing columns and retry with stable fields only
+    const { is_revealed: _ir, ...stableInput } = input as UpdateSessionInput & { is_revealed?: boolean }
     const { data: fallbackData, error: fallbackError } = await supabase
       .from('sessions')
-      .update(input)
+      .update(stableInput)
       .eq('id', id)
       .select()
       .single()

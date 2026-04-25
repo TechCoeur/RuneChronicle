@@ -20,6 +20,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useCampaign, useDeleteLocation, useLocations, useUpdateLocation, useUploadLocationImage } from '@runechronicle/api'
 import type { Location } from '@runechronicle/types'
 import { useTheme } from '@/hooks/useTheme'
+import { useUserRole } from '@/hooks/useUserRole'
 import { SPACING } from '@/constants/designTokens'
 import { generateLocationImageUrl, readLocationMeta, writeLocationMeta } from '@/utils/locationMeta'
 
@@ -34,6 +35,11 @@ export default function LocationDetailScreen() {
   const deleteLocation = useDeleteLocation()
   const uploadLocationImage = useUploadLocationImage()
   const { theme } = useTheme()
+  const { isDM, isLoading: isLoadingRole } = useUserRole(id)
+
+  useEffect(() => {
+    if (!isLoadingRole && !isDM) router.back()
+  }, [isDM, isLoadingRole])
   const c = theme.colors
   const b = theme.borders
   const { width } = useWindowDimensions()

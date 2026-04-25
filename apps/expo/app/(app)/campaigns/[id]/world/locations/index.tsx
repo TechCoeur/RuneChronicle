@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useCampaign, useCharacters, useLocations, useUpdateLocation, useUploadLocationImage } from '@runechronicle/api'
 import type { CharacterWithPlayer, Location } from '@runechronicle/types'
 import { useTheme } from '@/hooks/useTheme'
+import { useUserRole } from '@/hooks/useUserRole'
 import { SPACING } from '@/constants/designTokens'
 import { generateLocationImageUrl, readLocationMeta, writeLocationMeta } from '@/utils/locationMeta'
 
@@ -63,6 +64,7 @@ export default function LocationsListScreen() {
   const { data: npcs = [] } = useCharacters(id, 'npc')
   const updateLocation = useUpdateLocation()
   const uploadLocationImage = useUploadLocationImage()
+  const { isDM } = useUserRole(id)
 
   const [activePanelTab, setActivePanelTab] = useState<PanelTab>('details')
   const [search, setSearch] = useState('')
@@ -74,9 +76,11 @@ export default function LocationsListScreen() {
   }, [locations, selectedId])
 
   const filteredLocations = useMemo(() => {
+    // Players only see revealed locations
+    const visible = isDM ? locations : locations.filter((loc) => loc.is_revealed)
     const q = search.trim().toLowerCase()
-    if (!q) return locations
-    return locations.filter((loc) => {
+    if (!q) return visible
+    return visible.filter((loc) => {
       const meta = readLocationMeta(loc)
       return (
         loc.name.toLowerCase().includes(q) ||
@@ -84,7 +88,7 @@ export default function LocationsListScreen() {
         (meta.meta.region ?? '').toLowerCase().includes(q)
       )
     })
-  }, [locations, search])
+  }, [locations, search, isDM])
 
   const selectedLocation = useMemo(
     () => filteredLocations.find((loc) => loc.id === selectedId) ?? filteredLocations[0] ?? null,
@@ -207,13 +211,15 @@ export default function LocationsListScreen() {
         <Text style={[styles.emptySubtitle, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
           Add your first location to start building your world.
         </Text>
-        <TouchableOpacity
-          style={[styles.addBtn, { backgroundColor: c.primary, borderRadius: b.md }]}
-          onPress={() => router.push(`/(app)/campaigns/${id}/world/locations/new`)}
-        >
-          <Ionicons name="add" size={16} color="#fff" />
-          <Text style={[styles.addBtnText, { fontFamily: theme.fonts.btn.family }]}>Add Location</Text>
-        </TouchableOpacity>
+        {isDM && (
+          <TouchableOpacity
+            style={[styles.addBtn, { backgroundColor: c.primary, borderRadius: b.md }]}
+            onPress={() => router.push(`/(app)/campaigns/${id}/world/locations/new`)}
+          >
+            <Ionicons name="add" size={16} color="#fff" />
+            <Text style={[styles.addBtnText, { fontFamily: theme.fonts.btn.family }]}>Add Location</Text>
+          </TouchableOpacity>
+        )}
       </View>
     )
   }
@@ -249,10 +255,12 @@ export default function LocationsListScreen() {
               <Ionicons name="share-social-outline" size={14} color={c.text} />
               <Text style={[styles.iconBtnText, { color: c.text, fontFamily: theme.fonts.btn.family }]}>Share</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.addBtn, { backgroundColor: c.primary, borderRadius: b.md }]} onPress={() => router.push(`/(app)/campaigns/${id}/world/locations/new`)}>
-              <Ionicons name="add" size={16} color="#fff" />
-              <Text style={[styles.addBtnText, { fontFamily: theme.fonts.btn.family }]}>Add Location</Text>
-            </TouchableOpacity>
+            {isDM && (
+              <TouchableOpacity style={[styles.addBtn, { backgroundColor: c.primary, borderRadius: b.md }]} onPress={() => router.push(`/(app)/campaigns/${id}/world/locations/new`)}>
+                <Ionicons name="add" size={16} color="#fff" />
+                <Text style={[styles.addBtnText, { fontFamily: theme.fonts.btn.family }]}>Add Location</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
 
@@ -307,18 +315,20 @@ export default function LocationsListScreen() {
           <View style={[styles.centerCol, { borderColor: c.border, borderRadius: b.lg, backgroundColor: c.surface }]}>
             <View style={styles.heroWrap}>
               <Image source={{ uri: heroImage }} style={styles.hero} />
-              <View style={styles.heroActions}>
-                <TouchableOpacity style={[styles.heroBtn, { borderColor: c.border, borderRadius: b.md, backgroundColor: c.bg + 'CC' }]} onPress={() => router.push(`/(app)/campaigns/${id}/world/locations/${selectedLocation.id}`)}>
-                  <Ionicons name="pencil-outline" size={13} color={c.text} />
-                  <Text style={[styles.heroBtnText, { color: c.text, fontFamily: theme.fonts.btn.family }]}>Edit Location</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.heroIconBtn, { borderColor: c.border, borderRadius: b.md, backgroundColor: c.bg + 'CC' }]} onPress={handlePickImage}>
-                  <Ionicons name="cloud-upload-outline" size={14} color={c.text} />
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.heroIconBtn, { borderColor: c.border, borderRadius: b.md, backgroundColor: c.bg + 'CC' }]} onPress={handleGenerateImage}>
-                  <Ionicons name="sparkles-outline" size={14} color={c.text} />
-                </TouchableOpacity>
-              </View>
+              {isDM && (
+                <View style={styles.heroActions}>
+                  <TouchableOpacity style={[styles.heroBtn, { borderColor: c.border, borderRadius: b.md, backgroundColor: c.bg + 'CC' }]} onPress={() => router.push(`/(app)/campaigns/${id}/world/locations/${selectedLocation.id}`)}>
+                    <Ionicons name="pencil-outline" size={13} color={c.text} />
+                    <Text style={[styles.heroBtnText, { color: c.text, fontFamily: theme.fonts.btn.family }]}>Edit Location</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[styles.heroIconBtn, { borderColor: c.border, borderRadius: b.md, backgroundColor: c.bg + 'CC' }]} onPress={handlePickImage}>
+                    <Ionicons name="cloud-upload-outline" size={14} color={c.text} />
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[styles.heroIconBtn, { borderColor: c.border, borderRadius: b.md, backgroundColor: c.bg + 'CC' }]} onPress={handleGenerateImage}>
+                    <Ionicons name="sparkles-outline" size={14} color={c.text} />
+                  </TouchableOpacity>
+                </View>
+              )}
               <View style={styles.heroFooter}>
                 <Text style={[styles.heroName, { color: '#fff', fontFamily: theme.fonts.heading.family }]}>{selectedLocation.name}</Text>
                 <View style={styles.heroMetaRow}>

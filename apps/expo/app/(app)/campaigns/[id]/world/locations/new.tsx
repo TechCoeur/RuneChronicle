@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
@@ -19,6 +19,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useCampaign, useCreateLocation, useUpdateLocation, useUploadLocationImage } from '@runechronicle/api'
 import { useTheme } from '@/hooks/useTheme'
+import { useUserRole } from '@/hooks/useUserRole'
 import { SPACING } from '@/constants/designTokens'
 import { generateLocationImageUrl, writeLocationMeta } from '@/utils/locationMeta'
 
@@ -32,7 +33,12 @@ export default function NewLocationScreen() {
   const updateLocation = useUpdateLocation()
   const uploadLocationImage = useUploadLocationImage()
   const { theme } = useTheme()
+  const { isDM, isLoading: isLoadingRole } = useUserRole(id)
   const c = theme.colors
+
+  useEffect(() => {
+    if (!isLoadingRole && !isDM) router.back()
+  }, [isDM, isLoadingRole])
   const b = theme.borders
   const { width } = useWindowDimensions()
   const isDesktop = Platform.OS === 'web' && width >= 1200
