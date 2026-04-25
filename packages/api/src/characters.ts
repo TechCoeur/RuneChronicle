@@ -73,23 +73,52 @@ export async function createCharacter(input: CreateCharacterInput): Promise<Char
   if (!user) throw new Error('Not authenticated')
 
   const defaultStats = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }
+  const payload = {
+    ...input,
+    stats: { ...defaultStats, ...(input.stats ?? {}) },
+    hp_max: input.hp_max ?? 1,
+    hp_current: input.hp_current ?? (input.hp_max ?? 1),
+    ac: input.ac ?? 10,
+    speed: input.speed ?? 30,
+    created_by: user.id,
+    // Global PCs (no campaign) are always owned by the creator
+    player_id: input.player_id ?? (!input.campaign_id ? user.id : undefined),
+  }
+
   const { data, error } = await supabase
     .from('characters')
-    .insert({
-      ...input,
-      stats: { ...defaultStats, ...(input.stats ?? {}) },
-      hp_max: input.hp_max ?? 1,
-      hp_current: input.hp_current ?? (input.hp_max ?? 1),
-      ac: input.ac ?? 10,
-      speed: input.speed ?? 30,
-      created_by: user.id,
-      // Global PCs (no campaign) are always owned by the creator
-      player_id: input.player_id ?? (!input.campaign_id ? user.id : undefined),
-    })
+    .insert(payload)
     .select()
     .single()
 
-  if (error) throw error
+  if (error) {
+    const errorText = `${error.code ?? ''} ${error.message ?? ''} ${error.details ?? ''} ${error.hint ?? ''}`.toLowerCase()
+    const missingAdvancedColumns =
+      errorText.includes('save_proficiencies') ||
+      errorText.includes('skill_proficiencies') ||
+      errorText.includes('expertise') ||
+      errorText.includes('spell_slots') ||
+      errorText.includes('column') && errorText.includes('does not exist')
+
+    if (!missingAdvancedColumns) throw error
+
+    // Backward-compatible retry for environments where migration 018 was not applied yet.
+    const fallbackPayload = { ...payload } as any
+    delete fallbackPayload.save_proficiencies
+    delete fallbackPayload.skill_proficiencies
+    delete fallbackPayload.expertise
+    delete fallbackPayload.spell_slots
+
+    const { data: fallbackData, error: fallbackError } = await supabase
+      .from('characters')
+      .insert(fallbackPayload)
+      .select()
+      .single()
+
+    if (fallbackError) throw fallbackError
+    return fallbackData as Character
+  }
+
   return data as Character
 }
 
