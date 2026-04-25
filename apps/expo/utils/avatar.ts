@@ -75,3 +75,20 @@ export function generateCharacterAvatarUrl(input: CharacterAvatarInput): string 
 
   return `https://api.dicebear.com/9.x/${style}/svg?${params.toString()}`
 }
+
+export function generateCharacterAvatarFromPromptUrl(prompt: string, seedInput?: string): string {
+  const cleanPrompt = prompt.trim()
+  const seed = slug((seedInput ?? cleanPrompt).toLowerCase()) || 'adventurer'
+  if (!cleanPrompt) return generateProfileAvatarUrl(seed)
+
+  const finalPrompt = `${cleanPrompt}, fantasy tabletop RPG character portrait, bust shot, detailed face, clean background`
+  const params = new URLSearchParams({
+    seed,
+    width: '512',
+    height: '512',
+    model: 'flux',
+    nologo: 'true',
+    enhance: 'true',
+  })
+  return `https://image.pollinations.ai/prompt/${encodeURIComponent(finalPrompt)}?${params.toString()}`
+}

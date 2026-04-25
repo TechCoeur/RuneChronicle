@@ -10,10 +10,14 @@ import {
   Alert,
   ActivityIndicator,
   Switch,
+  Image,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useCharacter, useUpdateCharacter, useDeleteCharacter } from '@runechronicle/api'
+import * as ImagePicker from 'expo-image-picker'
+import { Ionicons } from '@expo/vector-icons'
+import { useCharacter, useUpdateCharacter, useDeleteCharacter, useUploadCharacterImage } from '@runechronicle/api'
 import type { CharacterType } from '@runechronicle/types'
+import { generateCharacterAvatarFromPromptUrl, generateCharacterAvatarUrl } from '@/utils/avatar'
 
 const STAT_KEYS = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 const STAT_LABELS: Record<typeof STAT_KEYS[number], string> = {
@@ -74,6 +78,7 @@ export default function EditCharacterScreen() {
   const { data: character, isLoading } = useCharacter(charId)
   const updateCharacter = useUpdateCharacter()
   const deleteCharacter = useDeleteCharacter()
+  const uploadCharacterImage = useUploadCharacterImage()
 
   const [type, setType] = useState<CharacterType>('pc')
   const [name, setName] = useState('')
@@ -87,6 +92,11 @@ export default function EditCharacterScreen() {
   const [description, setDescription] = useState('')
   const [background, setBackground] = useState('')
   const [notes, setNotes] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState('')
+  const [avatarPrompt, setAvatarPrompt] = useState('')
+  const [generatedAvatarPreview, setGeneratedAvatarPreview] = useState('')
+  const [applyUploadAsAvatar, setApplyUploadAsAvatar] = useState(true)
+  const [applyGeneratedAsAvatar, setApplyGeneratedAsAvatar] = useState(true)
   const [isAlive, setIsAlive] = useState(true)
   const [stats, setStats] = useState<StatsState>({
     str: '10',
@@ -112,6 +122,7 @@ export default function EditCharacterScreen() {
       setDescription(character.description ?? '')
       setBackground(character.background ?? '')
       setNotes(character.notes ?? '')
+      setAvatarUrl(character.image_url ?? '')
       setIsAlive(character.is_alive)
       setStats({
         str: String(character.stats.str),
@@ -168,6 +179,7 @@ export default function EditCharacterScreen() {
           description: description.trim() || undefined,
           background: background.trim() || undefined,
           notes: notes.trim() || undefined,
+          image_url: avatarUrl.trim() || undefined,
           is_alive: isAlive,
           stats: {
             str: parseStat(stats.str),
@@ -182,6 +194,54 @@ export default function EditCharacterScreen() {
       router.back()
     } catch (err) {
       Alert.alert('Error', (err as Error).message)
+    }
+  }
+
+  async function handlePickAvatar() {
+    const permResult = await ImagePicker.requestMediaLibraryPermissionsAsync()
+    if (!permResult.granted) {
+      Alert.alert('Permission required', 'Please allow access to your photo library.')
+      return
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: false,
+      quality: 0.9,
+    })
+    if (result.canceled || !result.assets[0]) return
+
+    try {
+      const asset = result.assets[0]
+      const uploaded = await uploadCharacterImage.mutateAsync({
+        characterId: charId,
+        uri: asset.uri,
+        filename: asset.fileName ?? `character-avatar-${Date.now()}.jpg`,
+      })
+      setGeneratedAvatarPreview(uploaded)
+      if (applyUploadAsAvatar) {
+        setAvatarUrl(uploaded)
+        Alert.alert('Avatar updated', 'Uploaded image is now set as avatar.')
+      } else {
+        Alert.alert('Uploaded', 'Image uploaded. Enable apply or tap "Use Preview as Avatar".')
+      }
+    } catch (err) {
+      Alert.alert('Upload failed', (err as Error).message)
+    }
+  }
+
+  function handleGenerateAvatar() {
+    const prompt = avatarPrompt.trim()
+    if (!prompt) {
+      Alert.alert('Prompt required', 'Describe the avatar first.')
+      return
+    }
+    const generated = generateCharacterAvatarFromPromptUrl(prompt, `${name}-${race}-${charClass}-${level}`)
+    setGeneratedAvatarPreview(generated)
+    if (applyGeneratedAsAvatar) {
+      setAvatarUrl(generated)
+      Alert.alert('Avatar generated', 'Generated image is now set as avatar.')
+    } else {
+      Alert.alert('Preview generated', 'Tap "Use Preview as Avatar" if you want to apply it.')
     }
   }
 
@@ -225,6 +285,13 @@ export default function EditCharacterScreen() {
       </View>
     )
   }
+
+  const displayAvatar = avatarUrl || generatedAvatarPreview || generateCharacterAvatarUrl({
+    name,
+    race,
+    class: charClass,
+    level: parseInt(level, 10) || 1,
+  })
 
   return (
     <KeyboardAvoidingView
@@ -329,6 +396,71 @@ export default function EditCharacterScreen() {
               onValueChange={setIsAlive}
               trackColor={{ false: 'rgba(239,68,68,0.3)', true: 'rgba(16,185,129,0.4)' }}
               thumbColor={isAlive ? '#10B981' : '#EF4444'}
+            />
+          </View>
+        </View>
+
+        {/* Avatar */}
+        <View className="mx-5 bg-white/5 rounded-xl p-4 border border-parchment/10 mb-4">
+          <Text className="text-parchment text-base font-bold mb-4">Avatar</Text>
+          <View className="flex-row gap-3 mb-3">
+            <Image
+              source={{ uri: displayAvatar }}
+              style={{ width: 110, height: 110, borderRadius: 55, borderWidth: 2, borderColor: 'rgba(201,168,76,0.8)' }}
+            />
+            <View className="flex-1 gap-2">
+              <TouchableOpacity className="border border-parchment/20 rounded-lg h-9 px-3 flex-row items-center gap-2" onPress={handlePickAvatar}>
+                <Ionicons name="cloud-upload-outline" size={14} color="#e7dac0" />
+                <Text className="text-parchment text-xs font-bold">
+                  {uploadCharacterImage.isPending ? 'Uploading...' : 'Upload Avatar'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity className="border border-violet-400/40 rounded-lg h-9 px-3 flex-row items-center gap-2" onPress={handleGenerateAvatar}>
+                <Ionicons name="sparkles-outline" size={14} color="#a78bfa" />
+                <Text className="text-violet-300 text-xs font-bold">Generate from Prompt</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                className="border border-parchment/20 rounded-lg h-9 px-3 flex-row items-center gap-2"
+                onPress={() => setAvatarUrl(generatedAvatarPreview || displayAvatar)}
+                disabled={!generatedAvatarPreview}
+              >
+                <Ionicons name="checkmark-circle-outline" size={14} color={generatedAvatarPreview ? '#e7dac0' : 'rgba(245,230,200,0.4)'} />
+                <Text className={`text-xs font-bold ${generatedAvatarPreview ? 'text-parchment' : 'text-parchment/40'}`}>
+                  Use Preview as Avatar
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity className="border border-red-500/40 rounded-lg h-9 px-3 flex-row items-center gap-2" onPress={() => setAvatarUrl('')}>
+                <Ionicons name="trash-outline" size={14} color="#ef4444" />
+                <Text className="text-red-400 text-xs font-bold">Remove Avatar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+          <View className="mb-3">
+            <FieldLabel label="Avatar Prompt" />
+            <StyledInput
+              value={avatarPrompt}
+              onChangeText={setAvatarPrompt}
+              placeholder="e.g. scarred half-orc barbarian, volcanic backdrop, dramatic lighting"
+              multiline
+              maxLength={300}
+            />
+          </View>
+          <View className="flex-row items-center justify-between py-1">
+            <Text className="text-parchment/60 text-xs font-medium">Apply uploaded image as avatar</Text>
+            <Switch
+              value={applyUploadAsAvatar}
+              onValueChange={setApplyUploadAsAvatar}
+              trackColor={{ false: 'rgba(255,255,255,0.1)', true: 'rgba(201,168,76,0.7)' }}
+              thumbColor={applyUploadAsAvatar ? '#f5e6c8' : '#ddd'}
+            />
+          </View>
+          <View className="flex-row items-center justify-between py-1">
+            <Text className="text-parchment/60 text-xs font-medium">Apply generated image as avatar</Text>
+            <Switch
+              value={applyGeneratedAsAvatar}
+              onValueChange={setApplyGeneratedAsAvatar}
+              trackColor={{ false: 'rgba(255,255,255,0.1)', true: 'rgba(167,139,250,0.7)' }}
+              thumbColor={applyGeneratedAsAvatar ? '#c4b5fd' : '#ddd'}
             />
           </View>
         </View>

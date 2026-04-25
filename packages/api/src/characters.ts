@@ -119,6 +119,28 @@ export async function deleteCharacter(id: string): Promise<void> {
   }
 }
 
+export async function uploadCharacterImage(
+  characterId: string,
+  uri: string,
+  filename: string
+): Promise<string> {
+  const response = await fetch(uri)
+  const blob = await response.blob()
+  const arrayBuffer = await blob.arrayBuffer()
+  const fileData = new Uint8Array(arrayBuffer)
+
+  const safeName = filename.replace(/[^\w.\-]/g, '_')
+  const path = `characters/${characterId}/${Date.now()}_${safeName}`
+  const { error } = await supabase.storage
+    .from('maps')
+    .upload(path, fileData, { contentType: blob.type || 'image/jpeg', upsert: true })
+
+  if (error) throw error
+
+  const { data } = supabase.storage.from('maps').getPublicUrl(path)
+  return data.publicUrl
+}
+
 // ─── Campaign Member Characters (multi-character) ─────────────────────────────
 
 export async function getCampaignMemberCharacters(memberId: string): Promise<Character[]> {

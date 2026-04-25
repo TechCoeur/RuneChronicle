@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
-  KeyboardAvoidingView, Platform, Alert, ActivityIndicator, Switch, StyleSheet,
+  KeyboardAvoidingView, Platform, Alert, ActivityIndicator, Switch, StyleSheet, Image,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
+import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
-import { useCharacter, useUpdateCharacter, useDeleteCharacter } from '@runechronicle/api'
+import { useCharacter, useUpdateCharacter, useDeleteCharacter, useUploadCharacterImage } from '@runechronicle/api'
 import type { CharacterType } from '@runechronicle/types'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
@@ -14,6 +15,7 @@ import {
   type StatKey,
 } from '@/constants/dnd5e'
 import { OptionPickerModal, type PickerOption } from '@/components/OptionPickerModal'
+import { generateCharacterAvatarFromPromptUrl, generateCharacterAvatarUrl } from '@/utils/avatar'
 
 const STAT_KEYS: StatKey[] = ['str', 'dex', 'con', 'int', 'wis', 'cha']
 const STAT_LABELS: Record<StatKey, string> = {
@@ -47,6 +49,7 @@ export default function EditCharacterScreen() {
   const { data: character, isLoading } = useCharacter(charId)
   const updateCharacter = useUpdateCharacter()
   const deleteCharacter = useDeleteCharacter()
+  const uploadCharacterImage = useUploadCharacterImage()
 
   const [type, setType] = useState<CharacterType>('pc')
   const [name, setName] = useState('')
@@ -60,6 +63,11 @@ export default function EditCharacterScreen() {
   const [description, setDescription] = useState('')
   const [background, setBackground] = useState('')
   const [notes, setNotes] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState('')
+  const [avatarPrompt, setAvatarPrompt] = useState('')
+  const [generatedAvatarPreview, setGeneratedAvatarPreview] = useState('')
+  const [applyUploadAsAvatar, setApplyUploadAsAvatar] = useState(true)
+  const [applyGeneratedAsAvatar, setApplyGeneratedAsAvatar] = useState(true)
   const [isAlive, setIsAlive] = useState(true)
   const [stats, setStats] = useState<StatsState>({
     str: '10', dex: '10', con: '10', int: '10', wis: '10', cha: '10',
@@ -83,6 +91,7 @@ export default function EditCharacterScreen() {
       setDescription(character.description ?? '')
       setBackground(character.background ?? '')
       setNotes(character.notes ?? '')
+      setAvatarUrl(character.image_url ?? '')
       setIsAlive(character.is_alive)
       setStats({
         str: String(character.stats.str), dex: String(character.stats.dex),
@@ -132,6 +141,7 @@ export default function EditCharacterScreen() {
           description: description.trim() || undefined,
           background: background.trim() || undefined,
           notes: notes.trim() || undefined,
+          image_url: avatarUrl.trim() || undefined,
           is_alive: isAlive,
           stats: {
             str: parseStat(stats.str), dex: parseStat(stats.dex),
@@ -150,6 +160,54 @@ export default function EditCharacterScreen() {
       router.replace('/(app)/characters')
     } catch (err) {
       Alert.alert('Error', (err as Error).message)
+    }
+  }
+
+  async function handlePickAvatar() {
+    const permResult = await ImagePicker.requestMediaLibraryPermissionsAsync()
+    if (!permResult.granted) {
+      Alert.alert('Permission required', 'Please allow access to your photo library.')
+      return
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: false,
+      quality: 0.9,
+    })
+    if (result.canceled || !result.assets[0]) return
+
+    try {
+      const asset = result.assets[0]
+      const uploaded = await uploadCharacterImage.mutateAsync({
+        characterId: charId,
+        uri: asset.uri,
+        filename: asset.fileName ?? `character-avatar-${Date.now()}.jpg`,
+      })
+      setGeneratedAvatarPreview(uploaded)
+      if (applyUploadAsAvatar) {
+        setAvatarUrl(uploaded)
+        Alert.alert('Avatar updated', 'Uploaded image is now set as avatar.')
+      } else {
+        Alert.alert('Uploaded', 'Image uploaded. Tap "Use Preview as Avatar" if you want to apply it.')
+      }
+    } catch (err) {
+      Alert.alert('Upload failed', (err as Error).message)
+    }
+  }
+
+  function handleGenerateAvatar() {
+    const prompt = avatarPrompt.trim()
+    if (!prompt) {
+      Alert.alert('Prompt required', 'Describe the character appearance first.')
+      return
+    }
+    const generated = generateCharacterAvatarFromPromptUrl(prompt, `${name}-${race}-${charClass}-${level}`)
+    setGeneratedAvatarPreview(generated)
+    if (applyGeneratedAsAvatar) {
+      setAvatarUrl(generated)
+      Alert.alert('Avatar generated', 'Generated image is set as avatar.')
+    } else {
+      Alert.alert('Preview generated', 'Review it first, then tap "Use Preview as Avatar" if you like it.')
     }
   }
 
@@ -179,6 +237,7 @@ export default function EditCharacterScreen() {
   const inputStyle = [styles.input, { color: c.text, borderColor: c.border, borderRadius: b.md, backgroundColor: c.surface }]
   const labelStyle = [styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]
   const sectionStyle = [styles.section, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]
+  const displayAvatar = avatarUrl || generatedAvatarPreview || generateCharacterAvatarUrl({ name, race, class: charClass, level: parseInt(level, 10) || 1 })
 
   function PickerTrigger({ label, value, placeholder, onPress }: {
     label: string; value: string; placeholder: string; onPress: () => void
@@ -280,6 +339,57 @@ export default function EditCharacterScreen() {
             <Switch value={isAlive} onValueChange={setIsAlive}
               trackColor={{ false: 'rgba(239,68,68,0.3)', true: 'rgba(16,185,129,0.4)' }}
               thumbColor={isAlive ? '#10B981' : '#EF4444'} />
+          </View>
+        </View>
+
+        {/* Avatar */}
+        <View style={sectionStyle}>
+          <Text style={[styles.sectionTitle, { color: c.text, fontFamily: theme.fonts.title.family }]}>Avatar</Text>
+          <View style={styles.avatarTopRow}>
+            <Image source={{ uri: displayAvatar }} style={[styles.avatarPreview, { borderColor: c.primary, borderRadius: b.full }]} />
+            <View style={styles.avatarActions}>
+              <TouchableOpacity style={[styles.avatarActionBtn, { borderColor: c.border, borderRadius: b.md }]} onPress={handlePickAvatar}>
+                <Ionicons name="cloud-upload-outline" size={14} color={c.textMuted} />
+                <Text style={[styles.avatarActionText, { color: c.text, fontFamily: theme.fonts.btn.family }]}>
+                  {uploadCharacterImage.isPending ? 'Uploading...' : 'Upload Avatar'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.avatarActionBtn, { borderColor: c.primary + '66', borderRadius: b.md }]} onPress={handleGenerateAvatar}>
+                <Ionicons name="sparkles-outline" size={14} color={c.primary} />
+                <Text style={[styles.avatarActionText, { color: c.primary, fontFamily: theme.fonts.btn.family }]}>Generate from Prompt</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.avatarActionBtn, { borderColor: c.border, borderRadius: b.md }]}
+                onPress={() => setAvatarUrl(generatedAvatarPreview || displayAvatar)}
+                disabled={!generatedAvatarPreview}
+              >
+                <Ionicons name="checkmark-circle-outline" size={14} color={generatedAvatarPreview ? c.textMuted : c.textFaint} />
+                <Text style={[styles.avatarActionText, { color: generatedAvatarPreview ? c.text : c.textFaint, fontFamily: theme.fonts.btn.family }]}>Use Preview as Avatar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.avatarActionBtn, { borderColor: c.danger + '66', borderRadius: b.md }]} onPress={() => setAvatarUrl('')}>
+                <Ionicons name="trash-outline" size={14} color={c.danger} />
+                <Text style={[styles.avatarActionText, { color: c.danger, fontFamily: theme.fonts.btn.family }]}>Remove Avatar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+          <Text style={labelStyle}>Avatar Prompt</Text>
+          <TextInput
+            style={[inputStyle, styles.textarea]}
+            value={avatarPrompt}
+            onChangeText={setAvatarPrompt}
+            placeholder="e.g. silver-haired elf wizard with violet robes, moonlit background"
+            placeholderTextColor={c.textFaint}
+            multiline
+            textAlignVertical="top"
+            maxLength={300}
+          />
+          <View style={styles.switchLine}>
+            <Text style={[styles.toggleSub, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Apply uploaded image as avatar</Text>
+            <Switch value={applyUploadAsAvatar} onValueChange={setApplyUploadAsAvatar} trackColor={{ false: c.border, true: c.primary + '88' }} thumbColor={applyUploadAsAvatar ? c.primary : c.textMuted} />
+          </View>
+          <View style={styles.switchLine}>
+            <Text style={[styles.toggleSub, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>Apply generated image as avatar</Text>
+            <Switch value={applyGeneratedAsAvatar} onValueChange={setApplyGeneratedAsAvatar} trackColor={{ false: c.border, true: c.primary + '88' }} thumbColor={applyGeneratedAsAvatar ? c.primary : c.textMuted} />
           </View>
         </View>
 
@@ -412,6 +522,12 @@ const styles = StyleSheet.create({
   statLabelText:    { fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 2 },
   statInput:        { fontSize: 22, fontWeight: '700', width: '80%', textAlign: 'center', paddingVertical: 2 },
   statMod:          { fontSize: 11, fontWeight: '700' },
+  avatarTopRow:     { flexDirection: 'row', gap: SPACING.md, marginBottom: SPACING.sm },
+  avatarPreview:    { width: 120, height: 120, borderWidth: 2 },
+  avatarActions:    { flex: 1, gap: 8 },
+  avatarActionBtn:  { borderWidth: 1, minHeight: 34, paddingHorizontal: SPACING.sm, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  avatarActionText: { fontSize: 11, fontWeight: '700' },
+  switchLine:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: SPACING.xs },
   saveBtn:          { marginHorizontal: SPACING.lg, paddingVertical: SPACING.md + 2, alignItems: 'center', marginBottom: SPACING.md },
   saveBtnText:      { fontSize: 15, fontWeight: '700', letterSpacing: 1 },
   deleteBtn:        { marginHorizontal: SPACING.lg, paddingVertical: SPACING.md + 2, alignItems: 'center', borderWidth: 1 },

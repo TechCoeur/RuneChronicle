@@ -15,6 +15,7 @@ import {
   createCharacter,
   updateCharacter,
   deleteCharacter,
+  uploadCharacterImage,
   assignCharacterToCampaignMember,
   getCampaignMemberCharacters,
   addCharacterToMember,
@@ -216,6 +217,20 @@ export function useDeleteCharacter() {
         queryClient.invalidateQueries({ queryKey: characterKeys.all(campaignId) })
       }
     },
+  })
+}
+
+export function useUploadCharacterImage() {
+  return useMutation({
+    mutationFn: ({
+      characterId,
+      uri,
+      filename,
+    }: {
+      characterId: string
+      uri: string
+      filename: string
+    }) => uploadCharacterImage(characterId, uri, filename),
   })
 }
 
