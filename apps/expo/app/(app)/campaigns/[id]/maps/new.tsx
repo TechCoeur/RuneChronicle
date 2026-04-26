@@ -1,21 +1,24 @@
 import { useState } from 'react'
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  Image,
-  Alert,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
+  View,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
 import { Ionicons } from '@expo/vector-icons'
 import { useCreateMap, useUploadMapImage } from '@runechronicle/api'
 import type { MapType } from '@runechronicle/types'
+import { SPACING } from '@/constants/designTokens'
+import { useTheme } from '@/hooks/useTheme'
 
 const MAP_TYPES: { value: MapType; label: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
   { value: 'world', label: 'World', icon: 'globe-outline' },
@@ -24,6 +27,9 @@ const MAP_TYPES: { value: MapType; label: string; icon: React.ComponentProps<typ
 ]
 
 export default function NewMapScreen() {
+  const { theme } = useTheme()
+  const c = theme.colors
+  const b = theme.borders
   const { id } = useLocalSearchParams<{ id: string }>()
   const createMap = useCreateMap()
   const uploadMapImage = useUploadMapImage()
@@ -84,27 +90,49 @@ export default function NewMapScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1"
+      style={[styles.fill, { backgroundColor: c.bg }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="p-5"
-        keyboardShouldPersistTaps="handled"
+      {/* Header */}
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: c.surface, borderBottomColor: c.border + '44', borderBottomWidth: 1 },
+        ]}
       >
-        <TouchableOpacity className="mb-6" onPress={() => router.back()}>
-          <Text className="text-gold text-sm">← Back</Text>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={22} color={c.primary} />
         </TouchableOpacity>
+        <Text style={[styles.headerTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+          New Map
+        </Text>
+        <View style={{ width: 22 }} />
+      </View>
 
-        <Text className="text-parchment text-2xl font-bold mb-8">New Map</Text>
-
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         {/* Name */}
-        <View className="mb-5">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Name *</Text>
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+            Name *
+          </Text>
           <TextInput
-            className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
+            style={[
+              styles.input,
+              {
+                color: c.text,
+                backgroundColor: c.surface,
+                borderColor: c.border,
+                borderRadius: b.md,
+                fontFamily: theme.fonts.body.family,
+              },
+            ]}
             placeholder="e.g. The Sword Coast"
-            placeholderTextColor="rgba(245,230,200,0.3)"
+            placeholderTextColor={c.textFaint}
             value={name}
             onChangeText={setName}
             maxLength={100}
@@ -112,69 +140,96 @@ export default function NewMapScreen() {
         </View>
 
         {/* Map Type */}
-        <View className="mb-5">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Type</Text>
-          <View className="flex-row gap-2">
-            {MAP_TYPES.map((t) => (
-              <TouchableOpacity
-                key={t.value}
-                className={`flex-1 py-3 rounded-lg items-center border gap-1 ${
-                  mapType === t.value
-                    ? 'bg-gold border-gold'
-                    : 'bg-white/5 border-parchment/20'
-                }`}
-                onPress={() => setMapType(t.value)}
-              >
-                <Ionicons
-                  name={t.icon}
-                  size={18}
-                  color={mapType === t.value ? '#1a0a2e' : 'rgba(245,230,200,0.6)'}
-                />
-                <Text
-                  className={`text-xs font-medium ${
-                    mapType === t.value ? 'text-ink' : 'text-parchment/60'
-                  }`}
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+            Type
+          </Text>
+          <View style={styles.typeRow}>
+            {MAP_TYPES.map((t) => {
+              const selected = mapType === t.value
+              return (
+                <TouchableOpacity
+                  key={t.value}
+                  style={[
+                    styles.typeOption,
+                    selected
+                      ? { backgroundColor: c.primary, borderColor: c.primary, borderRadius: b.md }
+                      : { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.md },
+                  ]}
+                  onPress={() => setMapType(t.value)}
                 >
-                  {t.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Ionicons
+                    name={t.icon}
+                    size={18}
+                    color={selected ? '#fff' : c.textMuted}
+                  />
+                  <Text
+                    style={[
+                      styles.typeOptionText,
+                      { color: selected ? '#fff' : c.textMuted, fontFamily: theme.fonts.btn.family },
+                    ]}
+                  >
+                    {t.label}
+                  </Text>
+                </TouchableOpacity>
+              )
+            })}
           </View>
         </View>
 
         {/* Image Picker */}
-        <View className="mb-5">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Map Image</Text>
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+            Map Image
+          </Text>
           <TouchableOpacity
-            className="bg-white/5 rounded-xl border border-parchment/20 border-dashed items-center justify-center py-6"
+            style={[
+              styles.imagePicker,
+              { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg },
+            ]}
             onPress={handlePickImage}
           >
             {imageUri ? (
-              <View className="w-full items-center">
+              <View style={styles.imagePreviewWrap}>
                 <Image
                   source={{ uri: imageUri }}
-                  className="w-full rounded-lg"
-                  style={{ height: 180, resizeMode: 'cover' }}
+                  style={styles.imagePreview}
+                  resizeMode="cover"
                 />
-                <Text className="text-gold text-sm mt-3">Tap to change image</Text>
+                <Text style={[styles.changeImageText, { color: c.primary, fontFamily: theme.fonts.body.family }]}>
+                  Tap to change image
+                </Text>
               </View>
             ) : (
-              <View className="items-center gap-2">
-                <Ionicons name="image-outline" size={36} color="rgba(245,230,200,0.3)" />
-                <Text className="text-parchment/50 text-sm">Choose from Library</Text>
+              <View style={styles.imagePickerEmpty}>
+                <Ionicons name="image-outline" size={36} color={c.textFaint} />
+                <Text style={[styles.imagePickerText, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+                  Choose from Library
+                </Text>
               </View>
             )}
           </TouchableOpacity>
         </View>
 
         {/* Notes */}
-        <View className="mb-8">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Notes</Text>
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+            Notes
+          </Text>
           <TextInput
-            className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
-            style={{ minHeight: 120 }}
+            style={[
+              styles.input,
+              styles.textArea,
+              {
+                color: c.text,
+                backgroundColor: c.surface,
+                borderColor: c.border,
+                borderRadius: b.md,
+                fontFamily: theme.fonts.body.family,
+              },
+            ]}
             placeholder="Notes about this map…"
-            placeholderTextColor="rgba(245,230,200,0.3)"
+            placeholderTextColor={c.textFaint}
             value={notes}
             onChangeText={setNotes}
             multiline
@@ -182,25 +237,68 @@ export default function NewMapScreen() {
           />
         </View>
 
+        {/* Submit */}
         <TouchableOpacity
-          className={`rounded-lg py-4 items-center ${
-            isSubmitting ? 'bg-gold/40' : 'bg-gold'
-          }`}
+          style={[
+            styles.submitBtn,
+            { backgroundColor: isSubmitting ? c.primary + '66' : c.primary, borderRadius: b.md },
+          ]}
           onPress={handleCreate}
           disabled={isSubmitting}
         >
           {isSubmitting ? (
-            <View className="flex-row items-center gap-2">
-              <ActivityIndicator color="#1a0a2e" size="small" />
-              <Text className="text-ink font-bold text-base">
+            <View style={styles.submitLoadingRow}>
+              <ActivityIndicator color="#fff" size="small" />
+              <Text style={[styles.submitText, { fontFamily: theme.fonts.btn.family }]}>
                 {uploadMapImage.isPending ? 'Uploading…' : 'Creating…'}
               </Text>
             </View>
           ) : (
-            <Text className="text-ink font-bold text-base">Create Map</Text>
+            <Text style={[styles.submitText, { fontFamily: theme.fonts.btn.family }]}>Create Map</Text>
           )}
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
   )
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+  },
+  headerTitle: { fontSize: 18, fontWeight: '700' },
+  container: { paddingHorizontal: SPACING.lg, paddingVertical: SPACING.lg, gap: SPACING.md },
+  fieldWrap: { gap: 6 },
+  label: { fontSize: 13, fontWeight: '600' },
+  input: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 },
+  textArea: { minHeight: 120 },
+  typeRow: { flexDirection: 'row', gap: 8 },
+  typeOption: { flex: 1, paddingVertical: 12, alignItems: 'center', borderWidth: 1, gap: 4 },
+  typeOptionText: { fontSize: 12, fontWeight: '700' },
+  imagePicker: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    minHeight: 120,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  imagePickerEmpty: { alignItems: 'center', gap: 8, paddingVertical: SPACING.lg },
+  imagePickerText: { fontSize: 14 },
+  imagePreviewWrap: { width: '100%', alignItems: 'center' },
+  imagePreview: { width: '100%', height: 180 },
+  changeImageText: { fontSize: 13, marginTop: 10, marginBottom: 8 },
+  submitBtn: {
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: SPACING.sm,
+  },
+  submitLoadingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  submitText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+})

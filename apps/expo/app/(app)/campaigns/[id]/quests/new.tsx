@@ -1,19 +1,23 @@
 import { useState } from 'react'
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
-  Switch,
-  Alert,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
+  View,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
+import { Ionicons } from '@expo/vector-icons'
 import { useCreateQuest } from '@runechronicle/api'
 import type { QuestStatus } from '@runechronicle/types'
+import { SPACING } from '@/constants/designTokens'
+import { useTheme } from '@/hooks/useTheme'
 
 const STATUS_OPTIONS: { value: QuestStatus; label: string }[] = [
   { value: 'active', label: 'Active' },
@@ -23,6 +27,9 @@ const STATUS_OPTIONS: { value: QuestStatus; label: string }[] = [
 ]
 
 export default function NewQuestScreen() {
+  const { theme } = useTheme()
+  const c = theme.colors
+  const b = theme.borders
   const { id } = useLocalSearchParams<{ id: string }>()
   const createQuest = useCreateQuest()
 
@@ -58,27 +65,49 @@ export default function NewQuestScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1"
+      style={[styles.fill, { backgroundColor: c.bg }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="p-5"
-        keyboardShouldPersistTaps="handled"
+      {/* Header */}
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: c.surface, borderBottomColor: c.border + '44', borderBottomWidth: 1 },
+        ]}
       >
-        <TouchableOpacity className="mb-6" onPress={() => router.back()}>
-          <Text className="text-gold text-sm">← Back</Text>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={22} color={c.primary} />
         </TouchableOpacity>
+        <Text style={[styles.headerTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+          New Quest
+        </Text>
+        <View style={{ width: 22 }} />
+      </View>
 
-        <Text className="text-parchment text-2xl font-bold mb-8">New Quest</Text>
-
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         {/* Title */}
-        <View className="mb-5">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Title *</Text>
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+            Title *
+          </Text>
           <TextInput
-            className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
+            style={[
+              styles.input,
+              {
+                color: c.text,
+                backgroundColor: c.surface,
+                borderColor: c.border,
+                borderRadius: b.md,
+                fontFamily: theme.fonts.body.family,
+              },
+            ]}
             placeholder="e.g. Recover the Lost Shipment"
-            placeholderTextColor="rgba(245,230,200,0.3)"
+            placeholderTextColor={c.textFaint}
             value={title}
             onChangeText={setTitle}
             maxLength={150}
@@ -86,13 +115,24 @@ export default function NewQuestScreen() {
         </View>
 
         {/* Description */}
-        <View className="mb-5">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Description</Text>
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+            Description
+          </Text>
           <TextInput
-            className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
-            style={{ minHeight: 120 }}
+            style={[
+              styles.input,
+              styles.textArea,
+              {
+                color: c.text,
+                backgroundColor: c.surface,
+                borderColor: c.border,
+                borderRadius: b.md,
+                fontFamily: theme.fonts.body.family,
+              },
+            ]}
             placeholder="Quest details and backstory…"
-            placeholderTextColor="rgba(245,230,200,0.3)"
+            placeholderTextColor={c.textFaint}
             value={description}
             onChangeText={setDescription}
             multiline
@@ -101,12 +141,23 @@ export default function NewQuestScreen() {
         </View>
 
         {/* Quest Giver */}
-        <View className="mb-5">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Quest Giver</Text>
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+            Quest Giver
+          </Text>
           <TextInput
-            className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
+            style={[
+              styles.input,
+              {
+                color: c.text,
+                backgroundColor: c.surface,
+                borderColor: c.border,
+                borderRadius: b.md,
+                fontFamily: theme.fonts.body.family,
+              },
+            ]}
             placeholder="e.g. Gundren Rockseeker"
-            placeholderTextColor="rgba(245,230,200,0.3)"
+            placeholderTextColor={c.textFaint}
             value={questGiver}
             onChangeText={setQuestGiver}
             maxLength={100}
@@ -114,12 +165,23 @@ export default function NewQuestScreen() {
         </View>
 
         {/* Reward */}
-        <View className="mb-5">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Reward</Text>
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+            Reward
+          </Text>
           <TextInput
-            className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
+            style={[
+              styles.input,
+              {
+                color: c.text,
+                backgroundColor: c.surface,
+                borderColor: c.border,
+                borderRadius: b.md,
+                fontFamily: theme.fonts.body.family,
+              },
+            ]}
             placeholder="e.g. 50 gp, magic item"
-            placeholderTextColor="rgba(245,230,200,0.3)"
+            placeholderTextColor={c.textFaint}
             value={reward}
             onChangeText={setReward}
             maxLength={200}
@@ -127,55 +189,80 @@ export default function NewQuestScreen() {
         </View>
 
         {/* Is Main Story */}
-        <View className="bg-white/5 rounded-xl p-4 border border-parchment/10 mb-5 flex-row items-center justify-between">
-          <View>
-            <Text className="text-parchment font-medium">Main Story Quest</Text>
-            <Text className="text-parchment/50 text-xs mt-0.5">
+        <View
+          style={[
+            styles.toggleRow,
+            { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg },
+          ]}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.toggleLabel, { color: c.text, fontFamily: theme.fonts.body.family }]}>
+              Main Story Quest
+            </Text>
+            <Text style={[styles.toggleSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
               Mark as part of the primary story arc
             </Text>
           </View>
           <Switch
             value={isMainStory}
             onValueChange={setIsMainStory}
-            trackColor={{ false: 'rgba(255,255,255,0.1)', true: '#c9a84c' }}
+            trackColor={{ false: c.border, true: c.primary }}
             thumbColor="#fff"
           />
         </View>
 
         {/* Status */}
-        <View className="mb-5">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Status</Text>
-          <View className="flex-row flex-wrap gap-2">
-            {STATUS_OPTIONS.map((opt) => (
-              <TouchableOpacity
-                key={opt.value}
-                className={`px-4 py-2 rounded-lg border ${
-                  status === opt.value
-                    ? 'bg-gold border-gold'
-                    : 'bg-white/5 border-parchment/20'
-                }`}
-                onPress={() => setStatus(opt.value)}
-              >
-                <Text
-                  className={`text-sm font-medium ${
-                    status === opt.value ? 'text-ink' : 'text-parchment/70'
-                  }`}
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+            Status
+          </Text>
+          <View style={styles.statusRow}>
+            {STATUS_OPTIONS.map((opt) => {
+              const selected = status === opt.value
+              return (
+                <TouchableOpacity
+                  key={opt.value}
+                  style={[
+                    styles.statusOption,
+                    selected
+                      ? { backgroundColor: c.primary, borderColor: c.primary, borderRadius: b.md }
+                      : { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.md },
+                  ]}
+                  onPress={() => setStatus(opt.value)}
                 >
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Text
+                    style={[
+                      styles.statusOptionText,
+                      { color: selected ? '#fff' : c.textMuted, fontFamily: theme.fonts.btn.family },
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              )
+            })}
           </View>
         </View>
 
         {/* Notes */}
-        <View className="mb-8">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Notes</Text>
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+            Notes
+          </Text>
           <TextInput
-            className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
-            style={{ minHeight: 120 }}
+            style={[
+              styles.input,
+              styles.textArea,
+              {
+                color: c.text,
+                backgroundColor: c.surface,
+                borderColor: c.border,
+                borderRadius: b.md,
+                fontFamily: theme.fonts.body.family,
+              },
+            ]}
             placeholder="Additional DM notes…"
-            placeholderTextColor="rgba(245,230,200,0.3)"
+            placeholderTextColor={c.textFaint}
             value={notes}
             onChangeText={setNotes}
             multiline
@@ -183,20 +270,58 @@ export default function NewQuestScreen() {
           />
         </View>
 
+        {/* Submit */}
         <TouchableOpacity
-          className={`rounded-lg py-4 items-center ${
-            createQuest.isPending ? 'bg-gold/40' : 'bg-gold'
-          }`}
+          style={[
+            styles.submitBtn,
+            { backgroundColor: createQuest.isPending ? c.primary + '66' : c.primary, borderRadius: b.md },
+          ]}
           onPress={handleCreate}
           disabled={createQuest.isPending}
         >
           {createQuest.isPending ? (
-            <ActivityIndicator color="#1a0a2e" />
+            <ActivityIndicator color="#fff" />
           ) : (
-            <Text className="text-ink font-bold text-base">Create Quest</Text>
+            <Text style={[styles.submitText, { fontFamily: theme.fonts.btn.family }]}>Create Quest</Text>
           )}
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
   )
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+  },
+  headerTitle: { fontSize: 18, fontWeight: '700' },
+  container: { paddingHorizontal: SPACING.lg, paddingVertical: SPACING.lg, gap: SPACING.md },
+  fieldWrap: { gap: 6 },
+  label: { fontSize: 13, fontWeight: '600' },
+  input: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 },
+  textArea: { minHeight: 120 },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: SPACING.md,
+    borderWidth: 1,
+    gap: SPACING.sm,
+  },
+  toggleLabel: { fontSize: 15, fontWeight: '600' },
+  toggleSub: { fontSize: 12, marginTop: 2 },
+  statusRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  statusOption: { paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1 },
+  statusOptionText: { fontSize: 13, fontWeight: '700' },
+  submitBtn: {
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: SPACING.sm,
+  },
+  submitText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+})

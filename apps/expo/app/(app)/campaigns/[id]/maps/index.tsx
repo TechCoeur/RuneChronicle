@@ -1,8 +1,20 @@
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native'
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import { useMaps } from '@runechronicle/api'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useMaps, useDeleteMap } from '@runechronicle/api'
 import type { GameMap, MapType } from '@runechronicle/types'
+import { SPACING } from '@/constants/designTokens'
+import { useTheme } from '@/hooks/useTheme'
 
 const TYPE_LABELS: Record<MapType, string> = {
   world: 'World',
@@ -16,80 +28,201 @@ const TYPE_COLORS: Record<MapType, string> = {
   dungeon: '#F59E0B',
 }
 
-function MapTypeBadge({ type }: { type: MapType }) {
-  return (
-    <View
-      style={{ backgroundColor: TYPE_COLORS[type] + '33' }}
-      className="rounded-full px-2 py-0.5"
-    >
-      <Text style={{ color: TYPE_COLORS[type] }} className="text-xs font-medium">
-        {TYPE_LABELS[type]}
-      </Text>
-    </View>
-  )
-}
-
-function MapRow({ map, campaignId }: { map: GameMap; campaignId: string }) {
-  return (
-    <TouchableOpacity
-      className="bg-white/5 rounded-xl p-4 border border-parchment/10 mb-3"
-      onPress={() => router.push(`/(app)/campaigns/${campaignId}/maps/${map.id}`)}
-    >
-      <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center gap-3 flex-1 mr-3">
-          <View className="w-10 h-10 rounded-lg bg-white/10 items-center justify-center">
-            <Ionicons name="map-outline" size={20} color="rgba(245,230,200,0.5)" />
-          </View>
-          <Text className="text-parchment font-semibold text-base flex-1" numberOfLines={1}>
-            {map.name}
-          </Text>
-        </View>
-        <MapTypeBadge type={map.type} />
-      </View>
-    </TouchableOpacity>
-  )
-}
-
 export default function MapsListScreen() {
+  const insets = useSafeAreaInsets()
+  const { theme } = useTheme()
+  const c = theme.colors
+  const b = theme.borders
   const { id } = useLocalSearchParams<{ id: string }>()
   const { data: maps, isLoading } = useMaps(id)
+  const deleteMap = useDeleteMap()
+
+  function handleDelete(map: GameMap) {
+    const runDelete = async () => {
+      try {
+        await deleteMap.mutateAsync({ id: map.id, campaignId: id })
+      } catch (err) {
+        Alert.alert('Unable to delete map', (err as Error).message)
+      }
+    }
+
+    const message = `Delete "${map.name}"? This cannot be undone.`
+    if (Platform.OS === 'web') {
+      const browserApi = globalThis as typeof globalThis & { confirm?: (msg: string) => boolean }
+      const confirmed = browserApi.confirm ? browserApi.confirm(message) : true
+      if (confirmed) void runDelete()
+      return
+    }
+
+    Alert.alert('Delete Map', message, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void runDelete() },
+    ])
+  }
+
+  if (isLoading) {
+    return (
+      <View style={[styles.centered, { backgroundColor: c.bg }]}>
+        <ActivityIndicator color={c.primary} />
+      </View>
+    )
+  }
 
   return (
-    <View className="flex-1">
-      {/* Header */}
-      <View className="px-5 pt-5 pb-4 flex-row items-center justify-between">
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text className="text-gold text-sm">← Back</Text>
-        </TouchableOpacity>
-        <Text className="text-parchment text-lg font-bold">Maps</Text>
+    <View style={[styles.fill, { backgroundColor: c.bg }]}>
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={[styles.container, { paddingTop: insets.top + SPACING.sm }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header */}
+        <View style={styles.topBar}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.crumb, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+              Campaigns {'>'} Maps
+            </Text>
+            <Text style={[styles.pageTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+              Maps
+            </Text>
+            <Text style={[styles.pageSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+              View and manage your campaign maps.
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={[styles.primaryBtn, { backgroundColor: c.primary, borderRadius: b.md }]}
+            onPress={() => router.push(`/(app)/campaigns/${id}/maps/new`)}
+          >
+            <Ionicons name="add" size={15} color="#fff" />
+            <Text style={[styles.primaryBtnText, { fontFamily: theme.fonts.btn.family }]}>New Map</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* List */}
+        <View style={[styles.table, { borderColor: c.border, borderRadius: b.lg, backgroundColor: c.surface }]}>
+          {!maps || maps.length === 0 ? (
+            <View style={styles.emptyWrap}>
+              <Ionicons name="map-outline" size={44} color={c.textFaint} />
+              <Text style={[styles.emptyTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+                No maps yet
+              </Text>
+              <Text style={[styles.emptySub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+                Add your first map to get started.
+              </Text>
+              <TouchableOpacity
+                style={[styles.primaryBtn, { backgroundColor: c.primary, borderRadius: b.md }]}
+                onPress={() => router.push(`/(app)/campaigns/${id}/maps/new`)}
+              >
+                <Ionicons name="add" size={15} color="#fff" />
+                <Text style={[styles.primaryBtnText, { fontFamily: theme.fonts.btn.family }]}>New Map</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            maps.map((map: GameMap) => {
+              const typeColor = TYPE_COLORS[map.type as MapType]
+              return (
+                <TouchableOpacity
+                  key={map.id}
+                  style={[styles.tableRow, { borderBottomColor: c.border + '66' }]}
+                  onPress={() => router.push(`/(app)/campaigns/${id}/maps/${map.id}`)}
+                >
+                  <View style={[styles.mapIcon, { backgroundColor: c.border + '55', borderRadius: b.md }]}>
+                    <Ionicons name="map-outline" size={20} color={c.textMuted} />
+                  </View>
+                  <View style={styles.rowMain}>
+                    <Text
+                      style={[styles.rowTitle, { color: c.primary, fontFamily: theme.fonts.heading.family }]}
+                      numberOfLines={1}
+                    >
+                      {map.name}
+                    </Text>
+                    <View style={styles.rowMeta}>
+                      <View style={[styles.badge, { backgroundColor: typeColor + '33' }]}>
+                        <Text style={[styles.badgeText, { color: typeColor }]}>
+                          {TYPE_LABELS[map.type as MapType]}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                  <View style={styles.rowActions}>
+                    <TouchableOpacity
+                      style={[styles.actionBtn, { borderColor: c.border, borderRadius: b.md }]}
+                      onPress={() => router.push(`/(app)/campaigns/${id}/maps/${map.id}`)}
+                    >
+                      <Ionicons name="eye-outline" size={13} color={c.textMuted} />
+                      <Text style={[styles.actionText, { color: c.textMuted }]}>View</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.iconAction, { borderColor: c.border, borderRadius: b.md }]}
+                      onPress={() => router.push(`/(app)/campaigns/${id}/maps/${map.id}/edit`)}
+                    >
+                      <Ionicons name="create-outline" size={14} color={c.textMuted} />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.iconAction, { borderColor: c.danger + '88', borderRadius: b.md }]}
+                      onPress={() => handleDelete(map)}
+                    >
+                      <Ionicons name="trash-outline" size={14} color={c.danger} />
+                    </TouchableOpacity>
+                  </View>
+                </TouchableOpacity>
+              )
+            })
+          )}
+        </View>
+      </ScrollView>
+
+      {Platform.OS !== 'web' ? (
         <TouchableOpacity
+          style={[styles.fab, { backgroundColor: c.primary, borderRadius: b.full }]}
           onPress={() => router.push(`/(app)/campaigns/${id}/maps/new`)}
         >
-          <Ionicons name="add-circle-outline" size={26} color="#c9a84c" />
+          <Ionicons name="add" size={26} color="#fff" />
         </TouchableOpacity>
-      </View>
-
-      {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color="#c9a84c" />
-        </View>
-      ) : !maps || maps.length === 0 ? (
-        <View className="flex-1 items-center justify-center px-8">
-          <Ionicons name="map-outline" size={48} color="rgba(245,230,200,0.2)" />
-          <Text className="text-parchment/40 text-base mt-4 text-center">No maps yet</Text>
-          <Text className="text-parchment/25 text-sm mt-1 text-center">
-            Tap + to add your first map
-          </Text>
-        </View>
-      ) : (
-        <ScrollView className="flex-1 px-5" showsVerticalScrollIndicator={false}>
-          <View className="pb-8">
-            {maps.map((map: GameMap) => (
-              <MapRow key={map.id} map={map} campaignId={id} />
-            ))}
-          </View>
-        </ScrollView>
-      )}
+      ) : null}
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  container: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.xl, gap: SPACING.md },
+  topBar: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.md, flexWrap: 'wrap' },
+  crumb: { fontSize: 12 },
+  pageTitle: { fontSize: 30, fontWeight: '900' },
+  pageSub: { fontSize: 14, marginTop: 2 },
+  primaryBtn: { minHeight: 42, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  primaryBtnText: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  table: { borderWidth: 1, overflow: 'hidden' },
+  tableRow: {
+    minHeight: 72,
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    gap: 10,
+    paddingVertical: 10,
+  },
+  mapIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  rowMain: { flex: 1 },
+  rowTitle: { fontSize: 16, fontWeight: '700' },
+  rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  badge: { borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 },
+  badgeText: { fontSize: 11, fontWeight: '700' },
+  rowActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  actionBtn: { minHeight: 34, borderWidth: 1, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  actionText: { fontSize: 12, fontWeight: '700' },
+  iconAction: { width: 34, height: 34, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  emptyWrap: { alignItems: 'center', justifyContent: 'center', paddingVertical: 34, gap: 8 },
+  emptyTitle: { fontSize: 22, fontWeight: '900' },
+  emptySub: { fontSize: 14 },
+  fab: {
+    position: 'absolute',
+    right: SPACING.lg,
+    bottom: SPACING.xl + 46,
+    width: 56,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+})
