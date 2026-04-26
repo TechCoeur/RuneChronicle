@@ -1,19 +1,27 @@
 import { useEffect, useState } from 'react'
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  Alert,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
+  View,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
+import { Ionicons } from '@expo/vector-icons'
 import { useCreateEncounter } from '@runechronicle/api'
 import { useUserRole } from '@/hooks/useUserRole'
+import { SPACING } from '@/constants/designTokens'
+import { useTheme } from '@/hooks/useTheme'
 
 export default function NewEncounterScreen() {
+  const { theme } = useTheme()
+  const c = theme.colors
+  const b = theme.borders
   const { id } = useLocalSearchParams<{ id: string }>()
   const [name, setName] = useState('')
   const [notes, setNotes] = useState('')
@@ -44,30 +52,53 @@ export default function NewEncounterScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1"
+      style={[styles.fill, { backgroundColor: c.bg }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="p-5"
-        keyboardShouldPersistTaps="handled"
+      {/* Header */}
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: c.surface, borderBottomColor: c.border + '44', borderBottomWidth: 1 },
+        ]}
       >
-        <TouchableOpacity className="mb-6" onPress={() => router.back()}>
-          <Text className="text-gold text-sm">← Back</Text>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={22} color={c.primary} />
         </TouchableOpacity>
+        <Text style={[styles.headerTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+          New Encounter
+        </Text>
+        <View style={{ width: 22 }} />
+      </View>
 
-        <Text className="text-parchment text-2xl font-bold mb-2">New Encounter</Text>
-        <Text className="text-parchment/50 text-sm mb-8">
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={[styles.pageSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
           Set up your combat encounter before the swords are drawn.
         </Text>
 
         {/* Name */}
-        <View className="mb-5">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Encounter Name *</Text>
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+            Encounter Name *
+          </Text>
           <TextInput
-            className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
+            style={[
+              styles.input,
+              {
+                color: c.text,
+                backgroundColor: c.surface,
+                borderColor: c.border,
+                borderRadius: b.md,
+                fontFamily: theme.fonts.body.family,
+              },
+            ]}
             placeholder="Goblin Ambush at Triboar Trail"
-            placeholderTextColor="rgba(245,230,200,0.3)"
+            placeholderTextColor={c.textFaint}
             value={name}
             onChangeText={setName}
             maxLength={100}
@@ -75,31 +106,48 @@ export default function NewEncounterScreen() {
         </View>
 
         {/* Notes */}
-        <View className="mb-8">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Notes (optional)</Text>
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+            Notes (optional)
+          </Text>
           <TextInput
-            className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20 min-h-[120]"
+            style={[
+              styles.input,
+              styles.textArea,
+              {
+                color: c.text,
+                backgroundColor: c.surface,
+                borderColor: c.border,
+                borderRadius: b.md,
+                fontFamily: theme.fonts.body.family,
+              },
+            ]}
             placeholder="Encounter context, tactics, rewards…"
-            placeholderTextColor="rgba(245,230,200,0.3)"
+            placeholderTextColor={c.textFaint}
             value={notes}
             onChangeText={setNotes}
             multiline
             textAlignVertical="top"
             maxLength={1000}
           />
-          <Text className="text-parchment/30 text-xs mt-1 text-right">
+          <Text style={[styles.charCount, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
             {notes.length}/1000
           </Text>
         </View>
 
+        {/* Submit */}
         <TouchableOpacity
-          className={`rounded-lg py-4 items-center ${
-            createEncounter.isPending || !name.trim() ? 'bg-gold/40' : 'bg-gold'
-          }`}
+          style={[
+            styles.submitBtn,
+            {
+              backgroundColor: createEncounter.isPending || !name.trim() ? c.primary + '66' : c.primary,
+              borderRadius: b.md,
+            },
+          ]}
           onPress={handleCreate}
           disabled={createEncounter.isPending || !name.trim()}
         >
-          <Text className="text-[#0f0520] font-bold text-base">
+          <Text style={[styles.submitText, { fontFamily: theme.fonts.btn.family }]}>
             {createEncounter.isPending ? 'Creating…' : 'Create Encounter'}
           </Text>
         </TouchableOpacity>
@@ -107,3 +155,29 @@ export default function NewEncounterScreen() {
     </KeyboardAvoidingView>
   )
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+  },
+  headerTitle: { fontSize: 18, fontWeight: '700' },
+  container: { paddingHorizontal: SPACING.lg, paddingVertical: SPACING.lg, gap: SPACING.md },
+  pageSub: { fontSize: 14 },
+  fieldWrap: { gap: 6 },
+  label: { fontSize: 13, fontWeight: '600' },
+  input: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 },
+  textArea: { minHeight: 120 },
+  charCount: { fontSize: 11, textAlign: 'right' },
+  submitBtn: {
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: SPACING.sm,
+  },
+  submitText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+})
