@@ -1,20 +1,27 @@
 import { useState } from 'react'
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
-  Switch,
-  Alert,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
+  View,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
+import { Ionicons } from '@expo/vector-icons'
 import { useCreateNote } from '@runechronicle/api'
+import { SPACING } from '@/constants/designTokens'
+import { useTheme } from '@/hooks/useTheme'
 
 export default function NewNoteScreen() {
+  const { theme } = useTheme()
+  const c = theme.colors
+  const b = theme.borders
   const { id } = useLocalSearchParams<{ id: string }>()
   const createNote = useCreateNote()
 
@@ -42,27 +49,49 @@ export default function NewNoteScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1"
+      style={[styles.fill, { backgroundColor: c.bg }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="p-5"
-        keyboardShouldPersistTaps="handled"
+      {/* Header */}
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: c.surface, borderBottomColor: c.border + '44', borderBottomWidth: 1 },
+        ]}
       >
-        <TouchableOpacity className="mb-6" onPress={() => router.back()}>
-          <Text className="text-gold text-sm">← Back</Text>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={22} color={c.primary} />
         </TouchableOpacity>
+        <Text style={[styles.headerTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+          New Note
+        </Text>
+        <View style={{ width: 22 }} />
+      </View>
 
-        <Text className="text-parchment text-2xl font-bold mb-8">New Note</Text>
-
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         {/* Title */}
-        <View className="mb-5">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Title *</Text>
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+            Title *
+          </Text>
           <TextInput
-            className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
+            style={[
+              styles.input,
+              {
+                color: c.text,
+                backgroundColor: c.surface,
+                borderColor: c.border,
+                borderRadius: b.md,
+                fontFamily: theme.fonts.body.family,
+              },
+            ]}
             placeholder="Note title"
-            placeholderTextColor="rgba(245,230,200,0.3)"
+            placeholderTextColor={c.textFaint}
             value={title}
             onChangeText={setTitle}
             maxLength={150}
@@ -70,13 +99,24 @@ export default function NewNoteScreen() {
         </View>
 
         {/* Content */}
-        <View className="mb-5">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Content</Text>
+        <View style={styles.fieldWrap}>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+            Content
+          </Text>
           <TextInput
-            className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
-            style={{ minHeight: 250 }}
+            style={[
+              styles.input,
+              styles.textArea,
+              {
+                color: c.text,
+                backgroundColor: c.surface,
+                borderColor: c.border,
+                borderRadius: b.md,
+                fontFamily: theme.fonts.body.family,
+              },
+            ]}
             placeholder="Write your note here…"
-            placeholderTextColor="rgba(245,230,200,0.3)"
+            placeholderTextColor={c.textFaint}
             value={content}
             onChangeText={setContent}
             multiline
@@ -85,35 +125,81 @@ export default function NewNoteScreen() {
         </View>
 
         {/* Share toggle */}
-        <View className="bg-white/5 rounded-xl p-4 border border-parchment/10 mb-8 flex-row items-center justify-between">
-          <View>
-            <Text className="text-parchment font-medium">Share with Players</Text>
-            <Text className="text-parchment/50 text-xs mt-0.5">
+        <View
+          style={[
+            styles.toggleRow,
+            {
+              backgroundColor: c.surface,
+              borderColor: c.border,
+              borderRadius: b.lg,
+            },
+          ]}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.toggleLabel, { color: c.text, fontFamily: theme.fonts.body.family }]}>
+              Share with Players
+            </Text>
+            <Text style={[styles.toggleSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
               When enabled, players can read this note
             </Text>
           </View>
           <Switch
             value={isShared}
             onValueChange={setIsShared}
-            trackColor={{ false: 'rgba(255,255,255,0.1)', true: '#c9a84c' }}
+            trackColor={{ false: c.border, true: c.primary }}
             thumbColor="#fff"
           />
         </View>
 
+        {/* Submit */}
         <TouchableOpacity
-          className={`rounded-lg py-4 items-center ${
-            createNote.isPending ? 'bg-gold/40' : 'bg-gold'
-          }`}
+          style={[
+            styles.submitBtn,
+            { backgroundColor: createNote.isPending ? c.primary + '66' : c.primary, borderRadius: b.md },
+          ]}
           onPress={handleCreate}
           disabled={createNote.isPending}
         >
           {createNote.isPending ? (
-            <ActivityIndicator color="#1a0a2e" />
+            <ActivityIndicator color="#fff" />
           ) : (
-            <Text className="text-ink font-bold text-base">Create Note</Text>
+            <Text style={[styles.submitText, { fontFamily: theme.fonts.btn.family }]}>Create Note</Text>
           )}
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
   )
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+  },
+  headerTitle: { fontSize: 18, fontWeight: '700' },
+  container: { paddingHorizontal: SPACING.lg, paddingVertical: SPACING.lg, gap: SPACING.md },
+  fieldWrap: { gap: 6 },
+  label: { fontSize: 13, fontWeight: '600' },
+  input: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 },
+  textArea: { minHeight: 250 },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: SPACING.md,
+    borderWidth: 1,
+    gap: SPACING.sm,
+  },
+  toggleLabel: { fontSize: 15, fontWeight: '600' },
+  toggleSub: { fontSize: 12, marginTop: 2 },
+  submitBtn: {
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: SPACING.sm,
+  },
+  submitText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+})
