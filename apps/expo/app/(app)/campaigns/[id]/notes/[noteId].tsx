@@ -1,21 +1,27 @@
 import { useState } from 'react'
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
-  Switch,
-  Alert,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
+  View,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useNote, useUpdateNote, useDeleteNote } from '@runechronicle/api'
+import { SPACING } from '@/constants/designTokens'
+import { useTheme } from '@/hooks/useTheme'
 
 export default function NoteDetailScreen() {
+  const { theme } = useTheme()
+  const c = theme.colors
+  const b = theme.borders
   const { id, noteId } = useLocalSearchParams<{ id: string; noteId: string }>()
   const { data: note, isLoading } = useNote(noteId)
   const updateNote = useUpdateNote()
@@ -88,16 +94,18 @@ export default function NoteDetailScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center">
-        <ActivityIndicator color="#c9a84c" />
+      <View style={[styles.centered, { backgroundColor: c.bg }]}>
+        <ActivityIndicator color={c.primary} />
       </View>
     )
   }
 
   if (!note) {
     return (
-      <View className="flex-1 items-center justify-center px-8">
-        <Text className="text-parchment/60 text-base text-center">Note not found.</Text>
+      <View style={[styles.centered, { backgroundColor: c.bg }]}>
+        <Text style={[styles.notFoundText, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+          Note not found.
+        </Text>
       </View>
     )
   }
@@ -105,27 +113,47 @@ export default function NoteDetailScreen() {
   if (isEditing) {
     return (
       <KeyboardAvoidingView
-        className="flex-1"
+        style={[styles.fill, { backgroundColor: c.bg }]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView
-          className="flex-1"
-          contentContainerClassName="p-5"
-          keyboardShouldPersistTaps="handled"
+        {/* Edit Header */}
+        <View
+          style={[
+            styles.header,
+            { backgroundColor: c.surface, borderBottomColor: c.border + '44', borderBottomWidth: 1 },
+          ]}
         >
-          <View className="flex-row items-center justify-between mb-6">
-            <TouchableOpacity onPress={cancelEditing}>
-              <Text className="text-gold text-sm">← Cancel</Text>
-            </TouchableOpacity>
-            <Text className="text-parchment font-semibold">Edit Note</Text>
-            <View style={{ width: 60 }} />
-          </View>
+          <TouchableOpacity onPress={cancelEditing}>
+            <Ionicons name="arrow-back" size={22} color={c.primary} />
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+            Edit Note
+          </Text>
+          <View style={{ width: 22 }} />
+        </View>
 
+        <ScrollView
+          style={styles.fill}
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           {/* Title */}
-          <View className="mb-5">
-            <Text className="text-parchment/70 text-sm mb-2 font-medium">Title *</Text>
+          <View style={styles.fieldWrap}>
+            <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+              Title *
+            </Text>
             <TextInput
-              className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
+              style={[
+                styles.input,
+                {
+                  color: c.text,
+                  backgroundColor: c.surface,
+                  borderColor: c.border,
+                  borderRadius: b.md,
+                  fontFamily: theme.fonts.body.family,
+                },
+              ]}
               value={currentTitle}
               onChangeText={setTitle}
               maxLength={150}
@@ -133,13 +161,24 @@ export default function NoteDetailScreen() {
           </View>
 
           {/* Content */}
-          <View className="mb-5">
-            <Text className="text-parchment/70 text-sm mb-2 font-medium">Content</Text>
+          <View style={styles.fieldWrap}>
+            <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+              Content
+            </Text>
             <TextInput
-              className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
-              style={{ minHeight: 250 }}
+              style={[
+                styles.input,
+                styles.textArea,
+                {
+                  color: c.text,
+                  backgroundColor: c.surface,
+                  borderColor: c.border,
+                  borderRadius: b.md,
+                  fontFamily: theme.fonts.body.family,
+                },
+              ]}
               placeholder="Write your note here…"
-              placeholderTextColor="rgba(245,230,200,0.3)"
+              placeholderTextColor={c.textFaint}
               value={currentContent}
               onChangeText={setContent}
               multiline
@@ -148,40 +187,55 @@ export default function NoteDetailScreen() {
           </View>
 
           {/* Share toggle */}
-          <View className="bg-white/5 rounded-xl p-4 border border-parchment/10 mb-8 flex-row items-center justify-between">
-            <View>
-              <Text className="text-parchment font-medium">Share with Players</Text>
-              <Text className="text-parchment/50 text-xs mt-0.5">
+          <View
+            style={[
+              styles.toggleRow,
+              { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg },
+            ]}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.toggleLabel, { color: c.text, fontFamily: theme.fonts.body.family }]}>
+                Share with Players
+              </Text>
+              <Text style={[styles.toggleSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
                 When enabled, players can read this note
               </Text>
             </View>
             <Switch
               value={currentIsShared}
               onValueChange={setIsShared}
-              trackColor={{ false: 'rgba(255,255,255,0.1)', true: '#c9a84c' }}
+              trackColor={{ false: c.border, true: c.primary }}
               thumbColor="#fff"
             />
           </View>
 
+          {/* Save */}
           <TouchableOpacity
-            className={`rounded-lg py-4 items-center mb-4 ${
-              updateNote.isPending ? 'bg-gold/40' : 'bg-gold'
-            }`}
+            style={[
+              styles.submitBtn,
+              {
+                backgroundColor: updateNote.isPending ? c.primary + '66' : c.primary,
+                borderRadius: b.md,
+              },
+            ]}
             onPress={handleSave}
             disabled={updateNote.isPending}
           >
             {updateNote.isPending ? (
-              <ActivityIndicator color="#1a0a2e" />
+              <ActivityIndicator color="#fff" />
             ) : (
-              <Text className="text-ink font-bold text-base">Save Changes</Text>
+              <Text style={[styles.submitText, { fontFamily: theme.fonts.btn.family }]}>Save Changes</Text>
             )}
           </TouchableOpacity>
 
+          {/* Delete */}
           <TouchableOpacity
-            className="rounded-lg py-4 items-center border border-red-500/40"
+            style={[styles.dangerBtn, { borderColor: c.danger + '88', borderRadius: b.md }]}
             onPress={handleDelete}
           >
-            <Text className="text-red-400 font-medium text-base">Delete Note</Text>
+            <Text style={[styles.dangerText, { color: c.danger, fontFamily: theme.fonts.btn.family }]}>
+              Delete Note
+            </Text>
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -190,49 +244,117 @@ export default function NoteDetailScreen() {
 
   // View mode
   return (
-    <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-      <View className="px-5 pt-5 pb-4 flex-row items-center justify-between">
+    <View style={[styles.fill, { backgroundColor: c.bg }]}>
+      {/* View Header */}
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: c.surface, borderBottomColor: c.border + '44', borderBottomWidth: 1 },
+        ]}
+      >
         <TouchableOpacity onPress={() => router.back()}>
-          <Text className="text-gold text-sm">← Back</Text>
+          <Ionicons name="arrow-back" size={22} color={c.primary} />
         </TouchableOpacity>
-        <View className="flex-row items-center gap-3">
+        <Text
+          style={[styles.headerTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}
+          numberOfLines={1}
+        >
+          {note.title}
+        </Text>
+        <View style={styles.headerActions}>
           <TouchableOpacity onPress={startEditing}>
-            <Ionicons name="pencil-outline" size={22} color="#c9a84c" />
+            <Ionicons name="pencil-outline" size={22} color={c.primary} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={handleDelete}>
-            <Ionicons name="trash-outline" size={22} color="#EF4444" />
+          <TouchableOpacity onPress={handleDelete} style={{ marginLeft: 14 }}>
+            <Ionicons name="trash-outline" size={22} color={c.danger} />
           </TouchableOpacity>
         </View>
       </View>
 
-      <View className="px-5 pb-8">
-        <View className="flex-row items-center gap-2 mb-2 flex-wrap">
-          <Text className="text-parchment text-2xl font-bold flex-1">{note.title}</Text>
-        </View>
-
-        <View className="flex-row gap-2 mb-5">
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Meta */}
+        <View style={styles.metaRow}>
           {note.is_shared ? (
-            <View className="bg-sky-500/20 rounded-full px-3 py-1">
-              <Text className="text-sky-400 text-xs">Shared with Players</Text>
+            <View style={[styles.badge, { backgroundColor: '#0EA5E933' }]}>
+              <Text style={[styles.badgeText, { color: '#38BDF8' }]}>Shared with Players</Text>
             </View>
           ) : (
-            <View className="bg-amber-500/20 rounded-full px-3 py-1">
-              <Text className="text-amber-400 text-xs">DM Only</Text>
+            <View style={[styles.badge, { backgroundColor: '#F59E0B22' }]}>
+              <Text style={[styles.badgeText, { color: '#F59E0B' }]}>DM Only</Text>
             </View>
           )}
-          <Text className="text-parchment/30 text-xs self-center">
+          <Text style={[styles.dateText, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
             {new Date(note.updated_at).toLocaleDateString()}
           </Text>
         </View>
 
-        <View className="bg-white/5 rounded-xl p-4 border border-parchment/10">
+        {/* Content card */}
+        <View
+          style={[
+            styles.contentCard,
+            { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg },
+          ]}
+        >
           {note.content ? (
-            <Text className="text-parchment text-base leading-relaxed">{note.content}</Text>
+            <Text style={[styles.contentText, { color: c.text, fontFamily: theme.fonts.body.family }]}>
+              {note.content}
+            </Text>
           ) : (
-            <Text className="text-parchment/40 text-sm italic">No content written yet.</Text>
+            <Text style={[styles.emptyContent, { color: c.textFaint, fontFamily: theme.fonts.body.family }]}>
+              No content written yet.
+            </Text>
           )}
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   )
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  notFoundText: { fontSize: 16 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+  },
+  headerTitle: { fontSize: 18, fontWeight: '700', flex: 1, textAlign: 'center', marginHorizontal: 8 },
+  headerActions: { flexDirection: 'row', alignItems: 'center' },
+  container: { paddingHorizontal: SPACING.lg, paddingVertical: SPACING.lg, gap: SPACING.md },
+  fieldWrap: { gap: 6 },
+  label: { fontSize: 13, fontWeight: '600' },
+  input: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 },
+  textArea: { minHeight: 250 },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: SPACING.md,
+    borderWidth: 1,
+    gap: SPACING.sm,
+  },
+  toggleLabel: { fontSize: 15, fontWeight: '600' },
+  toggleSub: { fontSize: 12, marginTop: 2 },
+  submitBtn: { minHeight: 50, alignItems: 'center', justifyContent: 'center' },
+  submitText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  dangerBtn: {
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+  },
+  dangerText: { fontSize: 15, fontWeight: '700' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  badge: { borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 },
+  badgeText: { fontSize: 12, fontWeight: '700' },
+  dateText: { fontSize: 12 },
+  contentCard: { borderWidth: 1, padding: SPACING.md },
+  contentText: { fontSize: 16, lineHeight: 26 },
+  emptyContent: { fontSize: 14, fontStyle: 'italic' },
+})
