@@ -1,7 +1,17 @@
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native'
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLocations, useFactions, useLoreEntries } from '@runechronicle/api'
+import { SPACING } from '@/constants/designTokens'
+import { useTheme } from '@/hooks/useTheme'
 
 interface HubCardProps {
   title: string
@@ -12,52 +22,70 @@ interface HubCardProps {
 }
 
 function HubCard({ title, count, icon, onPress, loading }: HubCardProps) {
+  const { theme } = useTheme()
+  const c = theme.colors
+  const b = theme.borders
   return (
     <TouchableOpacity
-      className="bg-white/5 rounded-xl p-5 border border-parchment/10 mb-4 flex-row items-center justify-between"
+      style={[styles.hubCard, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}
       onPress={onPress}
     >
-      <View className="flex-row items-center gap-4">
-        <View className="w-11 h-11 rounded-lg bg-gold/15 items-center justify-center">
-          <Ionicons name={icon} size={22} color="#c9a84c" />
+      <View style={styles.hubCardLeft}>
+        <View style={[styles.hubIconWrap, { backgroundColor: c.primary + '22', borderRadius: b.md }]}>
+          <Ionicons name={icon} size={22} color={c.primary} />
         </View>
         <View>
-          <Text className="text-parchment font-semibold text-base">{title}</Text>
+          <Text style={[styles.hubTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+            {title}
+          </Text>
           {loading ? (
-            <ActivityIndicator size="small" color="rgba(245,230,200,0.4)" />
+            <ActivityIndicator size="small" color={c.textFaint} />
           ) : (
-            <Text className="text-parchment/50 text-sm mt-0.5">
+            <Text style={[styles.hubCount, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
               {count ?? 0} {count === 1 ? 'entry' : 'entries'}
             </Text>
           )}
         </View>
       </View>
-      <Ionicons name="chevron-forward" size={18} color="rgba(245,230,200,0.4)" />
+      <Ionicons name="chevron-forward" size={18} color={c.textFaint} />
     </TouchableOpacity>
   )
 }
 
 export default function WorldHubScreen() {
+  const insets = useSafeAreaInsets()
+  const { theme } = useTheme()
+  const c = theme.colors
+  const b = theme.borders
   const { id } = useLocalSearchParams<{ id: string }>()
   const { data: locations, isLoading: loadingLoc } = useLocations(id)
   const { data: factions, isLoading: loadingFac } = useFactions(id)
   const { data: lore, isLoading: loadingLore } = useLoreEntries(id)
 
   return (
-    <View className="flex-1">
-      {/* Header */}
-      <View className="px-5 pt-5 pb-6">
-        <TouchableOpacity className="mb-5" onPress={() => router.back()}>
-          <Text className="text-gold text-sm">← Back</Text>
-        </TouchableOpacity>
-        <Text className="text-parchment text-2xl font-bold">World Building</Text>
-        <Text className="text-parchment/50 text-sm mt-1">
-          Explore the lore, places, and factions of your campaign
-        </Text>
-      </View>
+    <View style={[styles.fill, { backgroundColor: c.bg }]}>
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={[styles.container, { paddingTop: insets.top + SPACING.sm }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header */}
+        <View style={styles.topBar}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.crumb, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+              Campaigns {'>'} World
+            </Text>
+            <Text style={[styles.pageTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+              World Building
+            </Text>
+            <Text style={[styles.pageSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+              Explore the lore, places, and factions of your campaign.
+            </Text>
+          </View>
+        </View>
 
-      <ScrollView className="flex-1 px-5" showsVerticalScrollIndicator={false}>
-        <View className="pb-8">
+        {/* Hub cards */}
+        <View style={styles.cardsSection}>
           <HubCard
             title="Locations"
             count={locations?.length}
@@ -84,3 +112,24 @@ export default function WorldHubScreen() {
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  container: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.xl, gap: SPACING.md },
+  topBar: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.md },
+  crumb: { fontSize: 12 },
+  pageTitle: { fontSize: 30, fontWeight: '900' },
+  pageSub: { fontSize: 14, marginTop: 2 },
+  cardsSection: { gap: SPACING.md },
+  hubCard: {
+    borderWidth: 1,
+    padding: SPACING.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  hubCardLeft: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  hubIconWrap: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  hubTitle: { fontSize: 16, fontWeight: '700' },
+  hubCount: { fontSize: 13, marginTop: 2 },
+})

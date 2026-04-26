@@ -1,19 +1,22 @@
 import { useState } from 'react'
 import {
-  View,
-  Text,
-  ScrollView,
-  Image,
-  TouchableOpacity,
-  TextInput,
-  Modal,
-  Alert,
   ActivityIndicator,
+  Alert,
+  Image,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useMap, useMapPins, useAddMapPin, useRemoveMapPin } from '@runechronicle/api'
 import type { MapPin, MapType } from '@runechronicle/types'
+import { SPACING } from '@/constants/designTokens'
+import { useTheme } from '@/hooks/useTheme'
 
 const TYPE_LABELS: Record<MapType, string> = {
   world: 'World',
@@ -30,27 +33,37 @@ const TYPE_COLORS: Record<MapType, string> = {
 function PinCard({
   pin,
   onDelete,
+  c,
+  b,
+  theme,
 }: {
   pin: MapPin
   onDelete: () => void
+  c: ReturnType<typeof useTheme>['theme']['colors']
+  b: ReturnType<typeof useTheme>['theme']['borders']
+  theme: ReturnType<typeof useTheme>['theme']
 }) {
   return (
-    <View className="bg-white/5 rounded-xl p-4 border border-parchment/10 mb-3">
-      <View className="flex-row items-start justify-between">
-        <View className="flex-1 mr-3">
-          <View className="flex-row items-center gap-2 mb-1">
-            <Ionicons name="location" size={14} color="#c9a84c" />
-            <Text className="text-parchment font-semibold text-sm">{pin.label}</Text>
+    <View style={[styles.pinCard, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+      <View style={styles.pinCardRow}>
+        <View style={styles.pinCardMain}>
+          <View style={styles.pinLabelRow}>
+            <Ionicons name="location" size={14} color={c.primary} />
+            <Text style={[styles.pinLabel, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+              {pin.label}
+            </Text>
           </View>
           {pin.description ? (
-            <Text className="text-parchment/60 text-sm leading-snug">{pin.description}</Text>
+            <Text style={[styles.pinDesc, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+              {pin.description}
+            </Text>
           ) : null}
-          <Text className="text-parchment/30 text-xs mt-1.5">
+          <Text style={[styles.pinPos, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
             Position: {pin.x_pct.toFixed(0)}%, {pin.y_pct.toFixed(0)}%
           </Text>
         </View>
-        <TouchableOpacity onPress={onDelete} className="p-1">
-          <Ionicons name="trash-outline" size={16} color="#EF4444" />
+        <TouchableOpacity onPress={onDelete} style={styles.pinDeleteBtn}>
+          <Ionicons name="trash-outline" size={16} color={c.danger} />
         </TouchableOpacity>
       </View>
     </View>
@@ -63,9 +76,12 @@ interface AddPinModalProps {
   onClose: () => void
   onAdd: (input: { label: string; description: string; x_pct: number; y_pct: number }) => void
   loading: boolean
+  c: ReturnType<typeof useTheme>['theme']['colors']
+  b: ReturnType<typeof useTheme>['theme']['borders']
+  theme: ReturnType<typeof useTheme>['theme']
 }
 
-function AddPinModal({ visible, mapId, onClose, onAdd, loading }: AddPinModalProps) {
+function AddPinModal({ visible, mapId, onClose, onAdd, loading, c, b, theme }: AddPinModalProps) {
   const [label, setLabel] = useState('')
   const [description, setDescription] = useState('')
   const [xStr, setXStr] = useState('50')
@@ -93,38 +109,52 @@ function AddPinModal({ visible, mapId, onClose, onAdd, loading }: AddPinModalPro
     onClose()
   }
 
+  const inputStyle = [
+    styles.modalInput,
+    {
+      color: c.text,
+      backgroundColor: c.surface,
+      borderColor: c.border,
+      borderRadius: b.md,
+      fontFamily: theme.fonts.body.family,
+    },
+  ]
+
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
-      <View className="flex-1 justify-end bg-black/60">
-        <View className="bg-[#1a0a2e] rounded-t-2xl px-5 pt-6 pb-10 border-t border-parchment/10">
-          <View className="flex-row items-center justify-between mb-5">
-            <Text className="text-parchment text-lg font-bold">Add Pin</Text>
+      <View style={styles.modalOverlay}>
+        <View style={[styles.modalSheet, { backgroundColor: c.bg, borderTopColor: c.border + '44' }]}>
+          <View style={styles.modalHeader}>
+            <Text style={[styles.modalTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
+              Add Pin
+            </Text>
             <TouchableOpacity onPress={handleClose}>
-              <Ionicons name="close" size={22} color="rgba(245,230,200,0.6)" />
+              <Ionicons name="close" size={22} color={c.textMuted} />
             </TouchableOpacity>
           </View>
 
-          {/* Label */}
-          <View className="mb-4">
-            <Text className="text-parchment/70 text-sm mb-1.5 font-medium">Label *</Text>
+          <View style={styles.modalField}>
+            <Text style={[styles.modalLabel, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+              Label *
+            </Text>
             <TextInput
-              className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
+              style={inputStyle}
               placeholder="e.g. Tavern"
-              placeholderTextColor="rgba(245,230,200,0.3)"
+              placeholderTextColor={c.textFaint}
               value={label}
               onChangeText={setLabel}
               maxLength={80}
             />
           </View>
 
-          {/* Description */}
-          <View className="mb-4">
-            <Text className="text-parchment/70 text-sm mb-1.5 font-medium">Description</Text>
+          <View style={styles.modalField}>
+            <Text style={[styles.modalLabel, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+              Description
+            </Text>
             <TextInput
-              className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
-              style={{ minHeight: 80 }}
+              style={[inputStyle, styles.modalTextArea]}
               placeholder="Notes about this location…"
-              placeholderTextColor="rgba(245,230,200,0.3)"
+              placeholderTextColor={c.textFaint}
               value={description}
               onChangeText={setDescription}
               multiline
@@ -132,25 +162,28 @@ function AddPinModal({ visible, mapId, onClose, onAdd, loading }: AddPinModalPro
             />
           </View>
 
-          {/* Position */}
-          <View className="flex-row gap-3 mb-6">
-            <View className="flex-1">
-              <Text className="text-parchment/70 text-sm mb-1.5 font-medium">X % (0-100)</Text>
+          <View style={styles.modalPosRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.modalLabel, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+                X % (0-100)
+              </Text>
               <TextInput
-                className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
+                style={inputStyle}
                 placeholder="50"
-                placeholderTextColor="rgba(245,230,200,0.3)"
+                placeholderTextColor={c.textFaint}
                 value={xStr}
                 onChangeText={setXStr}
                 keyboardType="decimal-pad"
               />
             </View>
-            <View className="flex-1">
-              <Text className="text-parchment/70 text-sm mb-1.5 font-medium">Y % (0-100)</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.modalLabel, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+                Y % (0-100)
+              </Text>
               <TextInput
-                className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
+                style={inputStyle}
                 placeholder="50"
-                placeholderTextColor="rgba(245,230,200,0.3)"
+                placeholderTextColor={c.textFaint}
                 value={yStr}
                 onChangeText={setYStr}
                 keyboardType="decimal-pad"
@@ -159,14 +192,17 @@ function AddPinModal({ visible, mapId, onClose, onAdd, loading }: AddPinModalPro
           </View>
 
           <TouchableOpacity
-            className={`rounded-lg py-4 items-center ${loading ? 'bg-gold/40' : 'bg-gold'}`}
+            style={[
+              styles.modalSubmitBtn,
+              { backgroundColor: loading ? c.primary + '66' : c.primary, borderRadius: b.md },
+            ]}
             onPress={handleAdd}
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator color="#1a0a2e" />
+              <ActivityIndicator color="#fff" />
             ) : (
-              <Text className="text-ink font-bold text-base">Add Pin</Text>
+              <Text style={[styles.modalSubmitText, { fontFamily: theme.fonts.btn.family }]}>Add Pin</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -176,6 +212,9 @@ function AddPinModal({ visible, mapId, onClose, onAdd, loading }: AddPinModalPro
 }
 
 export default function MapViewerScreen() {
+  const { theme } = useTheme()
+  const c = theme.colors
+  const b = theme.borders
   const { id, mapId } = useLocalSearchParams<{ id: string; mapId: string }>()
   const { data: map, isLoading: loadingMap } = useMap(mapId)
   const { data: pins, isLoading: loadingPins } = useMapPins(mapId)
@@ -223,100 +262,143 @@ export default function MapViewerScreen() {
 
   if (loadingMap) {
     return (
-      <View className="flex-1 items-center justify-center">
-        <ActivityIndicator color="#c9a84c" />
+      <View style={[styles.centered, { backgroundColor: c.bg }]}>
+        <ActivityIndicator color={c.primary} />
       </View>
     )
   }
 
   if (!map) {
     return (
-      <View className="flex-1 items-center justify-center px-8">
-        <Text className="text-parchment/60 text-base text-center">Map not found.</Text>
+      <View style={[styles.centered, { backgroundColor: c.bg }]}>
+        <Text style={[styles.notFoundText, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
+          Map not found.
+        </Text>
       </View>
     )
   }
 
+  const typeColor = TYPE_COLORS[map.type as MapType]
+
   return (
     <>
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        {/* Top bar */}
-        <View className="px-5 pt-5 pb-4 flex-row items-center justify-between">
+      <View style={[styles.fill, { backgroundColor: c.bg }]}>
+        {/* Header */}
+        <View
+          style={[
+            styles.header,
+            { backgroundColor: c.surface, borderBottomColor: c.border + '44', borderBottomWidth: 1 },
+          ]}
+        >
           <TouchableOpacity onPress={() => router.back()}>
-            <Text className="text-gold text-sm">← Back</Text>
+            <Ionicons name="arrow-back" size={22} color={c.primary} />
           </TouchableOpacity>
-          <View
-            style={{ backgroundColor: TYPE_COLORS[map.type as MapType] + '33' }}
-            className="rounded-full px-3 py-1"
+          <Text
+            style={[styles.headerTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}
+            numberOfLines={1}
           >
-            <Text style={{ color: TYPE_COLORS[map.type as MapType] }} className="text-xs font-semibold">
-              {TYPE_LABELS[map.type as MapType]}
-            </Text>
+            {map.name}
+          </Text>
+          <View style={styles.headerActions}>
+            <TouchableOpacity
+              onPress={() => router.push(`/(app)/campaigns/${id}/maps/${mapId}/edit`)}
+            >
+              <Ionicons name="pencil-outline" size={22} color={c.primary} />
+            </TouchableOpacity>
           </View>
         </View>
 
-        <View className="px-5 pb-8">
-          {/* Map name */}
-          <Text className="text-parchment text-2xl font-bold mb-4">{map.name}</Text>
+        <ScrollView style={styles.fill} contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+          {/* Type badge */}
+          <View style={styles.metaRow}>
+            <View style={[styles.typeBadge, { backgroundColor: typeColor + '33', borderRadius: b.full }]}>
+              <Text style={[styles.typeBadgeText, { color: typeColor }]}>
+                {TYPE_LABELS[map.type as MapType]}
+              </Text>
+            </View>
+          </View>
 
           {/* Map image */}
           {map.image_url ? (
-            <View className="mb-5 rounded-xl overflow-hidden border border-parchment/10">
+            <View style={[styles.imageWrap, { borderColor: c.border, borderRadius: b.lg }]}>
               <Image
                 source={{ uri: map.image_url }}
-                style={{ width: '100%', height: 240 }}
+                style={styles.mapImage}
                 resizeMode="contain"
               />
             </View>
           ) : (
-            <View className="mb-5 rounded-xl border border-parchment/10 border-dashed bg-white/5 h-48 items-center justify-center">
-              <Ionicons name="map-outline" size={48} color="rgba(245,230,200,0.2)" />
-              <Text className="text-parchment/30 text-sm mt-2">No image uploaded</Text>
+            <View
+              style={[
+                styles.imagePlaceholder,
+                { borderColor: c.border, borderRadius: b.lg, backgroundColor: c.surface },
+              ]}
+            >
+              <Ionicons name="map-outline" size={48} color={c.textFaint} />
+              <Text style={[styles.imagePlaceholderText, { color: c.textFaint, fontFamily: theme.fonts.body.family }]}>
+                No image uploaded
+              </Text>
             </View>
           )}
 
           {/* Notes */}
-          {map.notes && (
-            <View className="bg-white/5 rounded-xl p-4 border border-parchment/10 mb-5">
-              <Text className="text-parchment/50 text-xs font-medium uppercase tracking-wider mb-2">
-                Notes
+          {map.notes ? (
+            <View style={[styles.section, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg }]}>
+              <Text style={[styles.sectionLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
+                NOTES
               </Text>
-              <Text className="text-parchment text-base leading-relaxed">{map.notes}</Text>
+              <Text style={[styles.sectionText, { color: c.text, fontFamily: theme.fonts.body.family }]}>
+                {map.notes}
+              </Text>
             </View>
-          )}
+          ) : null}
 
           {/* Pins section */}
-          <View className="flex-row items-center justify-between mb-3">
-            <Text className="text-parchment text-base font-semibold">
+          <View style={styles.pinsHeader}>
+            <Text style={[styles.pinsTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
               Pins {pins ? `(${pins.length})` : ''}
             </Text>
             <TouchableOpacity
-              className="flex-row items-center gap-1.5 bg-gold/20 rounded-lg px-3 py-1.5"
+              style={[styles.addPinBtn, { backgroundColor: c.primary + '22', borderRadius: b.md }]}
               onPress={() => setShowPinModal(true)}
             >
-              <Ionicons name="add" size={16} color="#c9a84c" />
-              <Text className="text-gold text-sm font-medium">Add Pin</Text>
+              <Ionicons name="add" size={16} color={c.primary} />
+              <Text style={[styles.addPinText, { color: c.primary, fontFamily: theme.fonts.btn.family }]}>
+                Add Pin
+              </Text>
             </TouchableOpacity>
           </View>
 
           {loadingPins ? (
-            <View className="py-8 items-center">
-              <ActivityIndicator color="#c9a84c" />
+            <View style={styles.pinsLoading}>
+              <ActivityIndicator color={c.primary} />
             </View>
           ) : !pins || pins.length === 0 ? (
-            <View className="bg-white/5 rounded-xl p-6 border border-parchment/10 items-center">
-              <Ionicons name="location-outline" size={36} color="rgba(245,230,200,0.2)" />
-              <Text className="text-parchment/40 text-sm mt-2 text-center">
+            <View
+              style={[
+                styles.pinsEmpty,
+                { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.lg },
+              ]}
+            >
+              <Ionicons name="location-outline" size={36} color={c.textFaint} />
+              <Text style={[styles.pinsEmptyText, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
                 No pins yet. Tap "Add Pin" to mark a location.
               </Text>
             </View>
           ) : (
             pins.map((pin: MapPin) => (
-              <PinCard key={pin.id} pin={pin} onDelete={() => handleDeletePin(pin)} />
+              <PinCard
+                key={pin.id}
+                pin={pin}
+                onDelete={() => handleDeletePin(pin)}
+                c={c}
+                b={b}
+                theme={theme}
+              />
             ))
           )}
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       <AddPinModal
         visible={showPinModal}
@@ -324,7 +406,77 @@ export default function MapViewerScreen() {
         onClose={() => setShowPinModal(false)}
         onAdd={handleAddPin}
         loading={addPin.isPending}
+        c={c}
+        b={b}
+        theme={theme}
       />
     </>
   )
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  notFoundText: { fontSize: 16 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+  },
+  headerTitle: { fontSize: 18, fontWeight: '700', flex: 1, textAlign: 'center', marginHorizontal: 8 },
+  headerActions: { flexDirection: 'row', alignItems: 'center' },
+  container: { paddingHorizontal: SPACING.lg, paddingVertical: SPACING.lg, gap: SPACING.md },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  typeBadge: { paddingHorizontal: 10, paddingVertical: 4 },
+  typeBadgeText: { fontSize: 12, fontWeight: '700' },
+  imageWrap: { borderWidth: 1, overflow: 'hidden' },
+  mapImage: { width: '100%', height: 240 },
+  imagePlaceholder: {
+    height: 192,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  imagePlaceholderText: { fontSize: 13 },
+  section: { borderWidth: 1, padding: SPACING.md, gap: 6 },
+  sectionLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
+  sectionText: { fontSize: 15, lineHeight: 24 },
+  pinsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  pinsTitle: { fontSize: 16, fontWeight: '700' },
+  addPinBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6 },
+  addPinText: { fontSize: 13, fontWeight: '700' },
+  pinsLoading: { paddingVertical: SPACING.xl, alignItems: 'center' },
+  pinsEmpty: { borderWidth: 1, padding: SPACING.lg, alignItems: 'center', gap: 8 },
+  pinsEmptyText: { fontSize: 13, textAlign: 'center' },
+  pinCard: { borderWidth: 1 },
+  pinCardRow: { flexDirection: 'row', alignItems: 'flex-start', padding: SPACING.md },
+  pinCardMain: { flex: 1, gap: 4, marginRight: 8 },
+  pinLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pinLabel: { fontSize: 14, fontWeight: '700' },
+  pinDesc: { fontSize: 13, lineHeight: 18 },
+  pinPos: { fontSize: 11, marginTop: 4 },
+  pinDeleteBtn: { padding: 4 },
+  modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' },
+  modalSheet: {
+    borderTopWidth: 1,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.xl + 10,
+    gap: SPACING.md,
+  },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  modalTitle: { fontSize: 18, fontWeight: '700' },
+  modalField: { gap: 6 },
+  modalLabel: { fontSize: 13, fontWeight: '600' },
+  modalInput: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 },
+  modalTextArea: { minHeight: 80 },
+  modalPosRow: { flexDirection: 'row', gap: SPACING.md },
+  modalSubmitBtn: { minHeight: 50, alignItems: 'center', justifyContent: 'center' },
+  modalSubmitText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+})
