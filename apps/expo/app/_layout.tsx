@@ -83,8 +83,10 @@ function RootStack() {
     const inJoin     = segment0 === 'join'
 
     if (session) {
-      // Authenticated → go to app (unless already on app/invite/join/callback)
-      if (!inApp && !inInvite && !inJoin && !inCallback) router.replace('/(app)/campaigns')
+      // Authenticated → go to app (unless already there or on an invite/join page).
+      // Note: inCallback is intentionally NOT excluded here — once the session is
+      // established on /auth/callback we always want to move the user into the app.
+      if (!inApp && !inInvite && !inJoin) router.replace('/(app)/campaigns')
     } else {
       // Not authenticated → go to sign-in (skip callback/invite/join pages).
       if (!inAuth && !inCallback && !inInvite && !inJoin) router.replace('/(auth)/sign-in')
