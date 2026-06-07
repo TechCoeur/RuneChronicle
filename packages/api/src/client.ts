@@ -10,7 +10,25 @@ if (!supabaseUrl || !supabaseAnonKey) {
   )
 }
 
+// In Tauri production builds the WebView origin is tauri://localhost, which
+// triggers WKWebView CORS restrictions for cross-origin fetch. Route all
+// Supabase requests through Tauri's native HTTP layer instead, which bypasses
+// the WebView's CORS enforcement entirely.
+function isTauri(): boolean {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+}
+
+async function tauriFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  // Dynamic import so the module is never loaded outside Tauri, avoiding
+  // bundler errors in environments where the optional package is absent.
+  const { fetch: nativeFetch } = await import('@tauri-apps/plugin-http')
+  return nativeFetch(input as Parameters<typeof nativeFetch>[0], init) as Promise<Response>
+}
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  global: {
+    fetch: isTauri() ? tauriFetch : undefined,
+  },
   auth: {
     autoRefreshToken: true,
     persistSession: true,
