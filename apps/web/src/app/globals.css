@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-rune text-amber-100 font-body;
+  }
+
+  h1, h2, h3 {
+    @apply font-display;
+  }
+
+  a {
+    @apply text-gold hover:text-gold-light transition-colors;
+  }
+
+  ::selection {
+    @apply bg-gold/30;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded border font-medium text-sm transition-all;
+  }
+
+  .btn-primary {
+    @apply btn bg-gold text-rune border-gold hover:bg-gold-light hover:border-gold-light;
+  }
+
+  .btn-ghost {
+    @apply btn bg-transparent text-amber-200 border-rune-border hover:bg-rune-surface hover:border-gold/40;
+  }
+
+  .btn-danger {
+    @apply btn bg-transparent text-danger border-danger/40 hover:bg-danger/10;
+  }
+
+  .card {
+    @apply bg-rune-surface border border-rune-border rounded-lg;
+  }
+
+  .input {
+    @apply w-full bg-rune border border-rune-border rounded px-3 py-2 text-amber-100
+           placeholder-muted focus:outline-none focus:border-gold/60 transition-colors;
+  }
+
+  .textarea {
+    @apply input resize-y min-h-[120px];
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium;
+  }
+}
