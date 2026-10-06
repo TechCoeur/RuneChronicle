@@ -29,7 +29,7 @@ export default async function HomePage() {
         </div>
       )}
 
-      <div className="grid gap-3">
+      <div className="grid gap-3" data-testid="category-list">
         {categories.map((cat) => (
           <Link
             key={cat.id}
