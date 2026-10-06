@@ -1,3 +1,5 @@
+export * from './forum'
+
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
 export type CampaignStatus = 'draft' | 'active' | 'paused' | 'ended' | 'archived'

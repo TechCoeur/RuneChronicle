@@ -18,6 +18,7 @@ import {
   useAuth,
   useMyCharacters,
   useSessions,
+  useNotes,
   useEncounters,
   useCombatants,
 } from '@runechronicle/api'
@@ -69,6 +70,7 @@ export default function DashboardScreen() {
 
   const activeCampaign = (campaigns ?? []).find((cp: CampaignWithDM) => cp.status === 'active')
   const { data: campaignSessions } = useSessions(activeCampaign?.id ?? '')
+  const { data: campaignNotes } = useNotes(activeCampaign?.id ?? '')
   const { data: encounters } = useEncounters(activeCampaign?.id ?? '')
 
   const activeEncounter = useMemo(
@@ -107,6 +109,18 @@ export default function DashboardScreen() {
     () => (campaigns ?? []).slice(0, 3),
     [campaigns]
   )
+
+  const [search, setSearch] = useState('')
+  const searchResults = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (q.length < 2) return [] as { id: string; title: string; type: string; subtitle: string; route: string }[]
+    const results: { id: string; title: string; type: string; subtitle: string; route: string }[] = []
+    for (const campaign of campaigns ?? []) if (campaign.name.toLowerCase().includes(q)) results.push({ id: campaign.id, title: campaign.name, type: 'Campaign', subtitle: campaign.status, route: `/(app)/campaigns/${campaign.id}` })
+    for (const character of myCharacters ?? []) if (character.name.toLowerCase().includes(q)) results.push({ id: character.id, title: character.name, type: 'Character', subtitle: character.type.toUpperCase(), route: character.campaign_id ? `/(app)/campaigns/${character.campaign_id}/characters/${character.id}` : '/(app)/characters' })
+    for (const session of campaignSessions ?? []) if ((session.title ?? '').toLowerCase().includes(q)) results.push({ id: session.id, title: session.title ?? 'Untitled session', type: 'Session', subtitle: activeCampaign?.name ?? 'Campaign', route: activeCampaign ? `/(app)/campaigns/${activeCampaign.id}/sessions/${session.id}` : '/(app)/sessions' })
+    for (const note of campaignNotes ?? []) if (note.title.toLowerCase().includes(q) || (note.content ?? '').toLowerCase().includes(q)) results.push({ id: note.id, title: note.title, type: 'Note', subtitle: activeCampaign?.name ?? 'Campaign', route: activeCampaign ? `/(app)/campaigns/${activeCampaign.id}/notes/${note.id}` : '/(app)/notes' })
+    return results.slice(0, 8)
+  }, [search, campaigns, myCharacters, campaignSessions, campaignNotes, activeCampaign])
 
   const [selectedDie, setSelectedDie] = useState<(typeof DICE_OPTIONS)[number]>('d20')
   const [modifier, setModifier] = useState(5)
@@ -164,6 +178,8 @@ export default function DashboardScreen() {
                   style={[styles.searchInput, { color: c.text, fontFamily: theme.fonts.body.family }]}
                   placeholder="Search anything..."
                   placeholderTextColor={c.textFaint}
+                  value={search}
+                  onChangeText={setSearch}
                 />
                 <TouchableOpacity
                   style={[styles.iconBtn, { borderColor: c.border + '88' }]}
@@ -173,6 +189,17 @@ export default function DashboardScreen() {
                 </TouchableOpacity>
               </View>
             </View>
+
+            {search.length >= 2 && (
+              <View style={[styles.searchResults, { backgroundColor: c.surface, borderColor: c.border, borderRadius: b.md }]}> 
+                {searchResults.length === 0 ? <Text style={[styles.searchEmpty, { color: c.textMuted }]}>No matching campaigns, characters, sessions, or notes.</Text> : searchResults.map((result) => (
+                  <TouchableOpacity key={`${result.type}-${result.id}`} style={styles.searchResult} onPress={() => { setSearch(''); router.push(result.route as never) }}>
+                    <View style={{ flex: 1 }}><Text style={[styles.searchResultTitle, { color: c.text }]} numberOfLines={1}>{result.title}</Text><Text style={[styles.searchResultMeta, { color: c.textMuted }]}>{result.type} · {result.subtitle}</Text></View>
+                    <Ionicons name="arrow-forward" size={16} color={c.textFaint} />
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
 
             <View style={[styles.grid4, isDesktop ? styles.grid4Desktop : styles.grid4Mobile]}>
               <LinearGradient
@@ -521,6 +548,11 @@ const styles = StyleSheet.create({
   heroActionsDesktop: { minWidth: 320, width: 360 },
   heroActionsMobile: { width: '100%' },
   searchInput: { flex: 1, fontSize: 14, paddingHorizontal: 8, paddingVertical: 4 },
+  searchResults: { borderWidth: 1, padding: 6, gap: 2, zIndex: 10 },
+  searchResult: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 9 },
+  searchResultTitle: { fontSize: 14, fontWeight: '700' },
+  searchResultMeta: { fontSize: 11, marginTop: 2 },
+  searchEmpty: { padding: 12, fontSize: 13 },
   iconBtn: { borderWidth: 1, width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   grid4: { gap: SPACING.md },
   grid4Desktop: { flexDirection: 'row', flexWrap: 'wrap' },

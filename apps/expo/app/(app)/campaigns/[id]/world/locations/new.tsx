@@ -96,50 +96,57 @@ export default function NewLocationScreen() {
     }
   }
 
+  function buildMeta(imageUrl?: string) {
+    return writeLocationMeta(
+      {
+        image_url: imageUrl || undefined,
+        map_preview_url: imageUrl || undefined,
+        region: region.trim() || undefined,
+        size,
+        danger_level: dangerLevel,
+        environment: environment.trim() || undefined,
+        population: population.trim() || undefined,
+        key_features: [],
+        connections: [],
+        related_npc_ids: [],
+      },
+      notesText.trim()
+    )
+  }
+
   async function handleCreate() {
     if (!name.trim()) {
       Alert.alert('Name required', 'Please give this location a name.')
       return
     }
     try {
+      // Determine the image URL for the initial create.
+      // For uploaded images we don't have the URL yet (need locationId first),
+      // so we pass the generated URL (or nothing) and update after upload.
+      const initialImageUrl = (!imageUri && applyGeneratedImage) ? generatedImage : ''
+
       const created = await createLocation.mutateAsync({
         campaign_id: id,
         name: name.trim(),
         type: type.trim() || undefined,
         description: description.trim() || undefined,
         is_revealed: isRevealed,
+        notes: buildMeta(initialImageUrl),
       })
 
-      let finalImageUrl = applyGeneratedImage ? generatedImage : ''
+      // Upload a user-selected image and patch the notes with its URL.
       if (imageUri && imageFilename && applyUploadedImage) {
-        finalImageUrl = await uploadLocationImage.mutateAsync({
+        const uploadedUrl = await uploadLocationImage.mutateAsync({
           campaignId: id,
           locationId: created.id,
           uri: imageUri,
           filename: imageFilename,
         })
+        await updateLocation.mutateAsync({
+          id: created.id,
+          input: { notes: buildMeta(uploadedUrl) },
+        })
       }
-
-      await updateLocation.mutateAsync({
-        id: created.id,
-        input: {
-          notes: writeLocationMeta(
-            {
-              image_url: finalImageUrl || undefined,
-              map_preview_url: finalImageUrl || undefined,
-              region: region.trim() || undefined,
-              size,
-              danger_level: dangerLevel,
-              environment: environment.trim() || undefined,
-              population: population.trim() || undefined,
-              key_features: [],
-              connections: [],
-              related_npc_ids: [],
-            },
-            notesText.trim()
-          ),
-        },
-      })
 
       router.replace(`/(app)/campaigns/${id}/world/locations`)
     } catch (err) {

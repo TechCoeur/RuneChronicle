@@ -1,6 +1,7 @@
 import 'react-native-url-polyfill/auto'
 import '../global.css'
 import { useEffect } from 'react'
+import { Platform } from 'react-native'
 import { Stack, useRouter, useSegments } from 'expo-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import * as SplashScreen from 'expo-splash-screen'
@@ -16,6 +17,7 @@ import { Philosopher_400Regular, Philosopher_700Bold } from '@expo-google-fonts/
 import { UncialAntiqua_400Regular } from '@expo-google-fonts/uncial-antiqua'
 import { AuthProvider, useAuthContext } from '@/components/AuthProvider'
 import { ThemeProvider } from '@/hooks/useTheme'
+import { useCampaigns } from '@runechronicle/api'
 
 SplashScreen.preventAutoHideAsync()
 
@@ -62,6 +64,7 @@ export default function RootLayout() {
 
 function RootStack() {
   const { session, isLoading } = useAuthContext()
+  const { data: campaigns, isLoading: campaignsLoading } = useCampaigns()
   const segments = useSegments()
   const router = useRouter()
 
@@ -73,7 +76,7 @@ function RootStack() {
   // The callback page itself never calls router.navigate; it just
   // exchanges the code and lets this effect handle the redirect.
   useEffect(() => {
-    if (isLoading) return
+    if (isLoading || (session && campaignsLoading)) return
 
     const segment0 = String(segments[0] ?? '')
     const inApp      = segment0 === '(app)'
@@ -83,17 +86,27 @@ function RootStack() {
     const inJoin     = segment0 === 'join'
 
     if (session) {
-      // Authenticated → go to app (unless already on app/invite/join/callback)
-      if (!inApp && !inInvite && !inJoin && !inCallback) router.replace('/(app)/campaigns')
+      // Authenticated → go to app (unless already there or on an invite/join page).
+      // Note: inCallback is intentionally NOT excluded here — once the session is
+      // established on /auth/callback we always want to move the user into the app.
+      const hasSeenOnboarding = Platform.OS === 'web' && typeof window !== 'undefined'
+        ? window.localStorage.getItem('runechronicle:onboarding-seen') === '1'
+        : false
+      if (!inApp && !inInvite && !inJoin) {
+        router.replace(session && (campaigns ?? []).length === 0 && !hasSeenOnboarding
+          ? '/onboarding' as never
+          : '/(app)/campaigns')
+      }
     } else {
       // Not authenticated → go to sign-in (skip callback/invite/join pages).
       if (!inAuth && !inCallback && !inInvite && !inJoin) router.replace('/(auth)/sign-in')
     }
-  }, [session, isLoading, segments])
+  }, [session, isLoading, campaigns, campaignsLoading, segments])
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
+      <Stack.Screen name="onboarding" />
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(app)" options={{ headerShown: false }} />
       <Stack.Screen name="auth/callback" />
