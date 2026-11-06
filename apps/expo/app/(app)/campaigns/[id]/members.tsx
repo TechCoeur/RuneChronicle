@@ -26,8 +26,13 @@ import type { MemberRole, CampaignInvitation, CampaignMemberWithProfile } from '
 import { MemberRow } from '@/components/MemberRow'
 import { InviteModal } from '@/components/InviteModal'
 import { CharacterPickerModal } from '@/components/CharacterPickerModal'
+import { useTheme } from '@/hooks/useTheme'
 
 export default function MembersScreen() {
+  const { theme, isDarkMode } = useTheme()
+  const c = theme.colors
+  const actionColor = isDarkMode ? c.accent : c.primary
+  const dangerColor = isDarkMode ? '#f87171' : '#b91c1c'
   const { id: campaignId } = useLocalSearchParams<{ id: string }>()
   const [inviteOpen, setInviteOpen] = useState(false)
   const [pickerMember, setPickerMember] = useState<CampaignMemberWithProfile | null>(null)
@@ -129,19 +134,20 @@ export default function MembersScreen() {
   }
 
   return (
-    <View className="flex-1">
+    <View className="flex-1" style={{ backgroundColor: c.bg }}>
       {/* Header */}
-      <View className="bg-ink px-5 pt-5 pb-4 flex-row items-center justify-between">
+      <View className="px-5 pt-5 pb-4 flex-row items-center justify-between" style={{ backgroundColor: c.panel, borderBottomWidth: 1, borderBottomColor: c.border }}>
         <TouchableOpacity onPress={() => router.back()}>
-          <Text className="text-gold text-sm">← Back</Text>
+          <Text className="text-sm" style={{ color: actionColor }}>← Back</Text>
         </TouchableOpacity>
-        <Text className="text-parchment text-lg font-bold">Party Members</Text>
+        <Text className="text-lg font-bold" style={{ color: c.text }}>Party Members</Text>
         {isOwner ? (
           <TouchableOpacity
-            className="bg-gold rounded-full px-3 py-1"
+            className="rounded-full px-3 py-1"
+            style={{ backgroundColor: c.goldMid }}
             onPress={() => setInviteOpen(true)}
           >
-            <Text className="text-ink text-sm font-bold">Invite</Text>
+            <Text className="text-sm font-bold" style={{ color: isDarkMode ? c.bg : c.textInverse }}>Invite</Text>
           </TouchableOpacity>
         ) : (
           <View style={{ width: 60 }} />
@@ -150,7 +156,7 @@ export default function MembersScreen() {
 
       {membersLoading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color="#c9a84c" />
+          <ActivityIndicator color={actionColor} />
         </View>
       ) : (
         <FlatList
@@ -175,31 +181,33 @@ export default function MembersScreen() {
           ListHeaderComponent={
             <View className="mb-4">
               {isOwner && isPublicJoin && (
-                <View className="bg-white/5 rounded-lg px-4 py-3 mb-3 border border-gold/40">
-                  <Text className="text-gold text-xs uppercase tracking-wider font-medium mb-2">Public Join Link</Text>
+                <View className="rounded-lg px-4 py-3 mb-3 border" style={{ backgroundColor: c.surface, borderColor: c.border }}>
+                  <Text className="text-xs uppercase tracking-wider font-medium mb-2" style={{ color: c.textMuted }}>Public Join Link</Text>
                   <TouchableOpacity
-                    className="bg-gold/20 rounded-md py-2 px-3"
+                    className="rounded-md py-2 px-3"
+                    style={{ backgroundColor: c.panelAlt }}
                     onPress={() => copyLink(buildPublicJoinLink())}
                   >
-                    <Text className="text-gold text-xs font-semibold">Copy Public URL</Text>
+                    <Text className="text-xs font-semibold" style={{ color: actionColor }}>Copy Public URL</Text>
                   </TouchableOpacity>
                 </View>
               )}
 
               {invitations && invitations.length > 0 ? (
                 <>
-                  <Text className="text-parchment/50 text-xs uppercase tracking-wider font-medium mb-2">
+                  <Text className="text-xs uppercase tracking-wider font-medium mb-2" style={{ color: c.textMuted }}>
                     Pending Invitations ({invitations.length})
                   </Text>
                   {invitations.map((inv: CampaignInvitation) => (
                     <View
                       key={inv.id}
-                      className="bg-white/5 rounded-lg px-4 py-3 mb-2 border border-parchment/10"
+                      className="rounded-lg px-4 py-3 mb-2 border"
+                      style={{ backgroundColor: c.surface, borderColor: c.border }}
                     >
                       <View className="flex-row items-center justify-between">
-                        <View>
-                          <Text className="text-parchment text-sm">{inv.email ?? 'Private Invite Link'}</Text>
-                          <Text className="text-parchment/50 text-xs">{MEMBER_ROLE_LABELS[inv.role]}</Text>
+                        <View className="flex-1 mr-3">
+                          <Text className="text-sm" style={{ color: c.text }}>{inv.email ?? 'Private Invite Link'}</Text>
+                          <Text className="text-xs" style={{ color: c.textMuted }}>{MEMBER_ROLE_LABELS[inv.role]}</Text>
                         </View>
                         {isOwner && (
                           <TouchableOpacity
@@ -207,15 +215,16 @@ export default function MembersScreen() {
                               cancelInvitation.mutate({ invitationId: inv.id, campaignId })
                             }
                           >
-                            <Text className="text-red-400 text-xs">Cancel</Text>
+                            <Text className="text-xs" style={{ color: dangerColor }}>Cancel</Text>
                           </TouchableOpacity>
                         )}
                       </View>
                       <TouchableOpacity
-                        className="bg-gold/15 rounded-md py-2 px-3 mt-2"
+                        className="rounded-md py-2 px-3 mt-2"
+                        style={{ backgroundColor: c.panelAlt }}
                         onPress={() => copyLink(buildInviteLink(inv.token))}
                       >
-                        <Text className="text-gold text-xs font-semibold">Copy Invite URL</Text>
+                        <Text className="text-xs font-semibold" style={{ color: actionColor }}>Copy Invite URL</Text>
                       </TouchableOpacity>
                     </View>
                   ))}
