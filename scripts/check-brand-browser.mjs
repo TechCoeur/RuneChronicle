@@ -1,6 +1,7 @@
 import { chromium, expect } from '@playwright/test'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+const faviconManifest = JSON.parse(await readFile(new URL('../packages/brand/favicon.json', import.meta.url), 'utf8'))
 const origin = process.env.BRAND_PREVIEW_URL ?? 'http://localhost:4173'
 const out = path.resolve('artifacts/branding')
 await mkdir(out, { recursive: true })
@@ -57,6 +58,8 @@ try {
       const page = await context.newPage()
       page.on('pageerror', error => errors.push(error.message))
       const snap = async name => {
+        const iconUrls = await page.locator('link[rel*="icon"]').evaluateAll(links => links.map(link => link.getAttribute('href')).sort())
+        expect(iconUrls, `${label}/${name}: favicon stays correct after navigation`).toEqual(Object.values(faviconManifest).sort())
         await page.evaluate(() => document.fonts.ready)
         await page.screenshot({ path: `${out}/${label}-${name}.png`, fullPage: true, animations: 'disabled' })
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)
@@ -66,6 +69,18 @@ try {
       await expect(page.getByText('Welcome, adventurer.')).toBeVisible()
       await expect(page).toHaveTitle(/RuneChronicle/)
       await snap('sign-in')
+      for (const url of Object.values(faviconManifest)) {
+        const response = await page.request.get(origin + url)
+        expect(response.ok(), `${label}: favicon asset ${url} is available`).toBe(true)
+        expect(response.headers()['content-type'], `${label}: favicon asset is an image, not the SPA fallback`).toContain('image/')
+      }
+      // Direct loads must carry the same root-relative icons before JavaScript runs.
+      for (const route of ['/dashboard', '/campaigns', '/characters', '/tools/dice', '/profile']) {
+        const response = await page.request.get(origin + route)
+        const html = await response.text()
+        for (const url of Object.values(faviconManifest)) expect(html, `${label}/${route}: direct-load favicon`).toContain(url)
+        expect(html).not.toContain('href="/favicon.ico"')
+      }
       await page.getByRole('button', { name: `Switch to ${dark ? 'light' : 'dark'} mode` }).click()
       expect(await page.evaluate(() => JSON.parse(localStorage.getItem('runechronicle.theme.v1')).isDarkMode)).toBe(!dark)
       await page.getByRole('button', { name: `Switch to ${dark ? 'dark' : 'light'} mode` }).click()
