@@ -47,3 +47,7 @@ The related website checkout is `related/techcoeur-website` on its own `codex/ru
  Pushes to `main` and `develop` trigger deployments. This work stays on `codex/runechronicle-branding`; do not merge, push to deployment branches, or run deployment commands without authorization. No campaign schema, API mutation, or production data migration is part of this change.
 
 The community production build currently fails while prerendering its default error page (`Cannot read properties of null (reading 'useContext')`). The same error was reproduced on the unchanged `main` checkout. Community browser tests can run against its development server; the production build issue needs separate resolution before releasing that sub-app.
+
+## TechCoeur endorsement
+
+Use `TechCoeurEndorsement` for a small parent-brand signature: the horizontal logo in the sign-in and community footers, and a compact symbol beside “by TechCoeur” in app navigation and auth/onboarding branding. It sits in the normal layout and never overlays campaign content. Native/web app variants use the existing kit's white or black monochrome logo at restrained opacity; community uses its muted foreground color. The original outlined geometry is stored in `packages/brand/techcoeur.json`, taken from the existing TechCoeur Branding Kit's monochrome SVG assets. It does not use the colorful corporate logo as a background watermark.

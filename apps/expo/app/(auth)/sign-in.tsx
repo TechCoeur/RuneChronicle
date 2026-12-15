@@ -8,6 +8,7 @@ import { AppLogo } from '@/components/AppLogo'
 import { useTheme } from '@/hooks/useTheme'
 import { BRAND } from '@/constants/brand'
 import { BrandMark } from '@/components/BrandMark'
+import { TechCoeurEndorsement } from '@/components/TechCoeurEndorsement'
 
 export default function SignInScreen() {
   const { theme, isDarkMode, toggleDarkMode } = useTheme()
@@ -151,7 +152,7 @@ export default function SignInScreen() {
             </View>
           </View>
           <View style={[styles.footer, { borderTopColor: c.border }]}>
-            <Text style={{ color: c.textMuted, fontSize: 12 }}>RuneChronicle · {BRAND.attribution}</Text>
+            <TechCoeurEndorsement />
             <Text style={{ color: c.textFaint, fontSize: 12 }}>Every adventure deserves a story.</Text>
           </View>
         </ScrollView>
@@ -190,5 +191,5 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 13, textAlign: 'center' },
   sentNote: { fontSize: 12, textAlign: 'center', lineHeight: 18 },
   authNote: { fontSize: 11, textAlign: 'center', marginTop: 20, lineHeight: 18 },
-  footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, paddingVertical: 24, borderTopWidth: 1 },
+  footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 16, borderTopWidth: 1 },
 })

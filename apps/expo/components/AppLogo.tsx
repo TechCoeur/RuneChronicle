@@ -2,6 +2,7 @@ import { View, Text, StyleSheet } from 'react-native'
 import { useTheme } from '@/hooks/useTheme'
 import { BRAND } from '@/constants/brand'
 import { BrandMark } from './BrandMark'
+import { TechCoeurEndorsement } from './TechCoeurEndorsement'
 
 interface Props { size?: number; showTitle?: boolean; animate?: boolean }
 
@@ -14,7 +15,7 @@ export function AppLogo({ size = 100, showTitle = true }: Props) {
       {showTitle && (
         <View style={styles.titleBlock}>
           <Text style={[styles.title, { color: c.text, fontFamily: theme.fonts.display.family }]}>{BRAND.name}</Text>
-          <Text style={[styles.subtitle, { color: c.textMuted }]}>{BRAND.attribution}</Text>
+          <TechCoeurEndorsement compact />
         </View>
       )}
     </View>
@@ -24,5 +25,4 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 12 },
   titleBlock: { alignItems: 'center', gap: 6 },
   title: { fontSize: 23, letterSpacing: 0.5, textAlign: 'center' },
-  subtitle: { fontSize: 12, letterSpacing: 1, textAlign: 'center' },
 })

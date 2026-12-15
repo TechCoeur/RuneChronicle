@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet } from 'react-native'
 import { useTheme } from '@/hooks/useTheme'
 import { AppLogo } from '@/components/AppLogo'
+import { TechCoeurEndorsement } from '@/components/TechCoeurEndorsement'
 import { SPACING } from '@/constants/designTokens'
 
 export function AppHeader() {
@@ -14,7 +15,7 @@ export function AppHeader() {
       <Text style={[styles.name, { color: c.gem, fontFamily: theme.fonts.display.family }]}>
         RuneChronicle
       </Text>
-      <Text style={{ color: c.textMuted, fontSize: 10 }}>by TechCoeur</Text>
+      <TechCoeurEndorsement compact />
       </View>
     </View>
   )
