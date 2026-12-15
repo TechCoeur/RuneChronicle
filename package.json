@@ -17,7 +17,8 @@
     "clean": "turbo run clean && rm -rf node_modules",
     "test:branding": "pnpm --filter @runechronicle/api exec vitest run --root ../.. scripts/brand.test.ts",
     "brand:assets": "node scripts/generate-brand-assets.mjs",
-    "test:branding:browser": "node scripts/check-brand-browser.mjs"
+    "test:branding:browser": "node scripts/check-brand-browser.mjs",
+    "test:favicons": "node scripts/check-favicons.mjs"
   },
   "devDependencies": {
     "turbo": "^2.3.3",
