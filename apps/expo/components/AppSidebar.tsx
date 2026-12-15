@@ -2,28 +2,30 @@ import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Switch } from 're
 import { router, useSegments } from 'expo-router'
 import { useAuth, signOut } from '@runechronicle/api'
 import { AppLogo } from '@/components/AppLogo'
+import { Ionicons } from '@expo/vector-icons'
+import { BRAND } from '@/constants/brand'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
 
 const NAV_ITEMS = [
-  { key: 'dashboard',  label: 'Dashboard',    icon: '◈',  route: '/(app)/dashboard' },
-  { key: 'characters', label: 'Characters',   icon: '🧙', route: '/(app)/characters' },
-  { key: 'campaigns',  label: 'Campaigns',    icon: '⚔',  route: '/(app)/campaigns' },
-  { key: 'combat',     label: 'Combat',       icon: '🛡', route: '/(app)/combat' },
-  { key: 'notes',      label: 'Notes',        icon: '📝', route: '/(app)/notes' },
+  { key: 'dashboard',  label: 'Dashboard',    icon: 'grid-outline',  route: '/(app)/dashboard' },
+  { key: 'characters', label: 'Characters',   icon: 'person-outline', route: '/(app)/characters' },
+  { key: 'campaigns',  label: 'Campaigns',    icon: 'book-outline',  route: '/(app)/campaigns' },
+  { key: 'combat',     label: 'Combat',       icon: 'shield-outline', route: '/(app)/combat' },
+  { key: 'notes',      label: 'Notes',        icon: 'document-text-outline', route: '/(app)/notes' },
 ]
 
 const TOOL_ITEMS = [
-  { key: 'tools',             label: 'Dice Roller',  icon: '🎲', route: '/(app)/tools/dice' },
-  { key: 'tools/reference',   label: 'SRD Reference',icon: '📚', route: '/(app)/tools/reference' },
-  { key: 'profile',           label: 'Profile',      icon: '🪄', route: '/(app)/profile' },
+  { key: 'tools',             label: 'Dice Roller',  icon: 'dice-outline', route: '/(app)/tools/dice' },
+  { key: 'tools/reference',   label: 'SRD Reference',icon: 'library-outline', route: '/(app)/tools/reference' },
+  { key: 'profile',           label: 'Profile',      icon: 'settings-outline', route: '/(app)/profile' },
 ]
 
 export function AppSidebar() {
   const { theme, isDarkMode, setDarkMode } = useTheme()
   const c = theme.colors, b = theme.borders
   const { profile } = useAuth()
-  const segments = useSegments()
+  const segments: string[] = useSegments()
 
   // segments[0] = '(app)', segments[1] = 'dashboard' | 'campaigns' | etc.
   const activeKey = (segments[1] ?? 'dashboard').split('/')[0]
@@ -40,9 +42,10 @@ export function AppSidebar() {
       {/* ── Logo + name ── */}
       <View style={styles.logoRow}>
         <AppLogo size={32} showTitle={false} animate={false} />
-        <Text style={[styles.appName, { color: c.text, fontFamily: theme.fonts.display.family }]}>
-          RuneChronicle
-        </Text>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.appName, { color: c.text, fontFamily: theme.fonts.display.family }]}>{BRAND.name}</Text>
+          <Text style={{ color: c.textMuted, fontSize: 10, marginTop: 4 }}>{BRAND.attribution}</Text>
+        </View>
       </View>
 
       {/* ── Divider ── */}
@@ -55,6 +58,8 @@ export function AppSidebar() {
           return (
             <TouchableOpacity
               key={item.key}
+              accessibilityRole="link"
+              accessibilityLabel={item.label}
               style={[
                 styles.navItem,
                 isActive && { backgroundColor: c.primary + '28', borderRadius: b.md },
@@ -62,7 +67,7 @@ export function AppSidebar() {
               onPress={() => router.push(item.route as any)}
               activeOpacity={0.7}
             >
-              <Text style={[styles.navIcon, { opacity: isActive ? 1 : 0.5 }]}>{item.icon}</Text>
+              <Ionicons name={item.icon as React.ComponentProps<typeof Ionicons>['name']} size={18} color={isActive ? c.accent : c.textMuted} />
               <Text style={[styles.navLabel, {
                 color: isActive ? c.gem : c.textMuted,
                 fontFamily: theme.fonts.body.family,
@@ -82,11 +87,13 @@ export function AppSidebar() {
         {TOOL_ITEMS.map((item) => (
           <TouchableOpacity
             key={item.key}
+            accessibilityRole="link"
+            accessibilityLabel={item.label}
             style={styles.navItem}
             onPress={() => router.push(item.route as any)}
             activeOpacity={0.7}
           >
-            <Text style={[styles.navIcon, { opacity: 0.45 }]}>{item.icon}</Text>
+            <Ionicons name={item.icon as React.ComponentProps<typeof Ionicons>['name']} size={18} color={c.textMuted} />
             <Text style={[styles.navLabel, { color: c.textFaint, fontFamily: theme.fonts.body.family }]}>
               {item.label}
             </Text>
@@ -128,6 +135,7 @@ export function AppSidebar() {
           ☀  Dark Mode
         </Text>
         <Switch
+          accessibilityLabel="Dark mode"
           value={isDarkMode}
           onValueChange={setDarkMode}
           trackColor={{ false: c.border, true: c.primary + 'aa' }}
@@ -142,7 +150,7 @@ export function AppSidebar() {
 const styles = StyleSheet.create({
   sidebar:      { width: 220, borderRightWidth: 1, paddingTop: SPACING.lg },
   logoRow:      { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingHorizontal: SPACING.lg, marginBottom: SPACING.md },
-  appName:      { fontSize: 14, fontWeight: '900', letterSpacing: 1.2 },
+  appName:      { fontSize: 14, letterSpacing: 0 },
   divider:      { height: 1, marginHorizontal: SPACING.lg, marginVertical: SPACING.sm, opacity: 0.4 },
   navList:      { paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs, gap: 2, paddingBottom: SPACING.md },
   toolsDivider: { height: 1, marginHorizontal: SPACING.md, marginVertical: SPACING.sm, opacity: 0.3 },

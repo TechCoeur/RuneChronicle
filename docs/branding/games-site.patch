@@ -1,0 +1,56 @@
+diff --git a/public/brand/runechronicle-dark.svg b/public/brand/runechronicle-dark.svg
+new file mode 100644
+index 0000000..5cfb3a1
+--- /dev/null
++++ b/public/brand/runechronicle-dark.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="none" stroke-linejoin="round"><path d="M50 12 83 31 83 69 50 88 17 69 17 31Z" fill="#20152F" stroke="#D4B477" stroke-width="2.5"/><path d="M50 12 32 40 68 40 50 12M17 31 32 40 17 69M83 31 68 40 83 69M17 69 37 70 50 88 63 70 83 69M32 40 37 70M68 40 63 70" stroke="#D4B477" stroke-width="1.3"/><path d="M44 65V46L58 52 44 57M50 55 59 65" stroke="#D4B477" stroke-width="2.5"/><path d="M29 10A45 45 0 0 1 71 10M90 29A45 45 0 0 1 90 71M71 90A45 45 0 0 1 29 90M10 71A45 45 0 0 1 10 29" stroke="#D4B477" stroke-width=".8" opacity=".5"/></g></svg>
+\ No newline at end of file
+diff --git a/public/brand/runechronicle-light.svg b/public/brand/runechronicle-light.svg
+new file mode 100644
+index 0000000..0f8dad5
+--- /dev/null
++++ b/public/brand/runechronicle-light.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="none" stroke-linejoin="round"><path d="M50 12 83 31 83 69 50 88 17 69 17 31Z" fill="#F5EFE3" stroke="#533675" stroke-width="2.5"/><path d="M50 12 32 40 68 40 50 12M17 31 32 40 17 69M83 31 68 40 83 69M17 69 37 70 50 88 63 70 83 69M32 40 37 70M68 40 63 70" stroke="#533675" stroke-width="1.3"/><path d="M44 65V46L58 52 44 57M50 55 59 65" stroke="#533675" stroke-width="2.5"/><path d="M29 10A45 45 0 0 1 71 10M90 29A45 45 0 0 1 90 71M71 90A45 45 0 0 1 29 90M10 71A45 45 0 0 1 10 29" stroke="#533675" stroke-width=".8" opacity=".5"/></g></svg>
+\ No newline at end of file
+diff --git a/src/components/WorldContent.astro b/src/components/WorldContent.astro
+index 271c2b8..43b9bfe 100644
+--- a/src/components/WorldContent.astro
++++ b/src/components/WorldContent.astro
+@@ -6,7 +6,7 @@ const { world } = Astro.props;
+ const games = world === 'games';
+ ---
+ <div class:list={['world-page', { 'games-world': games }]}>
+-  <section class="world-hero container" aria-labelledby="world-title"><div><span class="eyebrow accent">{games ? 'TechCoeur Games' : 'TechCoeur Growth'}</span><h1 id="world-title">{games ? <>Every adventure.<br /><em>A story worth keeping.</em></> : <>A little more clarity.<br /><em>Room to grow.</em></>}</h1><p class="lead">{games ? 'For the worlds you imagine and the stories you share. Discover our gaming portfolio.' : 'Thoughtful tools for your personal journey and your business. Discover our Personal Growth and Business Growth products.'}</p><a class="button" href="#products">{games ? 'Meet RuneChronicle' : 'Explore growth products'}</a></div><div class="world-hero-art" aria-hidden="true">{games ? <><span class="world-rune">RC</span><span>Let the next chapter begin.</span></> : <><span class="growth-shape"></span><span>Personal. Business. Possibility.</span></>}</div></section>
++  <section class="world-hero container" aria-labelledby="world-title"><div><span class="eyebrow accent">{games ? 'TechCoeur Games' : 'TechCoeur Growth'}</span><h1 id="world-title">{games ? <>Every adventure.<br /><em>A story worth keeping.</em></> : <>A little more clarity.<br /><em>Room to grow.</em></>}</h1><p class="lead">{games ? 'For the worlds you imagine and the stories you share. Discover our gaming portfolio.' : 'Thoughtful tools for your personal journey and your business. Discover our Personal Growth and Business Growth products.'}</p><a class="button" href="#products">{games ? 'Meet RuneChronicle' : 'Explore growth products'}</a></div><div class="world-hero-art" aria-hidden="true">{games ? <><img class="world-rune" src="/brand/runechronicle-dark.svg" alt="" width="180" height="180" /><span>Roll the dice. Write your legend.</span></> : <><span class="growth-shape"></span><span>Personal. Business. Possibility.</span></>}</div></section>
+   <section class="container world-products" id="products" aria-labelledby="world-products-title"><div class="section-heading"><div><span class="eyebrow accent">{games ? 'Our gaming portfolio' : 'Two paths to progress'}</span><h2 id="world-products-title">{games ? <>Shared imagination.<br /><em>One chronicle.</em></> : <>Personal Growth.<br /><em>Business Growth.</em></>}</h2></div><p>{games ? 'Built around the stories that bring your party together.' : 'Different needs. A considered approach to both.'}</p></div><ProductCards world={world} /></section>
+   <section class="contact-section container" id="contact" aria-labelledby="contact-title"><div><span class="eyebrow accent">Let’s connect</span><h2 id="contact-title">{games ? <>A new story<br /><em>starts here.</em></> : <>Let’s talk<br /><em>about growth.</em></>}</h2></div><div class="contact-info"><p>{games ? 'Questions about RuneChronicle or potential gaming partnerships?' : 'Questions about Budgee, Coeurva or a potential partnership?'}</p><ContactLinks /></div></section>
+ </div>
+diff --git a/src/data/content.ts b/src/data/content.ts
+index 8ae6d12..767a236 100644
+--- a/src/data/content.ts
++++ b/src/data/content.ts
+@@ -1,5 +1,5 @@
+ export const products = [
+   { name: 'Budgee', category: 'Personal Growth', status: 'Coming soon · Q1 2027', tone: 'peach', logo: '/brand/budgee.png', description: 'A personal finance app being built to help you manage debts, understand spending, plan payments and grow savings, one step at a time.' },
+   { name: 'Coeurva', category: 'Business Growth', status: 'In development', tone: 'green', logo: '/brand/coeurva.svg', description: 'A financial management platform for micro, small and medium enterprises, with accounting, invoicing, payments and reporting in its development scope.' },
+-  { name: 'RuneChronicle', category: 'Gaming', status: 'In development', tone: 'purple', logo: null, description: 'A campaign companion for Dungeon Masters and players, bringing quests, session chronicles and party connection into one place.' },
++  { name: 'RuneChronicle', category: 'Gaming', status: 'In development', tone: 'purple', logo: '/brand/runechronicle-light.svg', description: 'A campaign companion for Dungeon Masters and players, bringing quests, session chronicles and party connection into one place.' },
+ ] as const;
+diff --git a/src/styles/global.css b/src/styles/global.css
+index df03cd9..34bd176 100644
+--- a/src/styles/global.css
++++ b/src/styles/global.css
+@@ -125,3 +125,11 @@ nav > a:not(.button):hover, .text-link:hover, footer a:hover { color: var(--wine
+ @media(max-width:600px) { .world-link { display: block; padding: 28px 22px; } .world-link h3 { font-size: 1.65rem; } .world-link p { margin-block: 20px; } .world-hero { grid-template-columns: 1fr; padding-block: 48px; gap: 30px; } .world-hero h1 { font-size: 2.9rem; } .world-hero-art { height: 270px; } .world-products { padding-top: 15px; } .single-product .product-card { display: block; } .single-product .product-art { min-height: 195px; } .single-product .product-body { padding: 24px; } }
+ 
+ .launch-note { margin-top: 22px; color: var(--wine); font-size: 1rem; }
++
++/* RuneChronicle identity: restrained purple, parchment, and antique gold. */
++.purple { --tint: #f5efe3; --ink: #533675; }
++.games-theme { --wine: #533675; }
++.games-theme em, .games-theme .accent { color: #533675; }
++.games-world .world-hero-art { background: #20152f; border: 1px solid #533675; }
++.games-world .world-hero-art > span:last-child { color: #d4b477; text-align: center; padding-inline: 20px; }
++.games-world .world-rune { display: block; object-fit: contain; width: 180px; height: 180px; border: 0; clip-path: none; background: none; }

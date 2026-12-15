@@ -18,7 +18,7 @@ export function ThemeSwitcher() {
               accessibilityRole="button" accessibilityLabel={`Switch to ${t.name} theme`}
             >
               <Text style={styles.emoji}>{t.emoji}</Text>
-              <Text style={[styles.btnLabel, { color: active ? c.primary : c.textMuted }]}>{t.name}</Text>
+              <Text style={[styles.btnLabel, { color: active ? c.accent : c.textMuted }]}>{t.name}</Text>
             </TouchableOpacity>
           )
         })}

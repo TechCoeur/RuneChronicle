@@ -51,3 +51,9 @@ coverage/
 web-build/
 ios/
 android/
+
+# Local branding review screenshots
+artifacts/branding/
+
+# Related website checkout
+related/

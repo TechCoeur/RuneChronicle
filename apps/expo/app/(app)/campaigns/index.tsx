@@ -160,7 +160,7 @@ export default function CampaignListScreen() {
             CAMPAIGNS
           </Text>
           <TouchableOpacity hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} onPress={() => setShowSearch((v) => !v)}>
-            <Ionicons name={showSearch ? 'search' : 'search-outline'} size={22} color={showSearch ? c.primary : c.textMuted} />
+            <Ionicons name={showSearch ? 'search' : 'search-outline'} size={22} color={showSearch ? c.accent : c.textMuted} />
           </TouchableOpacity>
         </View>
 
@@ -183,7 +183,7 @@ export default function CampaignListScreen() {
 
         {isLoading ? (
           <View style={styles.loading}>
-            <ActivityIndicator color={c.primary} size="large" />
+            <ActivityIndicator color={c.accent} size="large" />
           </View>
         ) : (
           <FlatList
@@ -333,8 +333,8 @@ export default function CampaignListScreen() {
                 style={[styles.createCampaignBtn, { borderColor: c.primary + '66', borderRadius: b.md }]}
                 onPress={() => router.push('/(app)/campaigns/new')}
               >
-                <Ionicons name="add" size={16} color={c.primary} />
-                <Text style={[styles.createCampaignText, { color: c.primary, fontFamily: theme.fonts.btn.family }]}>Create New Campaign</Text>
+                <Ionicons name="add" size={16} color={c.accent} />
+                <Text style={[styles.createCampaignText, { color: c.accent, fontFamily: theme.fonts.btn.family }]}>Create New Campaign</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -402,7 +402,7 @@ export default function CampaignListScreen() {
                         style={[
                           styles.tabText,
                           {
-                            color: idx === 0 ? c.primary : c.textMuted,
+                            color: idx === 0 ? c.accent : c.textMuted,
                             borderBottomColor: idx === 0 ? c.primary : 'transparent',
                             fontFamily: theme.fonts.body.family,
                           },
@@ -480,7 +480,7 @@ export default function CampaignListScreen() {
               <View style={[styles.railPanel, { borderColor: c.primary + '55', backgroundColor: c.surface, borderRadius: b.lg }]}>
                 <View style={styles.railHead}>
                   <Text style={[styles.railTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Pending Invites</Text>
-                  <Text style={[styles.viewAll, { color: c.primary, fontFamily: theme.fonts.caption.family }]}>{myInvitations.length}</Text>
+                  <Text style={[styles.viewAll, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>{myInvitations.length}</Text>
                 </View>
                 {myInvitations.slice(0, 4).map((inv) => (
                   <View key={inv.id} style={[styles.recentRow, { borderBottomColor: c.border + '55' }]}>
@@ -539,7 +539,7 @@ export default function CampaignListScreen() {
             <View style={[styles.railPanel, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
               <View style={styles.railHead}>
                 <Text style={[styles.railTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Recent Sessions</Text>
-                <Text style={[styles.viewAll, { color: c.primary, fontFamily: theme.fonts.caption.family }]}>View All</Text>
+                <Text style={[styles.viewAll, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>View All</Text>
               </View>
               {(recentSessions.length > 0 ? recentSessions : [null, null, null]).slice(0, 4).map((s, idx) => (
                 <View key={s?.id ?? `placeholder-rs-${idx}`} style={[styles.recentRow, { borderBottomColor: c.border + '55' }]}>
@@ -558,7 +558,7 @@ export default function CampaignListScreen() {
             <View style={[styles.railPanel, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
               <View style={styles.railHead}>
                 <Text style={[styles.railTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Important NPCs</Text>
-                <Text style={[styles.viewAll, { color: c.primary, fontFamily: theme.fonts.caption.family }]}>View All</Text>
+                <Text style={[styles.viewAll, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>View All</Text>
               </View>
               {(npcList.length > 0 ? npcList : [null, null, null]).slice(0, 3).map((npc, idx) => (
                 <View key={npc?.id ?? `npc-placeholder-${idx}`} style={[styles.npcRow, { borderBottomColor: c.border + '55' }]}>

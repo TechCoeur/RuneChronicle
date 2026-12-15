@@ -60,7 +60,7 @@ export function AppButton({
         onLongPress={!disabled && !loading ? onLongPress : undefined}
         onPressIn={pressIn} onPressOut={pressOut}
         activeOpacity={1} disabled={disabled || loading}
-        accessibilityRole="button" accessibilityState={{ disabled }}
+        accessibilityRole="button" accessibilityState={{ disabled: disabled || loading, busy: loading }}
         accessibilityLabel={label}
       >
         <LinearGradient
@@ -69,7 +69,7 @@ export function AppButton({
           style={[
             styles.base,
             {
-              height: sz.height,
+              minHeight: sz.height,
               width: isFab ? (sz as any).width : fullWidth ? '100%' : undefined,
               borderRadius: sz.radius,
               borderColor: disabled ? (variant === 'ghost' ? 'transparent' : theme.colors.border) : btn.border,
@@ -95,7 +95,7 @@ export function AppButton({
                   <Text style={{ color: btn.icon, fontSize: sz.iconSize, marginRight: label ? 8 : 0 }}>{icon}</Text>
                 )}
                 {label && (
-                  <Text style={[styles.label, { color: textColor, fontSize: sz.fontSize, letterSpacing: size === 'sm' ? 0.8 : 1.5, fontWeight: '700' }, labelStyle as any]} numberOfLines={1}>
+                  <Text style={[styles.label, { color: textColor, fontSize: sz.fontSize, fontFamily: theme.fonts.btn.family, letterSpacing: 0.3, fontWeight: '700' }, labelStyle as any]} numberOfLines={1}>
                     {label}
                   </Text>
                 )}
@@ -120,6 +120,6 @@ const styles = StyleSheet.create({
   fabContent:{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
   label:     { textAlign: 'center', includeFontPadding: false },
   loadDots:  { letterSpacing: 4 },
-  shine:     { position: 'absolute', top: 0, left: 0, right: 0, height: '42%', backgroundColor: 'rgba(255,255,255,0.07)', zIndex: 1 },
+  shine:     { position: 'absolute', top: 0, left: 0, right: 0, height: 0, backgroundColor: 'rgba(255,255,255,0.07)', zIndex: 1 },
   glowEdge:  { position: 'absolute', bottom: 0, left: 0, right: 0, height: 1.5, opacity: 0.35, zIndex: 1 },
 })

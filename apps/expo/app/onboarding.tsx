@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, TextInput, Alert } from 'react-native'
 import { router } from 'expo-router'
+import { AppLogo } from '@/components/AppLogo'
 import { useTheme } from '@/hooks/useTheme'
 import { useJoinPublicCampaign } from '@runechronicle/api'
 
@@ -29,6 +30,7 @@ export default function OnboardingScreen() {
   return (
     <View style={[styles.fill, { backgroundColor: c.bg }]}>
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+        <AppLogo size={72} />
         <Text style={[styles.kicker, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>WELCOME TO RUNECHRONICLE</Text>
         <Text style={[styles.title, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Your next adventure starts here.</Text>
         <Text style={[styles.body, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>Create a campaign for your table, or join one with an invite or campaign code.</Text>

@@ -164,7 +164,7 @@ export default function CharacterSheetScreen() {
   }
 
   if (isLoading) {
-    return <View style={[styles.center, { backgroundColor: c.bg }]}><ActivityIndicator color={c.primary} size="large" /></View>
+    return <View style={[styles.center, { backgroundColor: c.bg }]}><ActivityIndicator color={c.accent} size="large" /></View>
   }
   if (!character) {
     return (
@@ -177,7 +177,7 @@ export default function CharacterSheetScreen() {
   const displayHp = localHp ?? character.hp_current
   const safeMax = character.hp_max > 0 ? character.hp_max : 1
   const hpPct = Math.max(0, Math.min(1, displayHp / safeMax))
-  const hpBarColor = hpPct > 0.5 ? '#22C55E' : hpPct > 0.25 ? '#F59E0B' : '#EF4444'
+  const hpBarColor = hpPct > 0.5 ? c.success : hpPct > 0.25 ? c.warning : c.danger
 
   const classRace = [character.race, character.class].filter(Boolean).join(' • ')
   const initials = character.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
@@ -444,7 +444,7 @@ export default function CharacterSheetScreen() {
                         onPress={() => setDesktopDie(die)}
                       >
                         <Text style={[styles.desktopDieChipText, {
-                          color: active ? c.primary : c.textMuted,
+                          color: active ? c.accent : c.textMuted,
                           fontFamily: theme.fonts.caption.family,
                         }]}>
                           {die}
@@ -531,7 +531,7 @@ export default function CharacterSheetScreen() {
             <Image source={{ uri: avatarUri }} style={[styles.avatar, { borderColor: c.primary }]} />
           ) : (
             <View style={[styles.avatarPlaceholder, { backgroundColor: c.primary + '22', borderColor: c.primary }]}>
-              <Text style={[styles.avatarInitials, { color: c.primary, fontFamily: theme.fonts.heading.family }]}>{initials}</Text>
+              <Text style={[styles.avatarInitials, { color: c.accent, fontFamily: theme.fonts.heading.family }]}>{initials}</Text>
             </View>
           )}
 
@@ -574,7 +574,7 @@ export default function CharacterSheetScreen() {
                 style={[styles.tabBtn, active && { borderBottomColor: c.primary, borderBottomWidth: 2 }]}
                 onPress={() => setActiveTab(tab.key)}
               >
-                <Text style={[styles.tabText, { color: active ? c.primary : c.textMuted, fontFamily: theme.fonts.body.family, fontWeight: active ? '700' : '400' }]}>
+                <Text style={[styles.tabText, { color: active ? c.accent : c.textMuted, fontFamily: theme.fonts.body.family, fontWeight: active ? '700' : '400' }]}>
                   {tab.label}
                 </Text>
               </TouchableOpacity>
@@ -614,7 +614,7 @@ export default function CharacterSheetScreen() {
                 {/* AC card */}
                 <View style={[styles.statCard, { backgroundColor: c.surface, borderColor: c.border }]}>
                   <Text style={[styles.statCardLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>AC</Text>
-                  <Ionicons name="shield" size={20} color={c.primary} style={{ marginVertical: 2 }} />
+                  <Ionicons name="shield" size={20} color={c.accent} style={{ marginVertical: 2 }} />
                   <Text style={[styles.statCardValue, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{character.ac}</Text>
                 </View>
 
@@ -688,7 +688,7 @@ export default function CharacterSheetScreen() {
                         <Text style={[styles.saveLabel2, { color: c.text, fontFamily: theme.fonts.body.family }]}>
                           + {label}
                         </Text>
-                        <Text style={[styles.saveMod2, { color: computedMod >= 0 ? '#22C55E' : '#EF4444', fontFamily: theme.fonts.heading.family }]}>
+                        <Text style={[styles.saveMod2, { color: computedMod >= 0 ? c.success : c.danger, fontFamily: theme.fonts.heading.family }]}>
                           {modStr}
                         </Text>
                       </TouchableOpacity>
@@ -707,7 +707,7 @@ export default function CharacterSheetScreen() {
                   EQUIPMENT {items && items.length > 0 ? `(${items.length})` : ''}
                 </Text>
                 <TouchableOpacity onPress={() => router.push(`/(app)/characters/${charId}/items` as never)}>
-                  <Text style={[styles.manageLink, { color: c.primary, fontFamily: theme.fonts.btn.family }]}>Manage →</Text>
+                  <Text style={[styles.manageLink, { color: c.accent, fontFamily: theme.fonts.btn.family }]}>Manage →</Text>
                 </TouchableOpacity>
               </View>
               {!items || items.length === 0 ? (
@@ -716,7 +716,7 @@ export default function CharacterSheetScreen() {
                 <View style={{ gap: 0 }}>
                   {items.map((item: CharacterItem) => (
                     <View key={item.id} style={[styles.itemRow, { borderBottomColor: c.border + '55' }]}>
-                      {item.is_equipped && <Ionicons name="shield-checkmark" size={13} color={c.primary} style={{ marginRight: SPACING.xs }} />}
+                      {item.is_equipped && <Ionicons name="shield-checkmark" size={13} color={c.accent} style={{ marginRight: SPACING.xs }} />}
                       <Text style={[styles.itemName, { color: c.text, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>{item.name}</Text>
                       <Text style={[styles.itemQty, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>×{item.quantity}</Text>
                     </View>
@@ -761,12 +761,12 @@ export default function CharacterSheetScreen() {
                           <Text style={[styles.profDot, { color: isProficient ? color : c.textFaint + '88' }]}>{isProficient ? '●' : '○'}</Text>
                         </TouchableOpacity>
                         <TouchableOpacity onPress={() => { if (!isProficient) return; updateCharacter.mutate({ id: charId, input: { expertise: toggle(expertises, skill.name) } }) }} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
-                          <Text style={[styles.profDot, { color: isExpert ? '#F59E0B' : c.textFaint + '44' }]}>{isExpert ? '★' : '☆'}</Text>
+                          <Text style={[styles.profDot, { color: isExpert ? c.goldMid : c.textFaint + '44' }]}>{isExpert ? '★' : '☆'}</Text>
                         </TouchableOpacity>
                         <View style={[styles.abilityDot, { backgroundColor: color }]} />
                         <Text style={[styles.skillName, { color: c.text, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>{skill.name}</Text>
                         <Text style={[styles.abilityAbbr, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>{ability.toUpperCase()}</Text>
-                        <Text style={[styles.skillMod, { color: computedMod >= 0 ? '#22C55E' : '#EF4444', fontFamily: theme.fonts.heading.family }]}>{modStr}</Text>
+                        <Text style={[styles.skillMod, { color: computedMod >= 0 ? c.success : c.danger, fontFamily: theme.fonts.heading.family }]}>{modStr}</Text>
                       </TouchableOpacity>
                     )
                   })}
@@ -791,7 +791,7 @@ export default function CharacterSheetScreen() {
                         const isFumble = entry.includes('FUMBLE')
                         return (
                           <View key={i} style={[styles.logRow, { backgroundColor: c.bg }]}>
-                            <Text style={[styles.logText, { color: isCrit ? '#22C55E' : isFumble ? '#EF4444' : c.text, fontFamily: theme.fonts.caption.family }]} numberOfLines={1}>{entry}</Text>
+                            <Text style={[styles.logText, { color: isCrit ? c.success : isFumble ? c.danger : c.text, fontFamily: theme.fonts.caption.family }]} numberOfLines={1}>{entry}</Text>
                           </View>
                         )
                       })}
@@ -900,7 +900,7 @@ function SpellsPanel({ charId, character, updateCharacter, c, b, theme }: { char
         <View style={styles.cardHeaderRow}>
           <Text style={[styles.cardTitle, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>SPELLS {spells.length > 0 ? `(${spells.length})` : ''}</Text>
           <TouchableOpacity onPress={() => setShowAddForm((v) => !v)}>
-            <Text style={[styles.manageLink, { color: c.primary, fontFamily: theme.fonts.btn.family }]}>{showAddForm ? 'Cancel' : '+ Add'}</Text>
+            <Text style={[styles.manageLink, { color: c.accent, fontFamily: theme.fonts.btn.family }]}>{showAddForm ? 'Cancel' : '+ Add'}</Text>
           </TouchableOpacity>
         </View>
         {showAddForm && (
@@ -909,13 +909,13 @@ function SpellsPanel({ charId, character, updateCharacter, c, b, theme }: { char
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levelPicker}>
               {Array.from({ length: 10 }, (_, i) => i).map((lvl) => (
                 <TouchableOpacity key={lvl} style={[styles.levelBtn, { backgroundColor: newSpellLevel === lvl ? c.primary + '30' : c.surface, borderColor: newSpellLevel === lvl ? c.primary : c.border }]} onPress={() => setNewSpellLevel(lvl)}>
-                  <Text style={[styles.levelBtnText, { color: newSpellLevel === lvl ? c.primary : c.textMuted, fontFamily: theme.fonts.caption.family }]}>{lvl === 0 ? 'C' : lvl}</Text>
+                  <Text style={[styles.levelBtnText, { color: newSpellLevel === lvl ? c.accent : c.textMuted, fontFamily: theme.fonts.caption.family }]}>{lvl === 0 ? 'C' : lvl}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
             <TextInput style={[styles.spellInput, { color: c.text, borderColor: c.border, backgroundColor: c.surface, fontFamily: theme.fonts.body.family }]} placeholder="School (optional)" placeholderTextColor={c.textFaint} value={newSpellSchool} onChangeText={setNewSpellSchool} />
             <TouchableOpacity style={[styles.addSpellBtn, { backgroundColor: c.primary + '20', borderColor: c.primary }]} onPress={handleAddSpell}>
-              <Text style={[styles.addSpellBtnText, { color: c.primary, fontFamily: theme.fonts.btn.family }]}>Add Spell</Text>
+              <Text style={[styles.addSpellBtnText, { color: c.accent, fontFamily: theme.fonts.btn.family }]}>Add Spell</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -929,7 +929,7 @@ function SpellsPanel({ charId, character, updateCharacter, c, b, theme }: { char
                 {grouped[lvl].map((spell) => (
                   <View key={spell.id} style={[styles.spellRow, { borderBottomColor: c.border + '55' }]}>
                     <TouchableOpacity style={styles.spellPrepToggle} disabled={spell.level === 0} onPress={() => togglePrepared.mutate({ id: spell.id, characterId: charId, current: spell.is_prepared })} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
-                      <Text style={[styles.prepIcon, { color: spell.is_prepared ? '#22C55E' : c.textFaint }]}>{spell.is_prepared ? '◆' : '◇'}</Text>
+                      <Text style={[styles.prepIcon, { color: spell.is_prepared ? c.success : c.textFaint }]}>{spell.is_prepared ? '◆' : '◇'}</Text>
                     </TouchableOpacity>
                     <View style={styles.spellInfo}>
                       <Text style={[styles.spellName, { color: c.text, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>{spell.name}</Text>
@@ -981,7 +981,7 @@ const styles = StyleSheet.create({
   desktopAvatar: { width: 160, height: 160 },
   desktopAvatarFallback: { width: 160, height: 160, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   desktopAvatarInitials: { fontSize: 48, fontWeight: '700' },
-  desktopHeroName: { fontSize: 52, fontWeight: '800', lineHeight: 56 },
+  desktopHeroName: { fontSize: 36, fontWeight: '600', lineHeight: 44 },
   desktopHeroSub: { fontSize: 20 },
   desktopXpTrack: { height: 6, borderRadius: 999, overflow: 'hidden', marginBottom: 6 },
   desktopXpFill: { height: 6, borderRadius: 999 },
@@ -990,16 +990,16 @@ const styles = StyleSheet.create({
   desktopStatCard: { borderWidth: 1, padding: SPACING.md, flex: 1, minHeight: 96 },
   desktopStatCardWide: { borderWidth: 1, padding: SPACING.md, flex: 1.35, minHeight: 96 },
   desktopStatLabel: { fontSize: 12, marginBottom: 8 },
-  desktopStatValue: { fontSize: 34, fontWeight: '700' },
+  desktopStatValue: { fontSize: 28, fontWeight: '700' },
   desktopHpTrack: { marginTop: 8, height: 5, borderRadius: 999, overflow: 'hidden' },
   desktopHpFill: { height: 5, borderRadius: 999 },
   desktopMainGrid: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.md },
   desktopLeftCol: { flex: 1, gap: SPACING.md },
   desktopTriRow: { flexDirection: 'row', gap: SPACING.md },
   desktopPanel: { borderWidth: 1, padding: SPACING.md, flex: 1, minHeight: 220 },
-  desktopPanelTitle: { fontSize: 28, fontWeight: '700', marginBottom: 10 },
+  desktopPanelTitle: { fontSize: 21, fontWeight: '700', marginBottom: 10 },
   desktopListRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 7 },
-  desktopListKey: { width: 38, fontSize: 18, fontWeight: '700' },
+  desktopListKey: { width: 44, flexShrink: 0, fontSize: 18, fontWeight: '700' },
   desktopListName: { flex: 1, fontSize: 16 },
   desktopListMuted: { fontSize: 12 },
   desktopListValue: { width: 52, fontSize: 22, fontWeight: '700', textAlign: 'right' },

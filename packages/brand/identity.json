@@ -1,0 +1,19 @@
+{
+  "name": "RuneChronicle",
+  "tagline": "Roll the dice. Write your legend.",
+  "attribution": "by TechCoeur",
+  "description": "A shared chronicle for your tabletop adventures. Gather your party, build your world, and write your legend.",
+  "palette": {
+    "arcaneBlack": "#20152F",
+    "royalPurple": "#533675",
+    "amethyst": "#9676C1",
+    "antiqueGold": "#D4B477",
+    "parchment": "#F5EFE3"
+  },
+  "mark": {
+    "outline": "M50 12 83 31 83 69 50 88 17 69 17 31Z",
+    "facets": "M50 12 32 40 68 40 50 12M17 31 32 40 17 69M83 31 68 40 83 69M17 69 37 70 50 88 63 70 83 69M32 40 37 70M68 40 63 70",
+    "rune": "M44 65V46L58 52 44 57M50 55 59 65",
+    "orbit": "M29 10A45 45 0 0 1 71 10M90 29A45 45 0 0 1 90 71M71 90A45 45 0 0 1 29 90M10 71A45 45 0 0 1 10 29"
+  }
+}

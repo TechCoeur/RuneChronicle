@@ -12,7 +12,7 @@ const SIDEBAR_BREAKPOINT = 768
 
 export default function AppLayout() {
   const { session } = useAuth()
-  const { theme } = useTheme()
+  const { theme, isDarkMode } = useTheme()
   const c = theme.colors
   const { width } = useWindowDimensions()
 
@@ -23,10 +23,11 @@ export default function AppLayout() {
 
   return (
     <ThemeBackground>
-      <StatusBar barStyle="light-content" backgroundColor={c.bg} />
+      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={c.bg} />
       <View style={[styles.root, showSidebar && styles.rootWide]}>
         {showSidebar && <AppSidebar />}
         <View style={styles.content}>
+          {!showSidebar && <AppHeader />}
           <Tabs
             tabBar={showSidebar ? () => null : (props) => <AppTabBar {...props} />}
             screenOptions={{ headerShown: false }}

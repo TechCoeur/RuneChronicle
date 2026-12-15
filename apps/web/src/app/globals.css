@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 @layer base {
+  :root { color-scheme: dark; --bg: 32 21 47; --surface: 40 30 57; --border: 89 70 105; --text: 245 239 227; --text-muted: 201 191 213; --primary: 118 84 156; --gold: 212 180 119; --gold-light: 233 212 170; --danger: 240 125 143; }
+  :root[data-theme="light"] { color-scheme: light; --bg: 245 239 227; --surface: 255 252 247; --border: 196 183 207; --text: 32 21 47; --text-muted: 96 82 105; --primary: 83 54 117; --gold: 118 85 30; --gold-light: 139 103 43; --danger: 179 46 66; }
+  :focus-visible { outline: 2px solid rgb(var(--gold)); outline-offset: 4px; }
+
   body {
     @apply bg-rune text-amber-100 font-body;
   }
@@ -22,11 +26,11 @@
 
 @layer components {
   .btn {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded border font-medium text-sm transition-all;
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg border font-medium text-sm transition-all;
   }
 
   .btn-primary {
-    @apply btn bg-gold text-rune border-gold hover:bg-gold-light hover:border-gold-light;
+    @apply btn bg-brand text-white border-brand hover:opacity-90;
   }
 
   .btn-ghost {

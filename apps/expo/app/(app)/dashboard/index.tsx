@@ -157,11 +157,11 @@ export default function DashboardScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.board, isDesktop ? styles.boardDesktop : styles.boardMobile]}>
-          <View style={styles.mainCol}>
+          <View style={[styles.mainCol, !isDesktop && styles.columnMobile]}>
             <View style={[styles.heroRow, isDesktop ? styles.heroRowDesktop : styles.heroRowMobile]}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.heroTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
-                  Welcome back to the tavern, adventurer.
+                  Your next chapter awaits.
                 </Text>
                 <Text style={[styles.heroSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>
                   Here&apos;s what&apos;s happening in your world today.
@@ -206,7 +206,7 @@ export default function DashboardScreen() {
                 colors={activeCampaignGradient as [string, string, string]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={[styles.card, styles.featureCard, { borderColor: c.border, borderRadius: b.lg }]}
+                style={[styles.card, !isDesktop && styles.columnMobile, styles.featureCard, { borderColor: c.border, borderRadius: b.lg }]}
               >
                 {activeCampaign?.image_url ? (
                   <Image
@@ -238,7 +238,7 @@ export default function DashboardScreen() {
                 </View>
               </LinearGradient>
 
-              <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+              <View style={[styles.card, !isDesktop && styles.columnMobile, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
                 <Text style={[styles.miniLabel, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>NEXT SESSION</Text>
                 <Text style={[styles.sessionDate, { color: c.text, fontFamily: theme.fonts.heading.family }]}>
                   {upcomingSession?.scheduled_at
@@ -260,12 +260,14 @@ export default function DashboardScreen() {
                 </TouchableOpacity>
               </View>
 
-              <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+              <View style={[styles.card, !isDesktop && styles.columnMobile, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
                 <Text style={[styles.miniLabel, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>QUICK ACTIONS</Text>
                 <View style={styles.quickStack}>
                   {QUICK_ACTIONS.map((action) => (
                     <TouchableOpacity
                       key={action.label}
+                      accessibilityRole="button"
+                      accessibilityLabel={action.label}
                       style={[styles.quickActionBtn, { borderColor: c.border + '77', backgroundColor: c.bg, borderRadius: b.md }]}
                       onPress={action.onPress}
                     >
@@ -276,7 +278,7 @@ export default function DashboardScreen() {
                 </View>
               </View>
 
-              <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+              <View style={[styles.card, !isDesktop && styles.columnMobile, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
                 <Text style={[styles.miniLabel, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>PLAYERS ONLINE</Text>
                 <Text style={[styles.onlineCount, { color: c.success, fontFamily: theme.fonts.heading.family }]}>
                   {onlineCount} / {Math.max(onlineCount, 5)}
@@ -300,7 +302,7 @@ export default function DashboardScreen() {
             </View>
 
             <View style={[styles.grid2, isDesktop ? styles.grid2Desktop : styles.grid2Mobile]}>
-              <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+              <View style={[styles.card, !isDesktop && styles.columnMobile, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
                 <View style={styles.cardHeaderRow}>
                   <Text style={[styles.sectionTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Recent Activity</Text>
                   <TouchableOpacity onPress={() => {
@@ -334,7 +336,7 @@ export default function DashboardScreen() {
                 </View>
               </View>
 
-              <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+              <View style={[styles.card, !isDesktop && styles.columnMobile, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
                 <View style={styles.cardHeaderRow}>
                   <Text style={[styles.sectionTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Upcoming Session</Text>
                   <TouchableOpacity
@@ -395,7 +397,7 @@ export default function DashboardScreen() {
                     />
                   ) : (
                     <LinearGradient
-                      colors={idx === 0 ? ['#2b1e46', '#161f3d'] : idx === 1 ? ['#213b36', '#1b2737'] : ['#3f1b24', '#1b202f']}
+                      colors={[c.panelAlt, c.panel]}
                       style={[styles.tileArt, { borderTopLeftRadius: b.lg, borderTopRightRadius: b.lg }]}
                     />
                   )}
@@ -410,7 +412,7 @@ export default function DashboardScreen() {
                 </TouchableOpacity>
               ))}
               {campaignCards.length === 0 && (
-                <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+                <View style={[styles.card, !isDesktop && styles.columnMobile, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
                   <Text style={[styles.featureSub, { color: c.textFaint, fontFamily: theme.fonts.body.family }]}>
                     No campaigns yet. Create your first world.
                   </Text>
@@ -420,14 +422,14 @@ export default function DashboardScreen() {
           </View>
 
             <View style={[styles.railCol, !isDesktop && styles.railColMobile]}>
-            <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+            <View style={[styles.card, !isDesktop && styles.columnMobile, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
               <View style={styles.cardHeaderRow}>
                 <Text style={[styles.sectionTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Combat Tracker</Text>
                 <TouchableOpacity
                   style={[styles.ghostBtnSmall, { borderColor: c.primary + '88', borderRadius: b.md }]}
                   onPress={() => router.push('/(app)/combat' as any)}
                 >
-                  <Text style={[styles.linkText, { color: c.primary, fontFamily: theme.fonts.caption.family }]}>
+                  <Text style={[styles.linkText, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>
                     {activeEncounter?.status === 'active' ? 'End Combat' : 'Open'}
                   </Text>
                 </TouchableOpacity>
@@ -451,7 +453,7 @@ export default function DashboardScreen() {
                           </Text>
                         </View>
                         <View style={[styles.hpTrack, { backgroundColor: c.border + '66' }]}>
-                          <View style={[styles.hpFill, { width: `${pct * 100}%` as any, backgroundColor: pct > 0.4 ? c.accent : '#ef4444' }]} />
+                          <View style={[styles.hpFill, { width: `${pct * 100}%` as any, backgroundColor: pct > 0.4 ? c.accent : c.danger }]} />
                         </View>
                       </View>
                     </View>
@@ -465,7 +467,7 @@ export default function DashboardScreen() {
               </View>
             </View>
 
-            <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
+            <View style={[styles.card, !isDesktop && styles.columnMobile, { borderColor: c.border, backgroundColor: c.surface, borderRadius: b.lg }]}>
               <View style={styles.cardHeaderRow}>
                 <Text style={[styles.sectionTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Quick Roll</Text>
                 <Ionicons name="chevron-down" size={16} color={c.textFaint} />
@@ -479,7 +481,7 @@ export default function DashboardScreen() {
                       style={[styles.dieTab, active && { borderBottomColor: c.primary, borderBottomWidth: 2 }]}
                       onPress={() => setSelectedDie(die)}
                     >
-                      <Text style={[styles.dieTabText, { color: active ? c.primary : c.textMuted, fontFamily: theme.fonts.caption.family }]}>{die}</Text>
+                      <Text style={[styles.dieTabText, { color: active ? c.accent : c.textMuted, fontFamily: theme.fonts.caption.family }]}>{die}</Text>
                     </TouchableOpacity>
                   )
                 })}
@@ -542,7 +544,7 @@ const styles = StyleSheet.create({
   heroRow: { gap: SPACING.md },
   heroRowDesktop: { flexDirection: 'row', alignItems: 'center' },
   heroRowMobile: { flexDirection: 'column' },
-  heroTitle: { fontSize: 36, fontWeight: '800' },
+  heroTitle: { fontSize: 28, fontWeight: '800' },
   heroSub: { fontSize: 14 },
   heroActions: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, paddingHorizontal: SPACING.sm, paddingVertical: 8 },
   heroActionsDesktop: { minWidth: 320, width: 360 },
@@ -563,17 +565,18 @@ const styles = StyleSheet.create({
   grid3: { gap: SPACING.md },
   grid3Desktop: { flexDirection: 'row' },
   grid3Mobile: { flexDirection: 'column' },
+  columnMobile: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   card: { borderWidth: 1, padding: SPACING.md, flex: 1, minWidth: 220 },
   featureCard: { padding: 0, overflow: 'hidden', minWidth: 300, flexDirection: 'row', minHeight: 220 },
   featureImage: { width: 86 },
   featureBody: { flex: 1, padding: SPACING.md, gap: 8 },
   miniLabel: { fontSize: 11, letterSpacing: 1.1 },
-  featureTitle: { fontSize: 30, fontWeight: '700' },
+  featureTitle: { fontSize: 23, fontWeight: '700' },
   featureSub: { fontSize: 13, lineHeight: 18 },
   primaryBtn: { marginTop: 10, alignItems: 'center', paddingVertical: 11, paddingHorizontal: 12 },
   btnText: { fontSize: 13, fontWeight: '700', letterSpacing: 0.5 },
   ghostBtn: { marginTop: 12, alignItems: 'center', borderWidth: 1, paddingVertical: 10, paddingHorizontal: 12 },
-  sessionDate: { fontSize: 34, fontWeight: '800', marginTop: 8 },
+  sessionDate: { fontSize: 24, fontWeight: '800', marginTop: 8 },
   quickStack: { gap: 8, marginTop: 10 },
   quickActionBtn: { flexDirection: 'row', gap: 8, alignItems: 'center', borderWidth: 1, paddingHorizontal: 10, paddingVertical: 10 },
   quickActionText: { fontSize: 13 },
@@ -582,7 +585,7 @@ const styles = StyleSheet.create({
   playerName: { fontSize: 13, flex: 1 },
   onlineDot: { width: 8, height: 8, borderRadius: 4, marginLeft: 8 },
   cardHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  sectionTitle: { fontSize: 28, fontWeight: '700' },
+  sectionTitle: { fontSize: 22, fontWeight: '700' },
   linkText: { fontSize: 12, letterSpacing: 0.9 },
   activityRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 10, borderBottomWidth: 1 },
   activityPrimary: { fontSize: 14, fontWeight: '600' },
@@ -596,7 +599,7 @@ const styles = StyleSheet.create({
   campaignTile: { flex: 1, borderWidth: 1, minWidth: 220, overflow: 'hidden' },
   tileArt: { height: 140 },
   tileBody: { padding: SPACING.md },
-  tileTitle: { fontSize: 30, fontWeight: '700' },
+  tileTitle: { fontSize: 24, fontWeight: '700' },
   tileMeta: { fontSize: 13, marginTop: 2 },
   ghostBtnSmall: { borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6 },
   combatantRow: { borderWidth: 1, paddingHorizontal: 10, paddingVertical: 10, flexDirection: 'row', gap: 8, alignItems: 'center' },

@@ -355,8 +355,8 @@ export default function EditCharacterScreen() {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.avatarActionBtn, { borderColor: c.primary + '66', borderRadius: b.md }]} onPress={handleGenerateAvatar}>
-                <Ionicons name="sparkles-outline" size={14} color={c.primary} />
-                <Text style={[styles.avatarActionText, { color: c.primary, fontFamily: theme.fonts.btn.family }]}>Generate from Prompt</Text>
+                <Ionicons name="sparkles-outline" size={14} color={c.accent} />
+                <Text style={[styles.avatarActionText, { color: c.accent, fontFamily: theme.fonts.btn.family }]}>Generate from Prompt</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.avatarActionBtn, { borderColor: c.border, borderRadius: b.md }]}

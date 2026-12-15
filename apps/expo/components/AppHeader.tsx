@@ -10,9 +10,12 @@ export function AppHeader() {
   return (
     <View style={[styles.container, { backgroundColor: c.surface, borderBottomColor: c.border + '55' }]}>
       <AppLogo size={36} showTitle={false} animate={false} />
+      <View>
       <Text style={[styles.name, { color: c.gem, fontFamily: theme.fonts.display.family }]}>
         RuneChronicle
       </Text>
+      <Text style={{ color: c.textMuted, fontSize: 10 }}>by TechCoeur</Text>
+      </View>
     </View>
   )
 }
@@ -28,7 +31,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 18,
-    fontWeight: '900',
-    letterSpacing: 2,
+    fontWeight: '600',
+    letterSpacing: 0.3,
   },
 })
