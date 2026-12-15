@@ -1,3 +1,4 @@
+import { BrandMark } from '@/components/BrandMark'
 import { useState } from 'react'
 import {
   View, Text, ScrollView, TouchableOpacity, Alert,
@@ -56,11 +57,11 @@ function OverviewTab({ id }: { id: string }) {
   return (
     <ScrollView contentContainerStyle={[styles.tabContent, { paddingBottom: 80 }]} showsVerticalScrollIndicator={false}>
       {/* Hero image placeholder */}
-      <View style={[styles.heroImage, { backgroundColor: '#14213d' }]}>
+      <View style={[styles.heroImage, { backgroundColor: c.panelAlt }]}>
         {campaign?.image_url ? (
           <Image source={{ uri: campaign.image_url }} style={styles.heroImageFill} />
         ) : (
-          <Ionicons name="book" size={48} color={'rgba(107,33,214,0.3)'} />
+          <BrandMark size={100} color={c.goldMid} facetColor={c.accent} />
         )}
       </View>
 

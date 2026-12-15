@@ -4,7 +4,7 @@ export const BRAND = identity
 export const BRAND_FONTS = {
   display: { family: 'Cinzel_600SemiBold', size: 32, weight: '600', letterSpacing: 0.5 },
   heading: { family: 'Cinzel_600SemiBold', size: 20, weight: '600', letterSpacing: 0.3 },
-  title: { family: 'Cinzel_600SemiBold', size: 15, weight: '600', letterSpacing: 0.2 },
+  title: { family: 'System', size: 15, weight: '600', letterSpacing: 0.2 },
   body: { family: 'System', size: 15, weight: '400', letterSpacing: 0 },
   caption: { family: 'System', size: 12, weight: '400', letterSpacing: 0.6 },
   btn: { family: 'System', size: 14, weight: '600', letterSpacing: 0.3 },
@@ -14,8 +14,8 @@ const p = identity.palette
 export const ARCANE_MODES = {
   dark: {
     colors: {
-      bg: p.arcaneBlack, bgDeep: '#17101F', surface: '#281E39', panel: '#302341', panelAlt: '#3B2C50',
-      overlay: 'rgba(32,21,47,0.92)', border: '#594669', borderHover: p.amethyst, borderGlow: p.amethyst,
+      bg: '#19151F', bgDeep: '#141019', surface: '#231C2D', panel: '#2C2337', panelAlt: '#372B45',
+      overlay: 'rgba(32,21,47,0.92)', border: '#51415F', borderHover: p.amethyst, borderGlow: p.amethyst,
       primary: '#76549C', primaryHover: '#68488D', primaryPress: p.royalPurple,
       secondary: p.amethyst, accent: '#C4ADE0', gem: p.parchment,
       text: p.parchment, textMuted: '#C9BFD5', textFaint: '#AB9EBB', textInverse: '#FFFFFF',

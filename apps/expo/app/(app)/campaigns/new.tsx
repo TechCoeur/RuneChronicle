@@ -1,36 +1,53 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   Alert,
-  ScrollView,
   KeyboardAvoidingView,
   Platform,
   Image,
-  ActivityIndicator,
   Switch,
 } from 'react-native'
 import { router } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
-import { useCreateCampaign, useUpdateCampaign, useUploadCampaignImage } from '@runechronicle/api'
-import { Ionicons } from '@expo/vector-icons'
+import {
+  useCreateCampaign,
+  useUpdateCampaign,
+  useUploadCampaignImage,
+} from '@runechronicle/api'
+import { useTheme } from '@/hooks/useTheme'
+import {
+  WorkspacePage,
+  PageHeading,
+  Surface,
+  ActionButton,
+  workspaceStyles,
+} from '@/components/workspace/WorkspaceUI'
 
 export default function NewCampaignScreen() {
+  const { theme } = useTheme()
+  const c = theme.colors
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [isPublicJoin, setIsPublicJoin] = useState(false)
   const [imageUri, setImageUri] = useState<string | null>(null)
   const [imageFilename, setImageFilename] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  // A failed cover upload can be retried without creating another campaign.
+  const createdId = useRef<string | null>(null)
+  const submittingRef = useRef(false)
   const createCampaign = useCreateCampaign()
   const updateCampaign = useUpdateCampaign()
-  const uploadCampaignImage = useUploadCampaignImage()
-
-  async function handlePickImage() {
-    const permResult = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (!permResult.granted) {
-      Alert.alert('Permission required', 'Please allow access to your photo library.')
+  const uploadImage = useUploadCampaignImage()
+  async function pickImage() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+    if (!permission.granted) {
+      Alert.alert(
+        'Permission required',
+        'Please allow access to your photo library.',
+      )
       return
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -39,155 +56,229 @@ export default function NewCampaignScreen() {
       quality: 0.85,
     })
     if (!result.canceled && result.assets[0]) {
-      const asset = result.assets[0]
-      setImageUri(asset.uri)
-      setImageFilename(asset.fileName ?? `campaign-${Date.now()}.jpg`)
+      setImageUri(result.assets[0].uri)
+      setImageFilename(
+        result.assets[0].fileName ?? `campaign-${Date.now()}.jpg`,
+      )
     }
   }
-
   async function handleCreate() {
-    if (!name.trim()) {
-      Alert.alert('Campaign name required', 'Give your campaign a name to proceed.')
-      return
-    }
-
+    if (submittingRef.current || !name.trim()) return
+    submittingRef.current = true
+    setSubmitting(true)
+    setError('')
     try {
-      const campaign = await createCampaign.mutateAsync({
-        name: name.trim(),
-        description: description.trim() || undefined,
-        settings: { join_mode: isPublicJoin ? 'public' : 'private' },
-      })
+      if (!createdId.current) {
+        const campaign = await createCampaign.mutateAsync({
+          name: name.trim(),
+          description: description.trim() || undefined,
+          settings: { join_mode: isPublicJoin ? 'public' : 'private' },
+        })
+        createdId.current = campaign.id
+      } else {
+        await updateCampaign.mutateAsync({
+          id: createdId.current,
+          input: {
+            name: name.trim(),
+            description: description.trim() || undefined,
+            settings: { join_mode: isPublicJoin ? 'public' : 'private' },
+          },
+        })
+      }
       if (imageUri && imageFilename) {
-        const imageUrl = await uploadCampaignImage.mutateAsync({
-          campaignId: campaign.id,
+        const imageUrl = await uploadImage.mutateAsync({
+          campaignId: createdId.current,
           uri: imageUri,
           filename: imageFilename,
         })
         await updateCampaign.mutateAsync({
-          id: campaign.id,
+          id: createdId.current,
           input: { image_url: imageUrl },
         })
       }
-      router.replace(`/(app)/campaigns/${campaign.id}`)
+      router.replace(`/(app)/campaigns/${createdId.current}`)
     } catch (err) {
-      Alert.alert('Error', (err as Error).message)
+      setError((err as Error).message)
+    } finally {
+      submittingRef.current = false
+      setSubmitting(false)
     }
   }
-
+  const field = [
+    workspaceStyles.field,
+    { color: c.text, borderColor: c.border, backgroundColor: c.bg },
+  ]
   return (
     <KeyboardAvoidingView
-      className="flex-1"
+      style={{ flex: 1, backgroundColor: c.bg }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="p-5"
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Back */}
-        <TouchableOpacity
-          className="flex-row items-center gap-2 mb-6"
-          onPress={() => router.back()}
+      <WorkspacePage>
+        <View
+          style={{ maxWidth: 760, width: '100%', gap: 24, alignSelf: 'center' }}
         >
-          <Text className="text-gold text-sm">← Back</Text>
-        </TouchableOpacity>
-
-        <Text className="text-parchment text-2xl font-bold mb-2">New Campaign</Text>
-        <Text className="text-parchment/50 text-sm mb-8">
-          Create a campaign and invite your party.
-        </Text>
-
-        {/* Name */}
-        <View className="mb-5">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Campaign Name *</Text>
-          <TextInput
-            className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20"
-            placeholder="The Lost Mines of Phandelver"
-            placeholderTextColor="rgba(245, 230, 200, 0.3)"
-            value={name}
-            onChangeText={setName}
-            maxLength={100}
+          <View style={{ alignSelf: 'flex-start' }}>
+            <ActionButton
+              label="Back to campaigns"
+              icon="arrow-back"
+              variant="quiet"
+              onPress={() => router.replace('/(app)/campaigns')}
+            />
+          </View>
+          <PageHeading
+            eyebrow="The beginning of a story"
+            title="New Campaign"
+            description="Name your world. You can invite your party and plan the first session next."
           />
-        </View>
-
-        {/* Description */}
-        <View className="mb-5">
-          <View className="flex-row items-center justify-between bg-white/5 rounded-lg border border-parchment/20 px-4 py-3">
-            <View className="flex-1 pr-3">
-              <Text className="text-parchment/80 text-sm font-medium">Public Join Mode</Text>
-              <Text className="text-parchment/50 text-xs mt-1">Anyone with your public URL/QR can join as a Player.</Text>
+          <Surface>
+            <View style={{ gap: 9 }}>
+              <Text style={{ color: c.text, fontWeight: '600', fontSize: 14 }}>
+                Campaign name <Text style={{ color: c.accent }}>*</Text>
+              </Text>
+              <TextInput
+                accessibilityLabel="Campaign name"
+                value={name}
+                onChangeText={setName}
+                maxLength={100}
+                placeholder="The Lost Mines of Phandelver"
+                placeholderTextColor={c.textFaint}
+                style={field}
+                editable={!submitting}
+              />
             </View>
-            <Switch
-              value={isPublicJoin}
-              onValueChange={setIsPublicJoin}
-              trackColor={{ false: 'rgba(245,230,200,0.25)', true: 'rgba(201,168,76,0.7)' }}
-              thumbColor={isPublicJoin ? '#f5e6c8' : '#ddd'}
+            <View style={{ gap: 9 }}>
+              <Text style={{ color: c.text, fontWeight: '600', fontSize: 14 }}>
+                Description{' '}
+                <Text style={{ color: c.textFaint, fontWeight: '400' }}>
+                  (optional)
+                </Text>
+              </Text>
+              <TextInput
+                accessibilityLabel="Campaign description"
+                value={description}
+                onChangeText={setDescription}
+                multiline
+                textAlignVertical="top"
+                maxLength={500}
+                placeholder="What kind of adventure awaits your party?"
+                placeholderTextColor={c.textFaint}
+                style={[field, { minHeight: 112 }]}
+                editable={!submitting}
+              />
+              <Text
+                style={{ color: c.textFaint, fontSize: 11, textAlign: 'right' }}
+              >
+                {description.length}/500
+              </Text>
+            </View>
+            <View style={{ gap: 12 }}>
+              <Text style={{ color: c.text, fontWeight: '600', fontSize: 14 }}>
+                Campaign cover{' '}
+                <Text style={{ color: c.textFaint, fontWeight: '400' }}>
+                  (optional)
+                </Text>
+              </Text>
+              {imageUri && (
+                <Image
+                  source={{ uri: imageUri }}
+                  style={{ height: 180, width: '100%', borderRadius: 10 }}
+                  resizeMode="cover"
+                />
+              )}
+              <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
+                <ActionButton
+                  label={imageUri ? 'Change cover' : 'Choose a cover image'}
+                  icon="image-outline"
+                  variant="secondary"
+                  disabled={submitting}
+                  onPress={() => void pickImage()}
+                />
+                {imageUri && (
+                  <ActionButton
+                    label="Remove cover"
+                    variant="quiet"
+                    disabled={submitting}
+                    onPress={() => {
+                      setImageUri(null)
+                      setImageFilename(null)
+                    }}
+                  />
+                )}
+              </View>
+            </View>
+          </Surface>
+          <Surface>
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}
+            >
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text
+                  style={{ color: c.text, fontWeight: '600', fontSize: 14 }}
+                >
+                  Let players join with a public link
+                </Text>
+                <Text
+                  style={{ color: c.textMuted, fontSize: 13, lineHeight: 21 }}
+                >
+                  {isPublicJoin
+                    ? 'Anyone with your campaign URL or QR code can join as a Player.'
+                    : 'Your campaign is invite only. You decide who joins your party.'}
+                </Text>
+              </View>
+              <Switch
+                accessibilityLabel="Public join mode"
+                value={isPublicJoin}
+                onValueChange={setIsPublicJoin}
+                disabled={submitting}
+                trackColor={{ false: c.border, true: c.primary }}
+                thumbColor={c.textInverse}
+              />
+            </View>
+          </Surface>
+          {!!error && (
+            <Surface>
+              <Text
+                accessibilityRole="alert"
+                style={{ color: c.danger, fontSize: 14 }}
+              >
+                {createdId.current
+                  ? `Your campaign was saved, but the final step failed: ${error}`
+                  : error}
+              </Text>
+              {createdId.current && (
+                <ActionButton
+                  label="Open saved campaign"
+                  variant="secondary"
+                  onPress={() =>
+                    router.replace(`/(app)/campaigns/${createdId.current}`)
+                  }
+                />
+              )}
+            </Surface>
+          )}
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'flex-end',
+              gap: 12,
+            }}
+          >
+            <ActionButton
+              label="Cancel"
+              variant="quiet"
+              disabled={submitting}
+              onPress={() => router.replace('/(app)/campaigns')}
+            />
+            <ActionButton
+              label={createdId.current ? 'Finish setup' : 'Create Campaign'}
+              icon="arrow-forward"
+              disabled={!name.trim()}
+              busy={submitting}
+              onPress={() => void handleCreate()}
             />
           </View>
         </View>
-
-        {/* Description */}
-        <View className="mb-5">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Campaign Cover</Text>
-          <TouchableOpacity
-            className="bg-white/5 rounded-xl border border-parchment/20 border-dashed items-center justify-center py-6"
-            onPress={handlePickImage}
-          >
-            {imageUri ? (
-              <View className="w-full items-center">
-                <Image
-                  source={{ uri: imageUri }}
-                  className="w-full rounded-lg"
-                  style={{ height: 180, resizeMode: 'cover' }}
-                />
-                <Text className="text-gold text-sm mt-3">Tap to change image</Text>
-              </View>
-            ) : (
-              <View className="items-center gap-2">
-                <Ionicons name="image-outline" size={36} color="rgba(245,230,200,0.3)" />
-                <Text className="text-parchment/50 text-sm">Choose from Library</Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        </View>
-
-        {/* Description */}
-        <View className="mb-8">
-          <Text className="text-parchment/70 text-sm mb-2 font-medium">Description</Text>
-          <TextInput
-            className="bg-white/10 text-parchment rounded-lg px-4 py-3 text-base border border-parchment/20 min-h-[100]"
-            placeholder="A brief description of your campaign…"
-            placeholderTextColor="rgba(245, 230, 200, 0.3)"
-            value={description}
-            onChangeText={setDescription}
-            multiline
-            textAlignVertical="top"
-            maxLength={500}
-          />
-          <Text className="text-parchment/30 text-xs mt-1 text-right">
-            {description.length}/500
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          className={`rounded-lg py-4 items-center ${
-            createCampaign.isPending || updateCampaign.isPending || uploadCampaignImage.isPending || !name.trim() ? 'bg-gold/40' : 'bg-gold'
-          }`}
-          onPress={handleCreate}
-          disabled={createCampaign.isPending || updateCampaign.isPending || uploadCampaignImage.isPending || !name.trim()}
-        >
-          {createCampaign.isPending || updateCampaign.isPending || uploadCampaignImage.isPending ? (
-            <View className="flex-row items-center gap-2">
-              <ActivityIndicator color="#1a0a2e" size="small" />
-              <Text className="text-ink font-bold text-base">
-                {uploadCampaignImage.isPending ? 'Uploading…' : 'Creating…'}
-              </Text>
-            </View>
-          ) : (
-            <Text className="text-ink font-bold text-base">Create Campaign</Text>
-          )}
-        </TouchableOpacity>
-      </ScrollView>
+      </WorkspacePage>
     </KeyboardAvoidingView>
   )
 }
