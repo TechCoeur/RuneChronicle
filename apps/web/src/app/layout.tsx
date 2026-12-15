@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import { Header } from '@/components/Header'
+import { TechCoeurEndorsement } from '@/components/TechCoeurEndorsement'
 
 export const metadata: Metadata = {
   title: { default: 'Community — RuneChronicle', template: '%s | RuneChronicle Community' },
@@ -16,8 +17,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="flex-1 max-w-5xl mx-auto w-full px-4 py-8">
           {children}
         </main>
-        <footer className="border-t border-rune-border text-center py-6 text-muted text-sm">
-          RuneChronicle Community · by TechCoeur · Roll the dice. Write your legend.
+        <footer className="border-t border-rune-border flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-4 text-muted text-sm">
+          <span>RuneChronicle Community</span>
+          <TechCoeurEndorsement />
+          <span>Roll the dice. Write your legend.</span>
         </footer>
       </body>
     </html>

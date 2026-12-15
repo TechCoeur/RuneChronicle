@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Switch } from 're
 import { router, useSegments } from 'expo-router'
 import { useAuth, signOut } from '@runechronicle/api'
 import { AppLogo } from '@/components/AppLogo'
+import { TechCoeurEndorsement } from '@/components/TechCoeurEndorsement'
 import { Ionicons } from '@expo/vector-icons'
 import { BRAND } from '@/constants/brand'
 import { useTheme } from '@/hooks/useTheme'
@@ -44,7 +45,7 @@ export function AppSidebar() {
         <AppLogo size={32} showTitle={false} animate={false} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.appName, { color: c.text, fontFamily: theme.fonts.display.family }]}>{BRAND.name}</Text>
-          <Text style={{ color: c.textMuted, fontSize: 10, marginTop: 4 }}>{BRAND.attribution}</Text>
+          <View style={{ marginTop: 4 }}><TechCoeurEndorsement compact /></View>
         </View>
       </View>
 
