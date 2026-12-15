@@ -1,11 +1,13 @@
+import { useTheme } from '@/hooks/useTheme'
 import { Stack } from 'expo-router'
 
 export default function AuthLayout() {
+  const { theme } = useTheme()
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: '#1a0a2e' },
+        contentStyle: { backgroundColor: theme.colors.bg },
       }}
     />
   )

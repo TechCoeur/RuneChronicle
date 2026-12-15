@@ -1,5 +1,7 @@
 'use client'
 
+import { BrandMark } from './BrandMark'
+import { ThemeToggle } from './ThemeToggle'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -24,15 +26,16 @@ export function Header() {
 
   return (
     <header className="border-b border-rune-border bg-rune-surface sticky top-0 z-50">
-      <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+      <div className="max-w-5xl mx-auto px-4 min-h-16 py-3 flex flex-wrap items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2 no-underline group">
-          <span className="text-gold text-xl font-display">⚔</span>
+          <BrandMark />
           <span className="font-display text-amber-100 group-hover:text-gold transition-colors">
-            RuneChronicle Community
+            RuneChronicle <span className="block text-xs text-muted font-body">Community · by TechCoeur</span>
           </span>
         </Link>
 
         <nav className="flex items-center gap-3 text-sm">
+          <ThemeToggle />
           <Link href="/search" className="text-muted hover:text-amber-200 transition-colors">
             Search
           </Link>

@@ -1,9 +1,14 @@
 import { useState } from 'react'
 import { View, Text, TextInput, Alert, TouchableOpacity } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
+import { AppLogo } from '@/components/AppLogo'
+import { AppButton } from '@/components/AppButton'
+import { useTheme } from '@/hooks/useTheme'
 import { verifyOtp, signInWithMagicLink } from '@runechronicle/api'
 
 export default function VerifyScreen() {
+  const { theme } = useTheme()
+  const c = theme.colors
   const { email } = useLocalSearchParams<{ email: string }>()
   const [otp, setOtp] = useState('')
   const [loading, setLoading] = useState(false)
@@ -36,53 +41,24 @@ export default function VerifyScreen() {
   }
 
   return (
-    <View className="flex-1 bg-ink justify-center px-6">
-      <View className="items-center mb-10">
-        <Text className="text-5xl mb-4">✉️</Text>
-        <Text className="text-parchment text-2xl font-bold text-center">Check your email</Text>
-        <Text className="text-parchment/60 text-sm text-center mt-2">
-          We sent a magic link and 6-digit code to{'\n'}
-          <Text className="text-gold">{email}</Text>
-        </Text>
+    <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: 'center', padding: 24 }}>
+      <View style={{ width: '100%', maxWidth: 440, alignSelf: 'center', gap: 20 }}>
+        <AppLogo size={80} />
+        <Text accessibilityRole="header" style={{ color: c.text, fontFamily: theme.fonts.heading.family, fontSize: 26, textAlign: 'center' }}>Check your email</Text>
+        <Text style={{ color: c.textMuted, textAlign: 'center', lineHeight: 24 }}>We sent a magic link and 6-digit code to{'\n'}{email}</Text>
+        <TextInput accessibilityLabel="6-digit verification code"
+          style={{ backgroundColor: c.surface, color: c.text, textAlign: 'center', fontSize: 28, letterSpacing: 8, borderRadius: 10, padding: 16, borderWidth: 1, borderColor: c.border }}
+          placeholder="000000" placeholderTextColor={c.textFaint} value={otp}
+          onChangeText={(t) => setOtp(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
+        <AppButton label="Verify Code" onPress={handleVerify} loading={loading} disabled={loading} fullWidth size="lg" />
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
+          <Text style={{ color: c.textMuted }}>Didn't receive it?</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={handleResend} disabled={resent}>
+            <Text style={{ color: resent ? c.textMuted : c.accent }}>{resent ? 'Sent!' : 'Resend'}</Text>
+          </TouchableOpacity>
+        </View>
+        <AppButton label="← Back to sign in" variant="ghost" onPress={() => router.back()} />
       </View>
-
-      <TextInput
-        className="bg-white/10 text-parchment text-center text-3xl tracking-widest rounded-lg px-4 py-4 border border-parchment/20 mb-4"
-        placeholder="000000"
-        placeholderTextColor="rgba(245, 230, 200, 0.3)"
-        value={otp}
-        onChangeText={(t) => setOtp(t.replace(/\D/g, '').slice(0, 6))}
-        keyboardType="number-pad"
-        maxLength={6}
-      />
-
-      <TouchableOpacity
-        className={`rounded-lg py-4 items-center ${
-          loading ? 'bg-gold/50' : 'bg-gold'
-        }`}
-        onPress={handleVerify}
-        disabled={loading}
-      >
-        <Text className="text-ink font-bold text-base">
-          {loading ? 'Verifying…' : 'Verify Code'}
-        </Text>
-      </TouchableOpacity>
-
-      <View className="flex-row justify-center mt-6 gap-2">
-        <Text className="text-parchment/40 text-sm">Didn't receive it?</Text>
-        <TouchableOpacity onPress={handleResend} disabled={resent}>
-          <Text className={`text-sm ${resent ? 'text-parchment/40' : 'text-gold'}`}>
-            {resent ? 'Sent!' : 'Resend'}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <TouchableOpacity
-        className="mt-4 items-center"
-        onPress={() => router.back()}
-      >
-        <Text className="text-parchment/40 text-sm">← Back to sign in</Text>
-      </TouchableOpacity>
     </View>
   )
 }

@@ -1,21 +1,16 @@
 import 'react-native-url-polyfill/auto'
 import '../global.css'
-import { useEffect } from 'react'
-import { Platform } from 'react-native'
+import { useEffect, useState } from 'react'
+import { Platform, View, ActivityIndicator } from 'react-native'
 import { Stack, useRouter, useSegments } from 'expo-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import * as SplashScreen from 'expo-splash-screen'
 import { useFonts } from 'expo-font'
-import { CinzelDecorative_400Regular, CinzelDecorative_700Bold, CinzelDecorative_900Black } from '@expo-google-fonts/cinzel-decorative'
 import { Cinzel_400Regular, Cinzel_600SemiBold, Cinzel_700Bold } from '@expo-google-fonts/cinzel'
-import { IMFellEnglish_400Regular } from '@expo-google-fonts/im-fell-english'
-import { MedievalSharp_400Regular } from '@expo-google-fonts/medievalsharp'
-import { SortsMillGoudy_400Regular } from '@expo-google-fonts/sorts-mill-goudy'
-import { Almendra_400Regular, Almendra_700Bold } from '@expo-google-fonts/almendra'
-import { AlmendraDisplay_400Regular } from '@expo-google-fonts/almendra-display'
-import { Philosopher_400Regular, Philosopher_700Bold } from '@expo-google-fonts/philosopher'
-import { UncialAntiqua_400Regular } from '@expo-google-fonts/uncial-antiqua'
 import { AuthProvider, useAuthContext } from '@/components/AuthProvider'
+import { BrandMark } from '@/components/BrandMark'
+import { BRAND } from '@/constants/brand'
+import Head from 'expo-router/head'
 import { ThemeProvider } from '@/hooks/useTheme'
 import { useCampaigns } from '@runechronicle/api'
 
@@ -31,28 +26,25 @@ const queryClient = new QueryClient({
 })
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
-    CinzelDecorative_400Regular,
-    CinzelDecorative_700Bold,
-    CinzelDecorative_900Black,
-    Cinzel_400Regular,
-    Cinzel_600SemiBold,
-    Cinzel_700Bold,
-    IMFellEnglish_400Regular,
-    MedievalSharp_400Regular,
-    SortsMillGoudy_400Regular,
-    Almendra_400Regular,
-    Almendra_700Bold,
-    AlmendraDisplay_400Regular,
-    Philosopher_400Regular,
-    Philosopher_700Bold,
-    UncialAntiqua_400Regular,
-  })
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => { setMounted(true) }, [])
+  const [fontsLoaded] = useFonts({ Cinzel_400Regular, Cinzel_600SemiBold, Cinzel_700Bold })
 
-  if (!fontsLoaded) return null
+  // Authenticated SPA screens use stored theme and viewport dimensions. Render
+  // the same branded shell on the server and first client pass before reading them.
+  if (!mounted || !fontsLoaded) return (
+    <>
+      <Head><title>{`${BRAND.name} — ${BRAND.tagline}`}</title></Head>
+      <View style={{ flex: 1, backgroundColor: BRAND.palette.arcaneBlack, alignItems: 'center', justifyContent: 'center', gap: 24 }}>
+        <BrandMark size={88} />
+        <ActivityIndicator color={BRAND.palette.antiqueGold} accessibilityLabel="Loading RuneChronicle" />
+      </View>
+    </>
+  )
 
   return (
     <ThemeProvider>
+      <Head><title>{`${BRAND.name} — ${BRAND.tagline}`}</title></Head>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <RootStack />

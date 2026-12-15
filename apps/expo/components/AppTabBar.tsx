@@ -33,14 +33,14 @@ export function AppTabBar({ state, navigation }: BottomTabBarProps) {
           }
 
           return (
-            <TouchableOpacity key={route.key} style={styles.tab} onPress={onPress} activeOpacity={0.7}>
+            <TouchableOpacity key={route.key} accessibilityRole="tab" accessibilityLabel={config.label} accessibilityState={{ selected: isFocused }} style={styles.tab} onPress={onPress} activeOpacity={0.7}>
               <Ionicons
                 name={isFocused ? config.iconActive : config.icon}
                 size={22}
-                color={isFocused ? c.primary : c.textMuted}
+                color={isFocused ? c.accent : c.textMuted}
               />
               <Text
-                style={[styles.label, { color: isFocused ? c.primary : c.textMuted, fontFamily: theme.fonts.caption.family }]}
+                style={[styles.label, { color: isFocused ? c.accent : c.textMuted, fontFamily: theme.fonts.caption.family }]}
                 numberOfLines={1}
               >
                 {config.label}

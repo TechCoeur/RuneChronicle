@@ -1,15 +1,18 @@
 import { useState } from 'react'
-import { View, Text, TextInput, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native'
+import { View, Text, TextInput, KeyboardAvoidingView, Platform, StyleSheet, ScrollView, TouchableOpacity, useWindowDimensions } from 'react-native'
 import { router } from 'expo-router'
 import { signInWithGoogle, signInWithFacebook, signInWithMagicLink } from '@runechronicle/api'
 import { ThemeBackground } from '@/components/backgrounds/ThemeBackground'
 import { AppButton } from '@/components/AppButton'
 import { AppLogo } from '@/components/AppLogo'
 import { useTheme } from '@/hooks/useTheme'
-import { SPACING } from '@/constants/designTokens'
+import { BRAND } from '@/constants/brand'
+import { BrandMark } from '@/components/BrandMark'
 
 export default function SignInScreen() {
-  const { theme } = useTheme()
+  const { theme, isDarkMode, toggleDarkMode } = useTheme()
+  const { width } = useWindowDimensions()
+  const wide = width >= 900
   const c = theme.colors, b = theme.borders
 
   const [email, setEmail] = useState('')
@@ -45,24 +48,40 @@ export default function SignInScreen() {
     <ThemeBackground>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
 
-        {/* ── Hero ── */}
-        <View style={styles.hero}>
-          <AppLogo size={120} showTitle={false} animate />
-          <Text style={[styles.appTitle, { color: c.gem, fontFamily: theme.fonts.display.family }]}>
-            RuneChronicle
-          </Text>
-          <Text style={[styles.appSub, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
-            Tome of the Adventurer
-          </Text>
-        </View>
-
-        {/* ── Rune divider ── */}
-        <View style={styles.runeRow}>
-          <View style={[styles.runeLine, { backgroundColor: c.border }]} />
-          <Text style={[styles.runeGlyph, { color: c.goldMid }]}>{theme.dividerGlyph}</Text>
-          <View style={[styles.runeLine, { backgroundColor: c.border }]} />
-        </View>
-
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.topbar}>
+            <View style={styles.brandRow}>
+              <AppLogo size={40} showTitle={false} animate={false} />
+              <View>
+                <Text style={{ color: c.text, fontFamily: theme.fonts.display.family, fontSize: 18 }}>{BRAND.name}</Text>
+                <Text style={{ color: c.textMuted, fontSize: 11, marginTop: 2 }}>{BRAND.attribution}</Text>
+              </View>
+            </View>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Switch to ${isDarkMode ? 'light' : 'dark'} mode`}
+              onPress={toggleDarkMode} style={[styles.modeToggle, { borderColor: c.border, backgroundColor: c.surface }]}>
+              <Text style={{ color: c.textMuted }}>{isDarkMode ? '☀  Light' : '☾  Dark'}</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.main, wide && styles.mainWide]}>
+            <View style={[styles.hero, wide && styles.heroWide]}>
+              <Text style={[styles.eyebrow, { color: c.goldMid }]}>YOUR TABLE. YOUR WORLD. YOUR STORY.</Text>
+              <View style={styles.heroMark}><BrandMark size={wide ? 180 : 100} color={c.goldMid} facetColor={c.accent} /></View>
+              <Text accessibilityRole="header" style={[styles.headline, { color: c.text, fontFamily: theme.fonts.display.family, fontSize: wide ? 48 : 32, lineHeight: wide ? 62 : 42 }]}>
+                Roll the dice.{'\n'}Write your legend.
+              </Text>
+              <Text style={[styles.description, { color: c.textMuted }]}>
+                A shared chronicle for your tabletop adventures. Keep your campaigns, characters, and stories together — wherever your party gathers.
+              </Text>
+              <View style={[styles.features, { borderTopColor: c.border }]}>
+                {['Campaign journals', 'Character sheets', 'Dice & encounters'].map((label) => (
+                  <Text key={label} style={{ color: c.textMuted, fontSize: 12 }}>✦  {label}</Text>
+                ))}
+              </View>
+            </View>
+            <View style={[styles.authCard, { backgroundColor: c.surface, borderColor: c.border }]}>
+              <Text style={[styles.eyebrow, { color: c.goldMid }]}>THE NEXT CHAPTER</Text>
+              <Text accessibilityRole="header" style={[styles.formTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Welcome, adventurer.</Text>
+              <Text style={[styles.formSub, { color: c.textMuted }]}>Sign in or create your account to join the story.</Text>
         {/* ── Auth panel ── */}
         <View style={styles.panel}>
 
@@ -91,7 +110,7 @@ export default function SignInScreen() {
             <View style={[styles.orLine, { backgroundColor: c.border }]} />
           </View>
 
-          {/* Email */}
+          <Text style={[styles.emailLabel, { color: c.textMuted }]}>Email address</Text>
           <TextInput
             style={[styles.input, {
               color: c.text,
@@ -100,7 +119,8 @@ export default function SignInScreen() {
               backgroundColor: c.surface,
               fontFamily: theme.fonts.body.family,
             }]}
-            placeholder="your@email.com"
+            accessibilityLabel="Email address"
+            placeholder="you@example.com"
             placeholderTextColor={c.textFaint}
             value={email}
             onChangeText={(t) => { setEmail(t); clearError() }}
@@ -112,7 +132,7 @@ export default function SignInScreen() {
           />
 
           <AppButton
-            variant="gold" size="lg" fullWidth
+            variant="primary" size="lg" fullWidth
             label={sent ? '✓ Check your inbox' : 'Send Magic Link'}
             icon="✦"
             onPress={handleMagicLink}
@@ -127,8 +147,14 @@ export default function SignInScreen() {
           )}
         </View>
 
-        {/* Footer runes */}
-        <Text style={[styles.footerRunes, { color: c.textFaint }]}>{theme.headerLine}</Text>
+              <Text style={[styles.authNote, { color: c.textFaint }]}>No password to remember. Just a little magic.</Text>
+            </View>
+          </View>
+          <View style={[styles.footer, { borderTopColor: c.border }]}>
+            <Text style={{ color: c.textMuted, fontSize: 12 }}>RuneChronicle · {BRAND.attribution}</Text>
+            <Text style={{ color: c.textFaint, fontSize: 12 }}>Every adventure deserves a story.</Text>
+          </View>
+        </ScrollView>
 
       </KeyboardAvoidingView>
     </ThemeBackground>
@@ -136,21 +162,33 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex:        { flex: 1 },
-  hero:        { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACING.sm, paddingTop: SPACING.xxxl },
-  appTitle:    { fontSize: 28, fontWeight: '900', letterSpacing: 3, textAlign: 'center', marginTop: SPACING.sm },
-  appSub:      { fontSize: 10, letterSpacing: 4, textTransform: 'uppercase', textAlign: 'center' },
-  runeRow:     { flexDirection: 'row', alignItems: 'center', marginHorizontal: SPACING.xl, marginVertical: SPACING.md },
-  runeLine:    { flex: 1, height: 1 },
-  runeGlyph:   { fontSize: 18, marginHorizontal: SPACING.md },
-  panel:       { paddingHorizontal: SPACING.xl, paddingBottom: SPACING.xl, gap: SPACING.md },
-  socialRow:   { flexDirection: 'row', gap: SPACING.md },
-  orRow:       { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
-  orLine:      { flex: 1, height: 1 },
-  orText:      { fontSize: 11, letterSpacing: 1 },
-  input:       { borderWidth: 1, paddingHorizontal: SPACING.lg, paddingVertical: 14, fontSize: 15 },
-  errorBanner: { borderWidth: 1, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm },
-  errorText:   { fontSize: 13, textAlign: 'center' },
-  sentNote:    { fontSize: 11, textAlign: 'center', letterSpacing: 0.5, marginTop: -SPACING.xs },
-  footerRunes: { fontSize: 12, letterSpacing: 8, textAlign: 'center', paddingBottom: SPACING.xl },
+  flex: { flex: 1 },
+  scroll: { flexGrow: 1, width: '100%', maxWidth: 1280, alignSelf: 'center', paddingHorizontal: 24 },
+  topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 24, gap: 12 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
+  modeToggle: { paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderRadius: 8 },
+  main: { flex: 1, justifyContent: 'center', gap: 32, paddingVertical: 32 },
+  mainWide: { flexDirection: 'row', alignItems: 'center', gap: 72, paddingVertical: 56 },
+  hero: { alignItems: 'flex-start', gap: 18 },
+  heroWide: { flex: 1 },
+  heroMark: { alignSelf: 'flex-start', marginLeft: -10 },
+  eyebrow: { fontSize: 10, letterSpacing: 2, fontWeight: '600' },
+  headline: { letterSpacing: -0.5 },
+  description: { maxWidth: 480, fontSize: 16, lineHeight: 26 },
+  features: { flexDirection: 'row', flexWrap: 'wrap', gap: 18, paddingTop: 24, borderTopWidth: 1, marginTop: 8 },
+  authCard: { width: '100%', maxWidth: 440, alignSelf: 'center', borderWidth: 1, borderRadius: 16, padding: 24 },
+  formTitle: { fontSize: 25, marginTop: 12, lineHeight: 34 },
+  formSub: { fontSize: 14, lineHeight: 22, marginTop: 8, marginBottom: 28 },
+  panel: { gap: 14 },
+  socialRow: { flexDirection: 'row', gap: 12 },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 6 },
+  orLine: { flex: 1, height: 1 },
+  orText: { fontSize: 11 },
+  emailLabel: { fontSize: 12, marginBottom: -6 },
+  input: { borderWidth: 1, paddingHorizontal: 16, paddingVertical: 14, fontSize: 15 },
+  errorBanner: { borderWidth: 1, padding: 12 },
+  errorText: { fontSize: 13, textAlign: 'center' },
+  sentNote: { fontSize: 12, textAlign: 'center', lineHeight: 18 },
+  authNote: { fontSize: 11, textAlign: 'center', marginTop: 20, lineHeight: 18 },
+  footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, paddingVertical: 24, borderTopWidth: 1 },
 })

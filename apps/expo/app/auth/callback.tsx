@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react'
 import { View, Text, ActivityIndicator, TouchableOpacity } from 'react-native'
 import { router } from 'expo-router'
+import { AppLogo } from '@/components/AppLogo'
+import { AppButton } from '@/components/AppButton'
+import { useTheme } from '@/hooks/useTheme'
 import { supabase } from '@runechronicle/api'
 
 export default function AuthCallback() {
+  const { theme } = useTheme()
+  const c = theme.colors
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -65,21 +70,17 @@ export default function AuthCallback() {
   }, [])
 
   return (
-    <View className="flex-1 bg-ink items-center justify-center gap-4 px-8">
+    <View style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center', gap: 24, padding: 32 }}>
+      <AppLogo size={80} />
       {error ? (
         <>
-          <Text className="text-red-400 text-base text-center">{error}</Text>
-          <TouchableOpacity
-            className="mt-4 bg-gold/20 border border-gold/40 rounded-lg px-6 py-3"
-            onPress={() => router.replace('/(auth)/sign-in')}
-          >
-            <Text className="text-gold text-sm font-semibold">Back to Sign In</Text>
-          </TouchableOpacity>
+          <Text style={{ color: c.danger, fontSize: 16, textAlign: 'center', maxWidth: 440 }}>{error}</Text>
+          <AppButton label="Back to Sign In" variant="secondary" onPress={() => router.replace('/(auth)/sign-in')} />
         </>
       ) : (
         <>
-          <ActivityIndicator color="#c9a84c" size="large" />
-          <Text className="text-parchment/60 text-base">Signing you in…</Text>
+          <ActivityIndicator color={c.goldMid} size="large" />
+          <Text style={{ color: c.textMuted, fontSize: 16 }}>Signing you in…</Text>
         </>
       )}
     </View>

@@ -229,7 +229,7 @@ export default function ProfileScreen() {
   if (!session) {
     return (
       <View style={[styles.centered, { backgroundColor: c.bg }]}>
-        <ActivityIndicator color={c.primary} />
+        <ActivityIndicator color={c.accent} />
       </View>
     )
   }
@@ -273,7 +273,7 @@ export default function ProfileScreen() {
                     styles.tabLabel,
                     !isDesktop && styles.tabLabelMobile,
                     {
-                      color: active ? c.primary : c.textMuted,
+                      color: active ? c.accent : c.textMuted,
                       borderBottomColor: active ? c.primary : 'transparent',
                       fontFamily: theme.fonts.body.family,
                     },
@@ -326,7 +326,7 @@ export default function ProfileScreen() {
                     {effectiveAvatarUrl ? (
                       <Image source={{ uri: effectiveAvatarUrl }} style={styles.avatarImg} />
                     ) : (
-                      <Text style={[styles.avatarInitial, { color: c.primary, fontFamily: theme.fonts.display.family }]}>{initials}</Text>
+                      <Text style={[styles.avatarInitial, { color: c.accent, fontFamily: theme.fonts.display.family }]}>{initials}</Text>
                     )}
                   </View>
                   <TouchableOpacity
@@ -343,8 +343,8 @@ export default function ProfileScreen() {
                     style={[styles.ghostBtn, { borderColor: c.primary + '66', borderRadius: b.md }]}
                     onPress={handleGenerateAvatar}
                   >
-                    <Ionicons name="sparkles-outline" size={14} color={c.primary} />
-                    <Text style={[styles.ghostBtnText, { color: c.primary, fontFamily: theme.fonts.btn.family }]}>Generate D&D Avatar</Text>
+                    <Ionicons name="sparkles-outline" size={14} color={c.accent} />
+                    <Text style={[styles.ghostBtnText, { color: c.accent, fontFamily: theme.fonts.btn.family }]}>Generate D&D Avatar</Text>
                   </TouchableOpacity>
                   <Text style={[styles.smallNote, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>JPG, PNG or GIF. Max 2MB.</Text>
                   <Text style={[styles.label, { color: c.textMuted, fontFamily: theme.fonts.caption.family, marginTop: 6 }]}>Default Avatars</Text>
@@ -456,7 +456,7 @@ export default function ProfileScreen() {
                   {effectiveAvatarUrl ? (
                     <Image source={{ uri: effectiveAvatarUrl }} style={styles.previewAvatarImage} />
                   ) : (
-                    <Text style={[styles.avatarInitial, { color: c.primary, fontFamily: theme.fonts.display.family }]}>{initials}</Text>
+                    <Text style={[styles.avatarInitial, { color: c.accent, fontFamily: theme.fonts.display.family }]}>{initials}</Text>
                   )}
                 </View>
                 <View style={{ flex: 1 }}>
@@ -515,7 +515,7 @@ export default function ProfileScreen() {
                     >
                       <View style={[styles.themeSwatch, { backgroundColor: opt.swatch, borderRadius: b.sm }]} />
                       <Text style={[styles.themeLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>{opt.label}</Text>
-                      {selected ? <Ionicons name="checkmark-circle" size={15} color={c.primary} /> : null}
+                      {selected ? <Ionicons name="checkmark-circle" size={15} color={c.accent} /> : null}
                     </TouchableOpacity>
                   )
                 })}
@@ -527,15 +527,15 @@ export default function ProfileScreen() {
                   style={[styles.modeBtn, isDarkMode && { backgroundColor: c.primary + '20' }]}
                   onPress={() => setDarkMode(true)}
                 >
-                  <Ionicons name="moon-outline" size={14} color={isDarkMode ? c.primary : c.textMuted} />
-                  <Text style={[styles.modeText, { color: isDarkMode ? c.primary : c.textMuted, fontFamily: theme.fonts.body.family }]}>Dark</Text>
+                  <Ionicons name="moon-outline" size={14} color={isDarkMode ? c.accent : c.textMuted} />
+                  <Text style={[styles.modeText, { color: isDarkMode ? c.accent : c.textMuted, fontFamily: theme.fonts.body.family }]}>Dark</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.modeBtn, !isDarkMode && { backgroundColor: c.primary + '20' }]}
                   onPress={() => setDarkMode(false)}
                 >
-                  <Ionicons name="sunny-outline" size={14} color={!isDarkMode ? c.primary : c.textMuted} />
-                  <Text style={[styles.modeText, { color: !isDarkMode ? c.primary : c.textMuted, fontFamily: theme.fonts.body.family }]}>Light</Text>
+                  <Ionicons name="sunny-outline" size={14} color={!isDarkMode ? c.accent : c.textMuted} />
+                  <Text style={[styles.modeText, { color: !isDarkMode ? c.accent : c.textMuted, fontFamily: theme.fonts.body.family }]}>Light</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -583,7 +583,7 @@ export default function ProfileScreen() {
               <View style={styles.subscriptionHead}>
                 <Text style={[styles.cardTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Subscription</Text>
                 <View style={[styles.comingSoonChip, { backgroundColor: c.primary + '22', borderRadius: b.full }]}>
-                  <Text style={[styles.comingSoonText, { color: c.primary, fontFamily: theme.fonts.caption.family }]}>Coming Soon</Text>
+                  <Text style={[styles.comingSoonText, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>Coming Soon</Text>
                 </View>
               </View>
               <Text style={[styles.cardSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>Unlock powerful features and support development.</Text>

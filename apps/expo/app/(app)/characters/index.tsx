@@ -155,7 +155,7 @@ export default function CharactersScreen() {
   if (isLoading) {
     return (
       <View style={[styles.centered, { backgroundColor: c.bg }]}>
-        <ActivityIndicator color={c.primary} />
+        <ActivityIndicator color={c.accent} />
       </View>
     )
   }
@@ -211,7 +211,7 @@ export default function CharactersScreen() {
             const active = tab.key === activeTab
             return (
               <TouchableOpacity key={tab.key} style={[styles.tabBtn, active && { borderBottomColor: c.primary }]} onPress={() => setActiveTab(tab.key)}>
-                <Text style={[styles.tabText, { color: active ? c.primary : c.textMuted, fontFamily: theme.fonts.body.family }]}>{tab.label}</Text>
+                <Text style={[styles.tabText, { color: active ? c.accent : c.textMuted, fontFamily: theme.fonts.body.family }]}>{tab.label}</Text>
               </TouchableOpacity>
             )
           })}
@@ -219,28 +219,28 @@ export default function CharactersScreen() {
 
         <View style={[styles.metricsRow, !isDesktop && styles.metricsStack]}>
           <View style={[styles.metricCard, { borderColor: c.border, borderRadius: b.lg, backgroundColor: c.surface }]}>
-            <Ionicons name="person-outline" size={24} color={c.primary} />
+            <Ionicons name="person-outline" size={24} color={c.accent} />
             <View>
               <Text style={[styles.metricValue, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{stats.total}</Text>
               <Text style={[styles.metricLabel, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>Total Characters</Text>
             </View>
           </View>
           <View style={[styles.metricCard, { borderColor: c.border, borderRadius: b.lg, backgroundColor: c.surface }]}>
-            <Ionicons name="stats-chart-outline" size={24} color="#60A5FA" />
+            <Ionicons name="stats-chart-outline" size={24} color={c.accent} />
             <View>
               <Text style={[styles.metricValue, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{stats.avgLevel}</Text>
               <Text style={[styles.metricLabel, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>Average Level</Text>
             </View>
           </View>
           <View style={[styles.metricCard, { borderColor: c.border, borderRadius: b.lg, backgroundColor: c.surface }]}>
-            <Ionicons name="star-outline" size={24} color="#F59E0B" />
+            <Ionicons name="star-outline" size={24} color={c.goldMid} />
             <View>
               <Text style={[styles.metricValue, { color: c.text, fontFamily: theme.fonts.heading.family }]} numberOfLines={1}>{stats.favoriteClass}</Text>
               <Text style={[styles.metricLabel, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>Favorite Class</Text>
             </View>
           </View>
           <View style={[styles.metricCard, { borderColor: c.border, borderRadius: b.lg, backgroundColor: c.surface }]}>
-            <Ionicons name="book-outline" size={24} color="#4ADE80" />
+            <Ionicons name="book-outline" size={24} color={c.accent} />
             <View>
               <Text style={[styles.metricValue, { color: c.text, fontFamily: theme.fonts.heading.family }]}>{stats.playtime}</Text>
               <Text style={[styles.metricLabel, { color: c.textMuted, fontFamily: theme.fonts.body.family }]}>Total Playtime</Text>
@@ -283,17 +283,19 @@ export default function CharactersScreen() {
                 class: item.class || undefined,
                 level: item.level || 1,
               })
-              const statusColor = item.is_alive ? '#4ADE80' : '#F59E0B'
+              const statusColor = item.is_alive ? c.success : c.warning
               return (
                 <TouchableOpacity
                   key={item.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open character ${item.name}`}
                   style={[styles.tableRow, { borderBottomColor: c.border + '66' }]}
                   onPress={() => router.push(`/(app)/characters/${item.id}`)}
                 >
                   <View style={styles.colCharacter}>
                     <Image source={{ uri: avatar }} style={styles.avatar} />
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.charName, { color: c.primary, fontFamily: theme.fonts.heading.family }]} numberOfLines={1}>
+                      <Text style={[styles.charName, { color: c.accent, fontFamily: theme.fonts.heading.family }]} numberOfLines={1}>
                         {item.name}
                       </Text>
                       <Text style={[styles.charSub, { color: c.textMuted, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>

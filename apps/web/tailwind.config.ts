@@ -5,11 +5,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        gold:    { DEFAULT: '#C9A84C', light: '#E8C96A', dark: '#9A7A35' },
-        rune:    { DEFAULT: '#1A1209', surface: '#221A0D', border: '#3D2F14' },
-        muted:   '#8A7A5A',
-        danger:  '#B94040',
-        success: '#4A8C4A',
+        gold: { DEFAULT: 'rgb(var(--gold) / <alpha-value>)', light: 'rgb(var(--gold-light) / <alpha-value>)', dark: 'rgb(var(--gold) / <alpha-value>)' },
+        rune: { DEFAULT: 'rgb(var(--bg) / <alpha-value>)', surface: 'rgb(var(--surface) / <alpha-value>)', border: 'rgb(var(--border) / <alpha-value>)' },
+        amber: { 50: 'rgb(var(--text) / <alpha-value>)', 100: 'rgb(var(--text) / <alpha-value>)', 200: 'rgb(var(--text-muted) / <alpha-value>)', 300: 'rgb(var(--text-muted) / <alpha-value>)' },
+        muted: 'rgb(var(--text-muted) / <alpha-value>)',
+        brand: 'rgb(var(--primary) / <alpha-value>)',
+        danger: 'rgb(var(--danger) / <alpha-value>)',
+        success: '#26704D',
       },
       fontFamily: {
         display: ['Georgia', 'serif'],

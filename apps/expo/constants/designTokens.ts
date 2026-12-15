@@ -1,5 +1,5 @@
 /**
- * ARCANE CODEX — Design Token System
+ * RuneChronicle — Theme foundations
  * 4 Themes: arcane | gothic | parchment | heroic
  * Each theme defines: colors, gradients, buttons, shadows, borders, logo, typography
  */
@@ -11,7 +11,7 @@ export const DESIGN_TOKENS = {
   // ────────────────────────────────────────────────────────
   arcane: {
     name: 'Arcane', emoji: '🔮',
-    appTitle: 'Arcane Codex', appSub: 'Tome of the Adventurer',
+    appTitle: 'RuneChronicle', appSub: 'Roll the dice. Write your legend.',
     headerLine: 'ᚠ ᚢ ᚦ ᚨ ᚱ ᚲ', dividerGlyph: '✦',
     floatingSymbols: 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ',
 
@@ -78,7 +78,7 @@ export const DESIGN_TOKENS = {
   // ────────────────────────────────────────────────────────
   gothic: {
     name: 'Gothic', emoji: '🩸',
-    appTitle: 'Grimoire of Shadows', appSub: 'Chronicle of the Damned',
+    appTitle: 'RuneChronicle', appSub: 'Roll the dice. Write your legend.',
     headerLine: '† ☠ ✝ ☠ †', dividerGlyph: '☠',
     floatingSymbols: '†‡✝☠⚰⛧✠☽⚔',
 
@@ -144,7 +144,7 @@ export const DESIGN_TOKENS = {
   // ────────────────────────────────────────────────────────
   parchment: {
     name: 'Parchment', emoji: '📜',
-    appTitle: 'The Grand Compendium', appSub: 'Annals of the Realm',
+    appTitle: 'RuneChronicle', appSub: 'Roll the dice. Write your legend.',
     headerLine: '⚜ ❧ ⚜ ❧ ⚜', dividerGlyph: '⚜',
     floatingSymbols: '✦❧⚜❦☙✿❀⁂※✵',
 
@@ -210,7 +210,7 @@ export const DESIGN_TOKENS = {
   // ────────────────────────────────────────────────────────
   heroic: {
     name: 'Heroic', emoji: '⚔️',
-    appTitle: 'Hall of Heroes', appSub: 'Chronicle of Legend',
+    appTitle: 'RuneChronicle', appSub: 'Roll the dice. Write your legend.',
     headerLine: '⚔ ⚜ 🛡 ⚜ ⚔', dividerGlyph: '⚜',
     floatingSymbols: '⚔🛡⚜🏰⚡🌟✦❋',
 

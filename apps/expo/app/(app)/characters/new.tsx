@@ -413,7 +413,7 @@ export default function NewCharacterScreen() {
                 <Text style={[styles.itemDesc, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>No class save proficiencies found.</Text>
               ) : saveProficiencies.map((save) => (
                 <View key={save} style={[styles.profChip, { borderColor: c.primary + '55', backgroundColor: c.primary + '14', borderRadius: b.full }]}>
-                  <Text style={[styles.profChipText, { color: c.primary, fontFamily: theme.fonts.caption.family }]}>{save.toUpperCase()}</Text>
+                  <Text style={[styles.profChipText, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>{save.toUpperCase()}</Text>
                 </View>
               ))}
             </View>

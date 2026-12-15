@@ -60,9 +60,9 @@ export function DiceRollToast({ roll }: Props) {
     : `[${allRolls.join(' + ')}]`
   const formulaLabel = roll.formula ?? (allRolls.length === 1 ? 'd20' : `${allRolls.length}d?`)
   const accentColor = roll.isCrit
-    ? '#22C55E'
+    ? c.success
     : roll.isFumble
-    ? '#EF4444'
+    ? c.danger
     : c.goldMid
 
   return (

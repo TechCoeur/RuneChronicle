@@ -12,7 +12,7 @@ module.exports = {
     splash: {
       image: './assets/splash.png',
       resizeMode: 'contain',
-      backgroundColor: '#1a0a2e',
+      backgroundColor: '#20152F',
     },
     assetBundlePatterns: ['**/*'],
     ios: {
@@ -26,7 +26,7 @@ module.exports = {
     android: {
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
-        backgroundColor: '#1a0a2e',
+        backgroundColor: '#20152F',
       },
       package: 'com.techcoeur.runechronicle',
       intentFilters: [
@@ -66,7 +66,7 @@ module.exports = {
           image: './assets/splash.png',
           imageWidth: 200,
           resizeMode: 'contain',
-          backgroundColor: '#1a0a2e',
+          backgroundColor: '#20152F',
         },
       ],
     ],

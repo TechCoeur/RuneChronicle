@@ -23,6 +23,11 @@ const server = http.createServer((req, res) => {
   let urlPath = req.url.split('?')[0]
   let filePath = path.join(DIST, urlPath)
 
+  // Expo exports extensionless routes as .html files.
+  if (!path.extname(urlPath) && fs.existsSync(filePath + '.html')) {
+    filePath += '.html'
+  }
+
   // Try exact path, then index.html for SPA routing
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     const indexPath = path.join(filePath, 'index.html')

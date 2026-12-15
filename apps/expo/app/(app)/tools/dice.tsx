@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react'
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
 import { router } from 'expo-router'
-import Svg, { Line, Polygon } from 'react-native-svg'
+import { BrandMark } from '@/components/BrandMark'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useTheme } from '@/hooks/useTheme'
@@ -47,58 +47,9 @@ function D20Shape({ size, strokeColor, accentColor, value, maxValue }: {
   value: number | null
   maxValue: number
 }) {
-  const cx = size / 2, cy = size / 2
-  const ro = size * 0.43   // outer pentagon radius
-  const ri = size * 0.245  // inner pentagon radius
-
-  // Outer pentagon vertices (pointing up)
-  const outer = Array.from({ length: 5 }, (_, i) => {
-    const a = Math.PI * (-0.5 + i * 0.4)
-    return { x: cx + ro * Math.cos(a), y: cy + ro * Math.sin(a) }
-  })
-
-  // Inner pentagon vertices (rotated 36°)
-  const inner = Array.from({ length: 5 }, (_, i) => {
-    const a = Math.PI * (-0.5 + 0.2 + i * 0.4)
-    return { x: cx + ri * Math.cos(a), y: cy + ri * Math.sin(a) }
-  })
-
-  const pt = (p: { x: number; y: number }) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`
-  const outerPts = outer.map(pt).join(' ')
-  const innerPts = inner.map(pt).join(' ')
-
-  const isNat20 = value === maxValue
-  const isNat1  = value === 1
-  const activeColor = isNat20 ? '#22c55e' : isNat1 ? '#ef4444' : accentColor
-
-  return (
-    <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      {/* Inner pentagon face fill */}
-      {value !== null && (
-        <Polygon
-          points={innerPts}
-          fill={activeColor + '28'}
-          stroke="none"
-        />
-      )}
-
-      {/* Outer pentagon */}
-      <Polygon points={outerPts} fill="none" stroke={strokeColor} strokeWidth={1.2} opacity={0.7} />
-
-      {/* Inner pentagon */}
-      <Polygon points={innerPts} fill="none" stroke={strokeColor} strokeWidth={1.2} opacity={0.7} />
-
-      {/* Connecting lines: outer[i] → inner[i] and inner[(i+4)%5] */}
-      {outer.flatMap((v, i) => {
-        const a = inner[i]
-        const b = inner[(i + 4) % 5]
-        return [
-          <Line key={`a${i}`} x1={v.x.toFixed(1)} y1={v.y.toFixed(1)} x2={a.x.toFixed(1)} y2={a.y.toFixed(1)} stroke={strokeColor} strokeWidth={1.2} opacity={0.7} />,
-          <Line key={`b${i}`} x1={v.x.toFixed(1)} y1={v.y.toFixed(1)} x2={b.x.toFixed(1)} y2={b.y.toFixed(1)} stroke={strokeColor} strokeWidth={1.2} opacity={0.7} />,
-        ]
-      })}
-    </Svg>
-  )
+  const isMax = value === maxValue
+  const color = isMax ? accentColor : strokeColor
+  return <BrandMark size={size} color={color} facetColor={accentColor} rune={false} />
 }
 
 // ─── Main screen ───────────────────────────────────────────────────────────────
@@ -123,7 +74,7 @@ export default function DiceRollerScreen() {
 
   const isNat20 = lastResult?.sides === 20 && lastResult.roll === 20
   const isNat1  = lastResult?.sides === 20 && lastResult.roll === 1
-  const resultColor = isNat20 ? '#22c55e' : isNat1 ? '#ef4444' : c.text
+  const resultColor = isNat20 ? c.success : isNat1 ? c.danger : c.text
 
   const DIE_SIZE = 180
 
@@ -175,8 +126,8 @@ export default function DiceRollerScreen() {
           <View style={styles.dieWrapper}>
             <D20Shape
               size={DIE_SIZE}
-              strokeColor={c.text}
-              accentColor={c.primary}
+              strokeColor={c.goldMid}
+              accentColor={c.accent}
               value={lastResult?.roll ?? null}
               maxValue={selectedDie}
             />
@@ -189,7 +140,7 @@ export default function DiceRollerScreen() {
                     {lastResult.roll}
                   </Text>
                   {lastResult.modifier !== 0 && (
-                    <Text style={[styles.dieModInner, { color: c.primary }]}>
+                    <Text style={[styles.dieModInner, { color: c.accent }]}>
                       {lastResult.modifier > 0 ? `+${lastResult.modifier}` : `${lastResult.modifier}`}
                     </Text>
                   )}
@@ -204,7 +155,7 @@ export default function DiceRollerScreen() {
           {lastResult ? (
             <View style={styles.resultRow}>
               {lastResult.modifier !== 0 && (
-                <Text style={[styles.modDisplay, { color: c.primary }]}>
+                <Text style={[styles.modDisplay, { color: c.accent }]}>
                   {lastResult.modifier > 0 ? `+${lastResult.modifier}` : `${lastResult.modifier}`}
                 </Text>
               )}
@@ -266,6 +217,8 @@ export default function DiceRollerScreen() {
 
             <TouchableOpacity
               style={[styles.rollBtn, { backgroundColor: c.primary, borderRadius: b.md }]}
+              accessibilityRole="button"
+              accessibilityLabel={`Roll d${selectedDie}`}
               onPress={handleRoll}
               activeOpacity={0.85}
             >
