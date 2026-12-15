@@ -1,170 +1,223 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Switch } from 'react-native'
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+} from 'react-native'
 import { router, useSegments } from 'expo-router'
-import { useAuth, signOut } from '@runechronicle/api'
-import { AppLogo } from '@/components/AppLogo'
+import { signOut } from '@runechronicle/api'
+import { useAuthContext } from '@/components/AuthProvider'
 import { Ionicons } from '@expo/vector-icons'
-import { BRAND } from '@/constants/brand'
+import { AppLogo } from './AppLogo'
+import { TechCoeurEndorsement } from './TechCoeurEndorsement'
 import { useTheme } from '@/hooks/useTheme'
-import { SPACING } from '@/constants/designTokens'
-
-const NAV_ITEMS = [
-  { key: 'dashboard',  label: 'Dashboard',    icon: 'grid-outline',  route: '/(app)/dashboard' },
-  { key: 'characters', label: 'Characters',   icon: 'person-outline', route: '/(app)/characters' },
-  { key: 'campaigns',  label: 'Campaigns',    icon: 'book-outline',  route: '/(app)/campaigns' },
-  { key: 'combat',     label: 'Combat',       icon: 'shield-outline', route: '/(app)/combat' },
-  { key: 'notes',      label: 'Notes',        icon: 'document-text-outline', route: '/(app)/notes' },
-]
-
-const TOOL_ITEMS = [
-  { key: 'tools',             label: 'Dice Roller',  icon: 'dice-outline', route: '/(app)/tools/dice' },
-  { key: 'tools/reference',   label: 'SRD Reference',icon: 'library-outline', route: '/(app)/tools/reference' },
-  { key: 'profile',           label: 'Profile',      icon: 'settings-outline', route: '/(app)/profile' },
-]
+import { WORKSPACE_NAV, activeNavigationKey } from '@/constants/navigation'
+import { WORKSPACE } from '@/constants/workspace'
 
 export function AppSidebar() {
-  const { theme, isDarkMode, setDarkMode } = useTheme()
-  const c = theme.colors, b = theme.borders
-  const { profile } = useAuth()
-  const segments: string[] = useSegments()
-
-  // segments[0] = '(app)', segments[1] = 'dashboard' | 'campaigns' | etc.
-  const activeKey = (segments[1] ?? 'dashboard').split('/')[0]
-
-  const displayName = profile?.display_name ?? profile?.username ?? 'Adventurer'
-  const initials = displayName.slice(0, 2).toUpperCase()
-
-  async function handleSignOut() {
-    await signOut()
-  }
-
+  const { theme } = useTheme()
+  const c = theme.colors
+  const { profile } = useAuthContext()
+  const activeKey = activeNavigationKey(useSegments())
+  const name = profile?.display_name ?? profile?.username ?? 'Adventurer'
   return (
-    <View style={[styles.sidebar, { backgroundColor: c.surface, borderRightColor: c.border + '55' }]}>
-      {/* ── Logo + name ── */}
-      <View style={styles.logoRow}>
-        <AppLogo size={32} showTitle={false} animate={false} />
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.appName, { color: c.text, fontFamily: theme.fonts.display.family }]}>{BRAND.name}</Text>
-          <Text style={{ color: c.textMuted, fontSize: 10, marginTop: 4 }}>{BRAND.attribution}</Text>
+    <View
+      style={[
+        s.sidebar,
+        { backgroundColor: c.surface, borderRightColor: c.border + '66' },
+      ]}
+    >
+      <View style={s.brand}>
+        <AppLogo size={38} showTitle={false} animate={false} />
+        <View>
+          <Text
+            style={{
+              color: c.text,
+              fontFamily: theme.fonts.display.family,
+              fontSize: 15,
+            }}
+          >
+            RuneChronicle
+          </Text>
+          <Text
+            style={{
+              color: c.textFaint,
+              fontSize: 8,
+              marginTop: 4,
+              letterSpacing: 0.7,
+            }}
+          >
+            YOUR ADVENTURE JOURNAL
+          </Text>
         </View>
       </View>
-
-      {/* ── Divider ── */}
-      <View style={[styles.divider, { backgroundColor: c.border }]} />
-
-      {/* ── Nav items ── */}
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.navList}>
-        {NAV_ITEMS.map((item) => {
-          const isActive = activeKey === item.key
-          return (
-            <TouchableOpacity
-              key={item.key}
-              accessibilityRole="link"
-              accessibilityLabel={item.label}
-              style={[
-                styles.navItem,
-                isActive && { backgroundColor: c.primary + '28', borderRadius: b.md },
-              ]}
-              onPress={() => router.push(item.route as any)}
-              activeOpacity={0.7}
-            >
-              <Ionicons name={item.icon as React.ComponentProps<typeof Ionicons>['name']} size={18} color={isActive ? c.accent : c.textMuted} />
-              <Text style={[styles.navLabel, {
-                color: isActive ? c.gem : c.textMuted,
-                fontFamily: theme.fonts.body.family,
-                fontWeight: isActive ? '700' : '400',
-              }]}>
-                {item.label}
-              </Text>
-            </TouchableOpacity>
-          )
-        })}
-
-        {/* ── Tools section ── */}
-        <View style={[styles.toolsDivider, { backgroundColor: c.border }]} />
-        <Text style={[styles.toolsLabel, { color: c.textFaint, fontFamily: theme.fonts.caption.family }]}>
-          TOOLS
-        </Text>
-        {TOOL_ITEMS.map((item) => (
-          <TouchableOpacity
-            key={item.key}
-            accessibilityRole="link"
-            accessibilityLabel={item.label}
-            style={styles.navItem}
-            onPress={() => router.push(item.route as any)}
-            activeOpacity={0.7}
-          >
-            <Ionicons name={item.icon as React.ComponentProps<typeof Ionicons>['name']} size={18} color={c.textMuted} />
-            <Text style={[styles.navLabel, { color: c.textFaint, fontFamily: theme.fonts.body.family }]}>
-              {item.label}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ padding: 14, gap: 24 }}
+      >
+        {(['workspace', 'table'] as const).map((group) => (
+          <View key={group} style={{ gap: 5 }}>
+            <Text style={[s.group, { color: c.textFaint }]}>
+              {group === 'workspace' ? 'YOUR WORKSPACE' : 'AT THE TABLE'}
             </Text>
-          </TouchableOpacity>
+            {WORKSPACE_NAV.filter((item) => item.group === group).map(
+              (item) => {
+                const active = activeKey === item.key
+                return (
+                  <TouchableOpacity
+                    key={item.key}
+                    accessibilityRole="link"
+                    accessibilityLabel={item.label}
+                    accessibilityState={{ selected: active }}
+                    onPress={() => router.push(item.route as never)}
+                    style={[
+                      s.nav,
+                      {
+                        backgroundColor: active
+                          ? c.primary + '24'
+                          : 'transparent',
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={item.icon}
+                      size={18}
+                      color={active ? c.accent : c.textMuted}
+                    />
+                    <Text
+                      style={{
+                        flex: 1,
+                        color: active ? c.text : c.textMuted,
+                        fontSize: 13,
+                        fontWeight: active ? '600' : '400',
+                      }}
+                    >
+                      {item.label}
+                    </Text>
+                    {active && (
+                      <View
+                        style={{
+                          width: 4,
+                          height: 4,
+                          borderRadius: 2,
+                          backgroundColor: c.goldMid,
+                        }}
+                      />
+                    )}
+                  </TouchableOpacity>
+                )
+              },
+            )}
+          </View>
         ))}
-      </ScrollView>
-
-      {/* ── Divider ── */}
-      <View style={[styles.divider, { backgroundColor: c.border }]} />
-
-      {/* ── User footer ── */}
-      <View style={styles.footer}>
-        <View style={[styles.avatarCircle, { backgroundColor: c.primary + '30', borderColor: c.primary + '60' }]}>
-          <Text style={[styles.avatarText, { color: c.gem, fontFamily: theme.fonts.heading.family }]}>
-            {initials}
-          </Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.footerName, { color: c.text, fontFamily: theme.fonts.body.family }]} numberOfLines={1}>
-            {displayName}
+        <View
+          style={[
+            s.invitation,
+            { backgroundColor: c.panel, borderColor: c.border + '66' },
+          ]}
+        >
+          <Ionicons name="sparkles-outline" size={18} color={c.goldMid} />
+          <Text style={{ color: c.text, fontSize: 13, lineHeight: 20 }}>
+            Every adventure deserves a story.
           </Text>
           <TouchableOpacity
-            onPress={() => router.push('/(app)/profile')}
-            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="New Campaign"
+            onPress={() => router.push('/(app)/campaigns/new')}
+            style={s.create}
           >
-            <Text style={[styles.viewProfile, { color: c.accent, fontFamily: theme.fonts.caption.family }]}>
-              View Profile →
+            <Text style={{ color: c.accent, fontWeight: '600', fontSize: 12 }}>
+              Begin a new campaign
             </Text>
+            <Ionicons name="arrow-forward" size={14} color={c.accent} />
           </TouchableOpacity>
         </View>
-        <TouchableOpacity onPress={handleSignOut} activeOpacity={0.7} style={styles.signOutBtn}>
-          <Text style={[styles.signOutIcon, { color: c.textFaint }]}>⏻</Text>
+      </ScrollView>
+      <View style={[s.footer, { borderTopColor: c.border + '66' }]}>
+        <TouchableOpacity
+          accessibilityRole="link"
+          accessibilityLabel="Profile"
+          onPress={() => router.push('/(app)/profile')}
+          style={s.profile}
+        >
+          <View style={[s.avatar, { backgroundColor: c.primary + '30' }]}>
+            <Text style={{ color: c.accent, fontSize: 12, fontWeight: '600' }}>
+              {name.slice(0, 2).toUpperCase()}
+            </Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text
+              numberOfLines={1}
+              style={{ color: c.text, fontSize: 13, fontWeight: '600' }}
+            >
+              {name}
+            </Text>
+            <Text style={{ color: c.textFaint, fontSize: 11, marginTop: 3 }}>
+              Your account
+            </Text>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Sign out"
+          onPress={() => void signOut()}
+          style={{ padding: 10 }}
+        >
+          <Ionicons name="log-out-outline" size={18} color={c.textMuted} />
         </TouchableOpacity>
       </View>
-
-      {/* ── Dark mode toggle ── */}
-      <View style={[styles.themeRow, { borderTopColor: c.border + '55' }]}>
-        <Text style={[styles.themeLabel, { color: c.textMuted, fontFamily: theme.fonts.caption.family }]}>
-          ☀  Dark Mode
-        </Text>
-        <Switch
-          accessibilityLabel="Dark mode"
-          value={isDarkMode}
-          onValueChange={setDarkMode}
-          trackColor={{ false: c.border, true: c.primary + 'aa' }}
-          thumbColor={isDarkMode ? c.gem : c.textMuted}
-          ios_backgroundColor={c.border}
-        />
+      <View style={{ alignItems: 'center', paddingVertical: 14 }}>
+        <TechCoeurEndorsement compact />
       </View>
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  sidebar:      { width: 220, borderRightWidth: 1, paddingTop: SPACING.lg },
-  logoRow:      { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingHorizontal: SPACING.lg, marginBottom: SPACING.md },
-  appName:      { fontSize: 14, letterSpacing: 0 },
-  divider:      { height: 1, marginHorizontal: SPACING.lg, marginVertical: SPACING.sm, opacity: 0.4 },
-  navList:      { paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs, gap: 2, paddingBottom: SPACING.md },
-  toolsDivider: { height: 1, marginHorizontal: SPACING.md, marginVertical: SPACING.sm, opacity: 0.3 },
-  toolsLabel:   { fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', paddingHorizontal: SPACING.md, paddingBottom: 4, marginBottom: 2 },
-  navItem:      { flexDirection: 'row', alignItems: 'center', paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm + 2, gap: SPACING.sm },
-  navIcon:      { fontSize: 17, width: 22, textAlign: 'center' },
-  navLabel:     { fontSize: 14, flex: 1 },
-  footer:       { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm },
-  avatarCircle: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  avatarText:   { fontSize: 12, fontWeight: '700' },
-  footerName:   { fontSize: 13, fontWeight: '600' },
-  viewProfile:  { fontSize: 11, marginTop: 2 },
-  signOutBtn:   { padding: SPACING.xs },
-  signOutIcon:  { fontSize: 16 },
-  themeRow:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md, borderTopWidth: 1 },
-  themeLabel:   { fontSize: 12, letterSpacing: 0.5 },
+const s = StyleSheet.create({
+  sidebar: { width: WORKSPACE.sidebarWidth, borderRightWidth: 1 },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 27,
+  },
+  group: {
+    paddingHorizontal: 12,
+    marginBottom: 8,
+    fontSize: 9,
+    fontWeight: '600',
+    letterSpacing: 1.5,
+  },
+  nav: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 12,
+    borderRadius: 9,
+  },
+  invitation: {
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 12,
+    marginTop: 8,
+  },
+  create: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  footer: {
+    borderTopWidth: 1,
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  profile: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  avatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 })

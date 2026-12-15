@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react'
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
 import { router } from 'expo-router'
 import { BrandMark } from '@/components/BrandMark'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { WorkspacePage, PageHeading, ActionButton } from '@/components/workspace/WorkspaceUI'
 import { Ionicons } from '@expo/vector-icons'
 import { useTheme } from '@/hooks/useTheme'
 import { SPACING } from '@/constants/designTokens'
@@ -55,7 +55,6 @@ function D20Shape({ size, strokeColor, accentColor, value, maxValue }: {
 // ─── Main screen ───────────────────────────────────────────────────────────────
 
 export default function DiceRollerScreen() {
-  const insets = useSafeAreaInsets()
   const { theme } = useTheme()
   const c = theme.colors, b = theme.borders
 
@@ -79,26 +78,15 @@ export default function DiceRollerScreen() {
   const DIE_SIZE = 180
 
   return (
-    <View style={[styles.fill, { backgroundColor: c.bg }]}>
-      {/* ── Screen header ── */}
-      <View style={[styles.header, { paddingTop: insets.top + SPACING.sm, backgroundColor: c.surface, borderBottomColor: c.border + '44' }]}>
-        <Text style={[styles.screenTitle, { color: c.text, fontFamily: theme.fonts.caption.family }]}>
-          ROLL DICE (QUICK)
-        </Text>
-      </View>
-
-      <ScrollView
-        style={styles.fill}
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
+    <WorkspacePage>
+      <PageHeading eyebrow="A little fate" title="Dice Roller" description="Choose a die, set your modifier, and let the story unfold." action={<ActionButton label="All tools" icon="arrow-back" variant="quiet" onPress={() => router.navigate('/(app)/tools')} />} />
+      <View style={{ maxWidth: 760, width: '100%', alignSelf: 'center' }}>
         {/* ── Card ── */}
         <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border + '66', borderRadius: b.xl ?? 20 }]}>
           {/* Card header */}
           <View style={styles.cardHeader}>
             <Text style={[styles.cardTitle, { color: c.text, fontFamily: theme.fonts.heading.family }]}>Roll Dice</Text>
-            <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to tools" onPress={() => router.navigate('/(app)/tools')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <Ionicons name="close" size={22} color={c.textMuted} />
             </TouchableOpacity>
           </View>
@@ -226,8 +214,8 @@ export default function DiceRollerScreen() {
             </TouchableOpacity>
           </View>
         </View>
-      </ScrollView>
-    </View>
+      </View>
+    </WorkspacePage>
   )
 }
 

@@ -68,7 +68,7 @@ export function OptionPickerModal({
             <Text style={[styles.sheetTitle, { color: c.gem, fontFamily: theme.fonts.heading.family }]}>
               {title}
             </Text>
-            <TouchableOpacity onPress={onClose} style={[styles.closeBtn, { backgroundColor: c.surface, borderRadius: b.full }]}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close options" onPress={onClose} style={[styles.closeBtn, { backgroundColor: c.surface, borderRadius: b.full }]}>
               <Ionicons name="close" size={16} color={c.textMuted} />
             </TouchableOpacity>
           </View>
@@ -105,6 +105,9 @@ export function OptionPickerModal({
               const isSelected = selected === item.value
               return (
                 <TouchableOpacity
+                  accessibilityRole="radio"
+                  accessibilityLabel={item.label}
+                  accessibilityState={{ checked: isSelected }}
                   style={[
                     styles.option,
                     {
@@ -155,7 +158,7 @@ export function OptionPickerModal({
 const styles = StyleSheet.create({
   backdrop:       { flex: 1, justifyContent: 'flex-end' },
   backdropTouch:  { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
-  sheet:          { maxHeight: '75%', borderWidth: 1, borderBottomWidth: 0, paddingBottom: 32 },
+  sheet:          { width: '100%', maxWidth: 560, alignSelf: 'center', maxHeight: '75%', borderWidth: 1, borderBottomWidth: 0, paddingBottom: 32 },
   handle:         { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginTop: SPACING.sm },
   sheetHeader:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md },
   sheetTitle:     { fontSize: 18, fontWeight: '700' },
