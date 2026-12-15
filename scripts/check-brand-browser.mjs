@@ -491,7 +491,7 @@ try {
               exact: true,
             })
             .click()
-          await expect(page).toHaveURL(new RegExp(`/characters/${hid}$`))
+          await expect(page).toHaveURL(new RegExp(`/characters/${hid}/?$`))
         }
         if (workspaceChecks && name === 'campaigns') {
           await page.getByRole('tab', { name: 'Paused', exact: true }).click()
@@ -532,14 +532,14 @@ try {
               exact: true,
             })
             .click()
-          await expect(page).toHaveURL(new RegExp(`/campaigns/${cid}$`))
+          await expect(page).toHaveURL(new RegExp(`/campaigns/${cid}/?$`))
           await snap('campaign-detail')
           // On mobile, selecting the active tab returns to its library.
           if (viewport.width < 900) {
             await page
               .getByRole('tab', { name: 'Campaigns', exact: true })
               .click()
-            await expect(page).toHaveURL(/\/campaigns$/)
+            await expect(page).toHaveURL(/\/campaigns\/?$/)
           }
         }
         if (workspaceChecks && name === 'characters') {
@@ -655,11 +655,11 @@ try {
           .getByRole('button', { name: 'New Note', exact: true })
           .click()
         await expect(page).toHaveURL(
-          new RegExp(`/campaigns/${secondCampaign.id}/notes/new$`),
+          new RegExp(`/campaigns/${secondCampaign.id}/notes/new/?$`),
         )
         if (viewport.width < 900) await nav('Tools')
         else await page.goto(`${origin}/tools`)
-        await expect(page).toHaveURL(/\/tools$/)
+        await expect(page).toHaveURL(/\/tools\/?$/)
         await expect(
           page.getByText('Tools of the trade', { exact: true }),
         ).toBeVisible()
@@ -667,13 +667,13 @@ try {
         await page
           .getByRole('button', { name: 'Dice Roller', exact: true })
           .click()
-        await expect(page).toHaveURL(/\/tools\/dice$/)
+        await expect(page).toHaveURL(/\/tools\/dice\/?$/)
         if (viewport.width < 900) await nav('Tools')
         else
           await page
             .getByRole('button', { name: 'All tools', exact: true })
             .click()
-        await expect(page).toHaveURL(/\/tools$/)
+        await expect(page).toHaveURL(/\/tools\/?$/)
         await expect(
           page.getByText('Tools of the trade', { exact: true }),
         ).toBeVisible()
@@ -690,7 +690,7 @@ try {
             exact: true,
           })
           .click()
-        await expect(page).toHaveURL(new RegExp(`/campaigns/${cid}/combat$`))
+        await expect(page).toHaveURL(new RegExp(`/campaigns/${cid}/combat/?$`))
         await nav('Campaigns')
         await page
           .getByRole('button', { name: 'New Campaign', exact: true })
